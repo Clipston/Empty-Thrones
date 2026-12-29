@@ -11,12 +11,12 @@
   background:radial-gradient(90% 120% at 50% 0,rgba(255,250,220,.75),transparent 60%),linear-gradient(#eccb77,#c8993c 55%,#94691f)}
 .mn-plaque b{font:400 26px/1 var(--display);text-shadow:0 1px 0 rgba(255,240,190,.6)}
 .mn-plaque small{margin-top:4px;font:700 16px/1.1 var(--body);letter-spacing:-.01em;color:#2e1c05;text-wrap:balance}
-.mn-plaque:hover{filter:brightness(1.1) drop-shadow(0 3px 0 #3f2c0b) drop-shadow(0 8px 12px rgba(0,0,0,.6))}
+@media (hover:hover){.mn-plaque:hover{filter:brightness(1.1) drop-shadow(0 3px 0 #3f2c0b) drop-shadow(0 8px 12px rgba(0,0,0,.6))}}
 .mn-plaque:active{transform:translateY(3px);filter:drop-shadow(0 0 0 #3f2c0b)}
 
 .mn-round{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;color:var(--brass-hi);
   background:radial-gradient(circle at 40% 30%,#4a433b,#1b1714 75%);box-shadow:0 0 0 2px var(--brass-lo),0 0 0 3px #000,inset 0 2px 1px rgba(255,255,255,.12),0 4px 8px rgba(0,0,0,.6)}
-.mn-round:hover{filter:brightness(1.25)}.mn-round:active{transform:translateY(2px)}
+@media (hover:hover){.mn-round:hover{filter:brightness(1.25)}}.mn-round:active{transform:translateY(2px)}
 .mn-round[disabled]{opacity:.35;pointer-events:none}
 
 /* a lord's face in the ring the cards use */
@@ -46,8 +46,8 @@
 /* the two brass studs that mark what you're on */
 .mn-item>span::before,.mn-item>span::after{content:"";position:absolute;top:calc(50% - 4px);width:8px;height:8px;rotate:45deg;background:linear-gradient(135deg,var(--brass-hi),#8a6322);opacity:0;scale:.2;transition:opacity .15s,scale .15s}
 .mn-item>span::before{left:0}.mn-item>span::after{right:0}
-.mn-item:hover,.mn-item:focus-visible,.mn-item:active{color:var(--brass-hi)}
-.mn-item:is(:hover,:focus-visible,:active)>span::before,.mn-item:is(:hover,:focus-visible,:active)>span::after{opacity:1;scale:1}
+.mn-item:focus-visible,.mn-item:active{color:var(--brass-hi)}@media (hover:hover){.mn-item:hover{color:var(--brass-hi)}}
+.mn-item:is(:focus-visible,:active)>span::before,.mn-item:is(:focus-visible,:active)>span::after{opacity:1;scale:1}@media (hover:hover){.mn-item:hover>span::before,.mn-item:hover>span::after{opacity:1;scale:1}}
 .mn-item:focus-visible{outline-offset:-3px;border-radius:6px}
 .mn-row{display:grid;grid-template-columns:repeat(3,1fr);margin-top:6px;padding-top:4px;background:linear-gradient(90deg,transparent,var(--brass-lo) 25% 75%,transparent) top/100% 1px no-repeat}
 .mn-row .mn-item{padding:0;font-size:20px;color:var(--text-2)}
@@ -83,7 +83,7 @@
 .mn-seat{position:absolute;display:grid;justify-items:center;gap:0;width:76px;padding:0;border:0;background:none;translate:-50% -50%;transition:left .35s var(--ease),top .35s var(--ease)}
 .mn-seats .mn-seat{left:calc(50% + var(--x)*40%);top:calc(50% + var(--y)*36%)}
 .mn-seat .mn-face{width:62px}
-.mn-seat:hover .mn-face,.mn-lords button:hover .mn-face{filter:brightness(1.15)}
+@media (hover:hover){.mn-seat:hover .mn-face,.mn-lords button[aria-pressed=true]:hover .mn-face{filter:brightness(1.15)}}
 .mn-tag{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:-6px;padding:1px 9px 2px;max-width:150px;border-radius:4px;font-size:16px;line-height:1.25;white-space:nowrap;color:var(--ink);background:linear-gradient(#eadbbd,#cbb48e);box-shadow:0 0 0 1px #5a4122,0 2px 5px rgba(0,0,0,.6)}
 .mn-tag .mn-ic{width:14px;height:14px;color:var(--ink-2);flex:none}
 .mn-you{left:50%;bottom:-2px;translate:-50% 0;width:160px}

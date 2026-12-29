@@ -157,7 +157,7 @@ function setup(root, app) {
   };
   const say = id => { const r = ROSTER[id]; note.innerHTML = `<b>${esc(r.name)}, ${esc(r.epithet)}.</b> ${HABITS[r.persona] || ""}`; };
   const flip = id => {
-    if (rivals.includes(id)) { if (rivals.length === 1) { note.textContent = "Somebody has to sit across from you."; return app.audio.play("error"); } rivals = rivals.filter(x => x !== id); app.audio.play("deselect"); }
+    if (rivals.includes(id)) { if (rivals.length === 1) { note.textContent = "Somebody has to sit across from you."; return app.audio.play("error"); } rivals = rivals.filter(x => x !== id); note.textContent = `${ROSTER[id].name} leaves the table.`; app.audio.play("deselect"); }
     else { if (rivals.length >= 5) { note.textContent = "The table is full. Send someone away first."; return app.audio.play("error"); } rivals.push(id); say(id); app.audio.play("select"); }
     app.haptic(); place();
   };
@@ -257,16 +257,17 @@ function results(root, app, params = {}) {
 /* ---------- pause ---------- */
 export async function openPause(app) {
   const mode = app.session?.mode, kept = ["quick", "campaign", "hotseat"].includes(mode);
-  const g = app.session?.g, ask = v => app.modal(v);
-  for (;;) {
+  const s = app.session, here = app.screen, g = s?.g, ask = v => app.modal(v);
+  while (app.session === s && app.screen === here) {   // the game can move on, or end, under an open sheet
+    const ended = !!document.querySelector(".bt-end");
     const a = await ask(`<div class="mn-ask mn-pause"><h2>Paused</h2>${g ? `<p>Round ${g.round}</p>` : ""}<div class="mn-stack">
       <button class="btn primary" data-close="resume">Back to the game</button><button class="btn" data-close="rules">Rules</button><button class="btn" data-close="settings">Settings</button><button class="btn" data-close="leave">Leave the game</button></div>
-      <p class="mn-line">${kept ? "Your game is saved. Continue it from the title." : mode === "online" ? "If you leave, a computer lord takes your seat." : mode === "tutorial" ? "You can take the lesson again from the title." : ""}</p></div>`);
+      <p class="mn-line">${ended ? "The game is over." : kept ? "Your game is saved. Continue it from the title." : mode === "online" ? "If you leave, a computer lord takes your seat." : mode === "tutorial" ? "You can take the lesson again from the title." : ""}</p></div>`);
     app.audio.play("tap");
     if (a === "settings") { const d = el(`<div class="mn-ask"><h2>Settings</h2></div>`); d.append(settingsBody(app, { inGame: true }), el(`<div class="mn-stack"><button class="btn primary" data-close="ok">Done</button></div>`)); await ask(d); continue; }
     if (a === "rules") { const r = attempt(() => app.parts.codex?.openRules?.(app), null); if (r?.then) { await r; continue; } return; }
     if (a === "leave") {
-      if (mode === "online") { const sure = await ask(`<div class="mn-ask"><h2>Leave the table?</h2><p>A computer lord takes your seat and the others play on.</p><div class="mn-stack"><button class="btn primary" data-close="stay">Stay</button><button class="btn danger" data-close="go">Leave</button></div></div>`); if (sure !== "go") continue; }
+      if (mode === "online" && !ended) { const sure = await ask(`<div class="mn-ask"><h2>Leave the table?</h2><p>A computer lord takes your seat and the others play on.</p><div class="mn-stack"><button class="btn primary" data-close="stay">Stay</button><button class="btn danger" data-close="go">Leave</button></div></div>`); if (sure !== "go") continue; }
       return app.quit();
     }
     return;

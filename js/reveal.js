@@ -115,11 +115,12 @@ export function words(p, viewer, nameOf) {
       const a = p.heal, s = a.filter(x => x.saved), x = s.find(x => you(x.seat)) || s[0];
       const by = x => uniq(x.cards.map(c => c.card));
       if (x) return `${list(by(x))} ${by(x).length > 1 ? "save" : "saves"} ${who(x.seat)}!`;
-      const y = a.find(x => you(x.seat)) || a[0];
+      const y = a.find(x => you(x.seat)) || a.find(x => !x.deadly) || a[0];
       if (y.deadly) return `${list(by(y))} can’t save ${who(y.seat)}.`;
-      return a.length === 1 || you(y.seat) ? `${Who(y.seat)} ${v(y.seat, "gain")} ${hearts(y.n)}.` : `${lords(a.map(x => x.seat), "heal")}.`;
+      const live = a.filter(x => !x.deadly);
+      return live.length === 1 || you(y.seat) ? `${Who(y.seat)} ${v(y.seat, "gain")} ${hearts(y.n)}.` : `${lords(live.map(x => x.seat), "heal")}.`;
     },
-    discard() { const a = p.discard, x = a.find(e => you(e.seat)) || (a.length === 1 ? a[0] : null); return x ? `${Who(x.seat)} ${v(x.seat, "discard")} ${x.card} for ${x.by}.` : `${lords(uniq(a.map(e => e.seat)), "discard")} ${a.length > 1 ? "cards" : "a card"}.`; },
+    discard() { const a = p.discard, x = a.find(e => you(e.seat)) || (a.length === 1 ? a[0] : null); return x ? `${Who(x.seat)} ${v(x.seat, "discard")} ${list(a.filter(e => e.seat === x.seat).map(e => e.card))} for ${x.by}.` : `${lords(uniq(a.map(e => e.seat)), "discard")} ${a.length > 1 ? "cards" : "a card"}.`; },
     remove() { const a = p.remove; return a.length === 1 ? `${poss(a[0].seat)} ${a[0].card} leaves the game.` : `${cap(num(a.length))} cards leave the game.`; },
     out: a => a.length === 1 ? (you(a[0]) ? "You fall." : `${Who(a[0])} falls.`) : `${cap(list(first(a).map(who)))} fall.`,
     reach(seat, card) {
@@ -138,7 +139,7 @@ export function words(p, viewer, nameOf) {
     },
     // after a skip: what the round came to
     result() {
-      if (p.win) return p.win.card ? T.reach(p.win.seats[0], p.win.card) : T.win();
+      if (p.win) return p.win.card && !p.win.tie ? T.reach(p.win.seats[0], p.win.card) : T.win();
       const r = p.rows.find(r => you(r.id)), o = p.out.filter(i => !you(i)), fell = o.length ? ` ${T.out(o)}` : "";
       if (!r) return fell.trim() || "The round is done.";
       if (r.out) return "You fall." + fell;
@@ -151,9 +152,10 @@ export function words(p, viewer, nameOf) {
   return T;
 }
 
-const REASON = {   // the tag on bonus gold and hearts: the card, and what set it off
-  Levy: "played with another card", Plunder: "played with a Strike", "War Loan": "played with another Gather", Harvest: "played with its pair",
-};
+// "If played with …": the other card in this play that set a card's bonus off; null if there was none, undefined if the card asks for none.
+// A Strike or a Gather is any card with that symbol, so the tags name the card: "+1 heart: Harvest, with Levy"
+const NEEDS = { Levy: () => true, Plunder: c => INFO[c].move === "Strike", "War Loan": c => INFO[c].move === "Gather", Harvest: c => INFO[c].move !== "Shield", "Hired Blades": c => INFO[c].move === "Strike" };
+export function partner(cards, card) { if (!NEEDS[card]) return undefined; const k = cards.indexOf(card); return cards.find((c, i) => i !== k && NEEDS[card](c)) ?? null; }
 
 // ---------- one reveal being played ----------
 let active = null;
@@ -361,7 +363,7 @@ class Run {
   async strikes() {
     const { groups, shields } = this.p;
     if (shields.length) {
-      this.say(this.w.shields(shields, groups.some(g => g.targets.length)));
+      this.say(this.w.shields(shields, groups.length > 0));
       this.play("block", { pitch: 1.35 }); this.pulse("shield");
       for (const i of shields) {
         this.ward(i);
@@ -390,7 +392,7 @@ class Run {
     for (const v of g.volleys) await this.volley(g, v, room);
     if (hits) this.mood(g.from, "smug"); else this.mood(g.from, "angry");
     await this.wait(ms - (this.spent - start));
-    if (std.length) for (const c of std) this.card(g.from, c)?.classList.remove("rv-lit");
+    std.forEach((c, i) => this.card(g.from, c, i)?.classList.remove("rv-lit"));
   }
   async volley(g, v, room) {
     const el = this.card(g.from, v.card, v.nth), src = el || this.at("seatEl", g.from), begin = this.spent;
@@ -454,22 +456,28 @@ class Run {
   async goldBeat() {
     const a = this.p.gold, base = a.filter(x => x.base), bonus = a.filter(x => x.bonus.length);
     this.say(this.w.gold(), "gold"); this.pulse("gold");
-    const pour = (seat, card, n, reason) => {
-      const from = this.card(seat, card) || this.at("seatEl", seat), el = this.card(seat, card);
-      this.fx("coins", 1.7, from, this.at("goldEl", seat), n);
-      this.anim(el, [{ transform: "none" }, { transform: "scale(1.08)", offset: .35 }, { transform: "none" }], 300, { composite: "add" });
-      this.tag(seat, reason ? `+${n} gold: ${reason}` : `+${n} gold`, reason ? "gold rv-why" : "gold", reason ? 1150 : 760);
+    const played = seat => this.p.rows.find(r => r.id === seat)?.cards || [];
+    const pour = (seat, cards, n, reason) => {   // cards: every card that pays, copies included
+      cards.forEach((c, i) => {
+        const el = this.card(seat, c, cards.slice(0, i).filter(x => x === c).length);
+        this.fx("coins", 1.7, el || this.at("seatEl", seat), this.at("goldEl", seat), n / cards.length);
+        this.anim(el, [{ transform: "none" }, { transform: "scale(1.08)", offset: .35 }, { transform: "none" }], 300, { composite: "add" });
+      });
+      this.tag(seat, `+${n} gold: ${reason}`, "gold rv-why", 1150);
       return this.wait(this.still ? 0 : 245).then(() => { this.g[seat] += n; this.setG(seat); });
     };
     if (base.length) {
       this.play("coins", { n: Math.max(...base.map(x => x.base)) });
-      await Promise.all(base.map(x => pour(x.seat, x.cards[0], x.base)));
+      await Promise.all(base.map(x => {   // the plain 2 gold of a Gather; and if a card's own bonus didn't come, that is said too
+        const none = uniq(x.cards.filter(c => partner(played(x.seat), c) === null));
+        return pour(x.seat, x.cards, x.base, "Gather" + (none.length ? `. No bonus from ${list(none)}` : ""));
+      }));
       await this.wait(bonus.length ? 110 : 240);
     }
     if (bonus.length) {
-      const why = (c, seat) => c + (REASON[c] && !this.cols[seat]?.classList.contains("rv-slim") ? `, ${REASON[c]}` : "");
+      const why = (c, seat) => { const by = partner(played(seat), c); return c + (by ? `, with ${by === c ? "another" : by}` : ""); };
       this.play("coins", { n: Math.max(...bonus.map(x => sum(x.bonus.map(b => b.n)))), pitch: 1.12 });
-      await Promise.all(bonus.map(async x => { for (let i = 0; i < x.bonus.length; i++) { if (i) await this.wait(30); await pour(x.seat, x.bonus[i].card, x.bonus[i].n, why(x.bonus[i].card, x.seat)); } }));
+      await Promise.all(bonus.map(async x => { const names = uniq(x.bonus.map(b => b.card)); for (let i = 0; i < names.length; i++) { const same = x.bonus.filter(b => b.card === names[i]); if (i) await this.wait(30); await pour(x.seat, same.map(b => b.card), sum(same.map(b => b.n)), why(names[i], x.seat)); } }));
       await this.wait(260);
     }
   }
@@ -478,17 +486,17 @@ class Run {
     if (saved) await this.wait(120);   // long enough to see the empty heart
     this.say(this.w.heal(), "heal"); this.play("heal", { n: Math.max(...a.map(x => x.n)) }); if (saved) this.pulse("shield");
     for (const x of a) {
-      const el = this.card(x.seat, x.cards[0].card);
-      this.h[x.seat] += x.n; el?.classList.add("rv-lit");
+      const names = x.cards.map(c => c.card), row = this.p.rows.find(r => r.id === x.seat)?.cards || [];
+      this.h[x.seat] += x.n; names.forEach((c, i) => this.card(x.seat, c, names.slice(0, i).filter(y => y === c).length)?.classList.add("rv-lit"));
       this.fx("heal", 1.3, this.at("heartsEl", x.seat) || this.at("seatEl", x.seat), x.n);
       if (x.saved || !x.deadly) this.setH(x.seat);
-      this.tag(x.seat, `+${hearts(x.n)}: ${list(uniq(x.cards.map(c => c.card)))}`, "heal", 1100);
+      this.tag(x.seat, `+${hearts(x.n)}: ${list(uniq(names).map(c => { const by = partner(row, c); return c + (by ? `, with ${by === c ? "another" : by}` : ""); }))}`, "heal", 1100);
       if (x.saved) { this.tag(x.seat, "Saved!", "heal rv-big", 1250); this.mood(x.seat, "smug"); this.anim(this.at("seatEl", x.seat), [{ filter: "brightness(1)" }, { filter: "brightness(1.7)", offset: .3 }, { filter: "brightness(1)" }], 520); if (x.seat === this.viewer) this.buzz(40); }
       else if (x.deadly) this.tag(x.seat, "Not enough", "bad", 1100);
       else this.mood(x.seat, "calm");
     }
     await this.wait(saved ? 720 : 470);
-    for (const x of a) this.card(x.seat, x.cards[0].card)?.classList.remove("rv-lit");
+    for (const x of a) for (const el of this.els[x.seat] || []) el?.classList.remove("rv-lit");
   }
   async discardBeat() {
     this.say(this.w.discard());

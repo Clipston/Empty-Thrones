@@ -162,7 +162,7 @@ function buildView(g, p) {
     const l = m.lords[q.id], n = publicCounts(g, q), disc = tally(q.disc), mine = q.id === p.id;
     for (let c = 0; c < N; c++) unseen[c] -= disc[c] + (mine ? 0 : l.sure[c] + l.pool[c]);
     return { id: q.id, alive: q.alive, human: !!q.human, h: q.h, g: n.gold, handN: n.hand, deckN: n.deck, disc, sure: l.sure.slice(), pool: l.pool.slice(), drawn: l.drawn,
-      bought: l.bought.slice(), first: q.fac ? FACS.indexOf(q.fac) : -1, es: q.es, esh: q.esh, ega: q.ega, eub: q.eub };
+      bought: l.bought.slice(), /* a first purchase made this very round isn't on the table yet */ first: q.fac && (total(l.bought) || g.phase !== "buy" || !g.buyLog.some(b => b.id === q.id)) ? FACS.indexOf(q.fac) : -1, es: q.es, esh: q.esh, ega: q.ega, eub: q.eub };
   });
   for (let c = 0; c < N; c++) if (unseen[c] < 0) unseen[c] = 0;
   return { round: g.round, phase: g.phase, seat: p.id, me: { h: p.h, g: p.g, hand: p.hand.map(n => ID[n]), deck: tally(p.deck), disc: tally(p.disc) },
@@ -170,7 +170,7 @@ function buildView(g, p) {
 }
 
 // ---------- the lord's own options ----------
-// each different set of cards it can pay for, and for Toll Gate and Infirmary, each different discard
+// each different set of cards it can pay for, and for Toll Gate, each different discard
 function options(view) {
   const hand = view.me.hand, k = Math.min(hand.length, 8), seen = new Set(), out = [];
   for (let m = 1; m < 1 << k; m++) {
@@ -338,12 +338,12 @@ function squirePlay(view, per) {
   const w = mySituation(view), me = view.me;
   let opts = bestDrops(sensible(options(view)), w);
   if (!opts.length) return { idxs: [], picks: {} };
-  const newcomer = view.rivals.find(r => r.human);
-  if (newcomer && view.round <= 4) {
+  const people = view.rivals.filter(r => r.human);
+  if (people.length && view.round <= 4) {
     // Go easy at first. Bots choose apart, so at most one of them may Strike in an early round (its turn goes round the table),
     // none on the first two, and never for a big hit or a last heart.
     const bots = view.lords.filter(l => l.alive && !l.human).map(l => l.id), turn = bots[view.round % bots.length] === view.seat;
-    const kind = sensible(bestDrops(options(view), w).filter(o => !o.play.all || (view.round > 2 && turn && o.play.all < Math.min(2, newcomer.h))));
+    const kind = sensible(bestDrops(options(view), w).filter(o => !o.play.all || (view.round > 2 && turn && o.play.all < Math.min(2, ...people.map(r => r.h)))));
     if (kind.length) opts = kind;
     else { const least = Math.min(...opts.map(o => o.play.all)); opts = opts.filter(o => o.play.all === least); }   // nothing but Strikes in hand
   }
@@ -526,6 +526,7 @@ function kingPlay(view, per, cfg = KING) {
   if (opts.length === 1) return toPlay(opts[0]);
   if (!net) return knightPlay(view, per, 0.3);
   kingValues(view, opts, cfg);
+  const won = opts.find(o => o.value === 1); if (won) return toPlay(won);   // a win in every world it pictured: no leaning or impatience talks it out of that
   const late = restless(view.round), vals = opts.map(o => o.value + 0.008 * leaning(per, o, view) + 0.012 * late * itch(o.play));
   const mx = Math.max(...vals), best = opts[vals.indexOf(mx)];
   if (best.value > 0.98) return toPlay(best);   // it has won: no games now

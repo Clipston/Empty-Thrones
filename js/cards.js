@@ -159,7 +159,7 @@ export async function preload(onProgress) {
 // ---------- the hand ----------
 // The faces' print is too small to read on a phone, so when cards come out narrow the fan also sets each card's own words
 // beneath it (upright phones) or beside it (wide, low spaces), at a readable size. Without room for that, the words of the card
-// last touched are set in one line under the fan.
+// you chose last (or are pointing at) are set in one line under the fan.
 const READABLE = 186;          // px wide: from here the print on the card itself can be read
 const LIFT = 16, GAP = 8;      // room above for a lifted card; space between cards
 const fans = new WeakMap();
@@ -220,9 +220,10 @@ function arrange(container, f, glide) {
   f.w = container.clientWidth; f.h = container.clientHeight;
   return { mode: p.mode, cardWidth: p.w, height: p.h + LIFT };
 }
-function readOut(f, el) {
+function readOut(f) {
   if (f.read.hidden) return;
-  el = el || (f.els.includes(f.on) && f.on) || f.els.find(e => e.classList.contains("selected")) || f.els[0]; f.on = el;
+  const chosen = f.els.filter(e => e.classList.contains("selected")), el = f.els.includes(f.look) ? f.look : chosen.includes(f.on) ? f.on : chosen.at(-1);
+  if (!el) return f.read.replaceChildren(Object.assign(tag("i"), { textContent: matchMedia("(hover:hover)").matches ? "Point at a card to read it." : "Tap a card to choose it. Hold it to read it." }));
   const name = el.dataset.card; f.read.replaceChildren(); if (!name) return;
   const b = tag("b"); b.textContent = name; f.read.append(b, " " + ownText(name));
 }
@@ -235,8 +236,10 @@ export const FAN = {
     if (!f) {
       f = { els: [], fresh: new Set(), read: tag("div", "fan-read"), auto: false }; fans.set(container, f);
       f.read.setAttribute("aria-hidden", "true"); f.read.hidden = true; container.classList.add("card-fan");
-      const look = e => { const c = e.target.closest?.(".card"); if (c && f.els.includes(c)) readOut(f, c); };
-      container.addEventListener("pointerover", look); container.addEventListener("focusin", look); container.addEventListener("click", look);
+      // only while a mouse is over a card, or the keyboard is on it: otherwise the words are those of a chosen card
+      const look = c => { if (c && !f.els.includes(c)) c = null; if (f.look !== c) { f.look = c; readOut(f); } };
+      container.addEventListener("pointerover", e => { if (e.pointerType === "mouse") look(e.target.closest?.(".card")); }); container.addEventListener("pointerleave", () => look(null));
+      container.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) look(e.target.closest(".card")); }); container.addEventListener("focusout", () => look(null));
       let raf = 0;
       f.ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
         if (!container.isConnected) return; const same = container.clientWidth === f.w && (f.auto || container.clientHeight === f.h); if (!same) arrange(container, f, true); }); });
@@ -250,7 +253,8 @@ export const FAN = {
     for (const el of els) { if (el === at) at = at.nextElementSibling; else container.insertBefore(el, at); }
     container.append(f.read);
     f.els = els;
-    if (selected) { const has = selected.has ? x => selected.has(x) : x => selected.includes(x); els.forEach((el, i) => setCard(el, { selected: has(i) || has(el) })); }
+    if (selected) { const has = selected.has ? x => selected.has(x) : x => selected.includes(x); 
+      els.forEach((el, i) => { const on = has(i) || has(el), was = el.classList.contains("selected"); if (on && !was) f.on = el; else if (was && !on && f.look === el) f.look = null; setCard(el, { selected: on }); }); }
     return arrange(container, f, true);
   },
   // forget a container (screens that are thrown away needn't call this)

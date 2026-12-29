@@ -27,7 +27,7 @@ button{cursor:pointer;touch-action:manipulation}
 /* the shared pieces: a brass-edged button, an iron-framed panel, a parchment sheet */
 .btn{position:relative;min-height:48px;padding:10px 22px;border:0;border-radius:8px;font:400 21px/1.1 var(--display);color:var(--brass-hi);
   background:linear-gradient(#3a342d,#1f1b17);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--brass-lo),inset 0 3px 0 2px rgba(255,255,255,.06),0 3px 0 #0b0908,0 6px 14px rgba(0,0,0,.5);transition:transform .12s,filter .12s}
-.btn:hover{filter:brightness(1.18)}
+@media (hover:hover){.btn:hover{filter:brightness(1.18)}}
 .btn:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--brass-lo),0 0 0 #0b0908}
 .btn.primary{color:#241603;background:linear-gradient(#f0d07e,#b98a2f 60%,#8d6420);box-shadow:inset 0 0 0 1px #4a340e,inset 0 2px 0 1px rgba(255,255,255,.45),0 3px 0 #3f2c0b,0 6px 16px rgba(0,0,0,.55)}
 .btn.danger{color:#ffe3dc;background:linear-gradient(#a83a2b,#5d1810)}

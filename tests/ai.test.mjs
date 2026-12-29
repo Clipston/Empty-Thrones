@@ -197,3 +197,32 @@ test("speed: a round of five kings", t => {
   const [mean, worst] = run(12); t.diagnostic(`${mean.toFixed(1)} ms a round on average, ${worst.toFixed(1)} ms at worst`);
   assert.ok(mean < 60, `${mean} ms a round`);
 });
+
+test("honest: what someone buys this round stays unknown until everyone has bought, the first purchase too", () => {
+  for (const level of LEVELS) for (let k = 0; k < 30; k++) {
+    const views = [null, ...ET.FACTIONS].map(f => {
+      const g = newGame(3, k, () => ({ level })); g.players[0].human = true;
+      ET.resolveCards(g, g.players.map(p => ({ idxs: [p.hand.indexOf("Gather")], picks: {} })));
+      if (f) ET.buy(g, g.players[0], f);
+      return I.buildView(g, g.players[1]);
+    });
+    // the pile it came from is public in the engine's count; which lord took it is not
+    for (const v of views) { assert.equal(v.lords[0].first, -1); delete v.decks; }
+    for (const v of views) assert.deepEqual(v, views[0]);
+  }
+});
+test("a king never lets a sure win go, however late it is", t => {
+  t.after(cleanUp); I.KING.worlds = 24;
+  for (const round of [2, 26, 39, 60]) for (const persona of PERSONAS) for (let k = 0; k < 12; k++) {
+    const g = newGame(3, k, () => ({ level: "king", persona })), p = g.players[1]; I.setRandom(dice(k + 1));
+    g.round = round; p.g = 15; p.hand = ["The Chest Throne", "Strike", "Levy"]; p.disc = ["Shield", "Gather"]; g.decks.Chest = g.decks.Chest.filter(c => c !== "The Chest Throne"); g.decks.Castle.splice(g.decks.Castle.indexOf("Levy"), 1);
+    const c = ET.hooks.play(g, p); assert.ok(c.idxs.map(i => p.hand[i]).includes("The Chest Throne"), `round ${round}, ${persona}`);
+  }
+});
+test("squires go easy on everyone who shares the screen, not only the first", t => {
+  t.after(cleanUp); I.setRandom(dice(5));
+  for (let k = 0; k < 400; k++) {
+    const g = newGame(4, k, () => ({ level: "squire" })); g.round = 3 + k % 2; g.players[0].human = g.players[1].human = true; g.players[1].h = 1;
+    for (const p of g.players.slice(2)) assert.ok(!ET.hooks.play(g, p).idxs.some(i => p.hand[i] === "Strike"), "a Strike at a last heart in round " + g.round);
+  }
+});

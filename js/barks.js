@@ -59,7 +59,7 @@ const LINES = {
   },
   isolde: {   // an accountant: columns, remainders, exactness
     intro: ["I have opened a page for each of you.", "Let us begin at nought.", "Hearts here, gold there. Correct.", "Please keep your totals legible."],
-    hit: ["Subtract one.", "I have corrected your balance.", "That column was overdue.", "Carried over, from me to you."],
+    hit: ["Subtracted.", "I have corrected your balance.", "That column was overdue.", "Carried over, from me to you."],
     hurt: ["An error. I'll find it.", "Entered in red.", "I had allowed for some loss.", "That is not what I budgeted."],
     block: ["Declined.", "Your claim is not in order.", "Nothing owed. Good day.", "I balanced for that."],
     rich: ["It balances. It more than balances.", "I'll need a wider column.", "Interest is a patient animal.", "Kindly don't lean on the stacks."],

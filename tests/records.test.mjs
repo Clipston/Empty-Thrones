@@ -117,3 +117,21 @@ test("whole games played by the bots are recorded without error", async () => {
   }
   console.error = err; assert.equal(bad, 0); const r = load(); assert.equal(r.games["quick/knight"].played, 25); assert.equal(Object.values(r.ways).reduce((a, b) => a + b, 0), r.games["quick/knight"].won);
 });
+const twice = () => { store.set("records-run-online", null); wipe(); };
+test("a Throne whose goal is met by the blow that fells the last rival still counts", async () => {
+  wipe(); const d = await go([{ hand: ["Strike", "Battle Standard", "The Conqueror's Throne"] }, { hand: ["Gather"], h: 2 }], [all, [0]]); assert.ok(d.includes("iron") && d.includes("last"));
+  wipe(); assert.ok((await go([{ hand: ["The Chest Throne", "Hired Blades", "Hired Blades"], g: 17 }, { hand: ["Gather"], h: 2 }], [all, [0]])).includes("gold"));
+  wipe(); assert.ok(!(await go([{ hand: ["Strike", "The Conqueror's Throne"] }, { hand: ["Gather"], h: 1 }], [[0, 1], [0]])).includes("iron"), "1 damage isn't 2");
+  wipe(); assert.ok(!(await go([{ hand: ["The Chest Throne", "Hired Blades", "Hired Blades"], g: 16 }, { hand: ["Gather"], h: 2 }], [all, [0]])).includes("gold"), "14 gold isn't 15");
+});
+test("online: two games that end alike are both counted; the same end heard twice is not", async () => {
+  twice(); const play = async id => { const s = new Table([{ hand: ["Strike"] }, { hand: ["Gather"], h: 1 }], { mode: "online" }); s.cur = { game: id }; watch(s, app); await s.round([[0], [0]]); };
+  await play("a"); await play("b"); assert.equal(load().history.length, 2); await play("b"); assert.equal(load().history.length, 2);
+});
+test("online: a reload during the buying keeps that round; playing online leaves a waiting game's tallies alone", async () => {
+  twice(); const waiting = { key: "a saved quick game", round: 4, run: { kos: [1, 2] } }; store.set("records-run", waiting);
+  const lords = () => [{ hand: ["Strike"], g: 9 }, { hand: ["Gather"], h: 1 }, { hand: ["Shield"] }];
+  const s = new Table(lords(), { mode: "online" }); watch(s, app); await s.emit("choose"); ET.resolveCards(s.g, [0, 0, 0].map(i => ({ idxs: [i], picks: {} }))); await s.emit("reveal", { reveal: s.g.reveal });
+  const again = new Table(lords(), { mode: "online" }); again.g = structuredClone(s.g); watch(again, app); ET.buyAll(again.g, () => null); ET.endRound(again.g); await again.emit("draw");
+  assert.equal(store.get("records-run-online").run.kos.length, 1); assert.deepEqual(store.get("records-run"), waiting);
+});
