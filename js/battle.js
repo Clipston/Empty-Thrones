@@ -470,7 +470,7 @@ function mount(root, app, { session, onEnd }) {
     if (iPlay() && !still()) await dealTo(me().hand, 0);
   };
   on.choose = async () => {
-    watching = false; g = session.g; if (seat !== session.seat || !seats[seat]) build(); sync(g); sel = new Set(); picks = []; setPhase("choose"); setHand(me().hand); showPlay(); music();
+    watching = false; g = session.g; if (seat !== session.seat || !seats[seat]) build(); for (const el of plays[seat] || []) el.remove(); delete plays[seat]; locked = []; sync(g); sel = new Set(); picks = []; setPhase("choose"); setHand(me().hand); showPlay(); music();
     speak(`Round ${g.round}. ${news} Choose a card.`); if (session.mode !== "hotseat") for (const k in seats) if (+k !== seat && !seats[k].out) {
       setStatus(+k, "Choosing"); const r = g.round; if (session.mode !== "online") later(500 + Math.random() * 2600, () => { if (phase === "choose" && g.round === r && seats[k]?.status === "Choosing") setStatus(+k, "Ready"); });
     }
@@ -485,7 +485,7 @@ function mount(root, app, { session, onEnd }) {
   }
   on.reveal = async ({ before, reveal }) => {
     // session.g is already resolved. Until the cards are cleared away, everything on screen (plates, piles, sheets) is drawn from `before`
-    closeOwn(); if (!Object.keys(seats).length) build(); g = before; sync(g); clearStatus(); if (!watching) setAct();
+    closeOwn(); if (!Object.keys(seats).length) build(); if (phase === "choose" || phase === "discard") { say(""); sel = new Set(); picks = []; } g = before; sync(g); clearStatus(); if (!watching) setAct();
     if (seat >= 0) { seats[seat].hand -= reveal.rows.find(x => x.id === seat)?.cards.length || 0; counts(seat); }
     if (laying) await laying; if (dead) return;
     const ready = phase === "locked"; setPhase("reveal"); await (ready ? sleep(120) : settle()); if (dead) return;

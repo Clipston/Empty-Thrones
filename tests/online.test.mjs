@@ -225,6 +225,17 @@ test("rematch: two people ask at once, one new game starts, those who left are b
   assert.equal(done.filter(Boolean).length, 1); const T = server.docs.get("tables/" + code); assert.equal(T.seats.filter(s => s.uid).length, 2); assert.notEqual(T.game, first); sameEnd(server, [a, b]);
 });
 
+test("rematch: who left after the end but came back keeps the seat; the others are told the next game has begun", async () => {
+  seed(6); const server = fakeServer({ random: rand }); const people = await game(server, names(3), {}), [a, b, c] = people, i = c.session.seat, first = a.table.T.game; let done = false;
+  (async () => {
+    await c.table.control(i, "leave"); while (a.table.moves["c" + i]?.kind !== "leave") await wait(100);
+    await c.table.control(i, "back"); while (a.table.moves["c" + i]?.kind !== "back") await wait(100);
+    await a.table.rematch(); while (b.table.T.game === first || c.table.T.game === first) await wait(100); await wait(3000); done = true;
+  })();
+  await until(() => done, HOUR, "rematch"); assert.equal(a.table.T.seats.filter(s => s.uid).length, 3); assert.equal(b.session.cur.game, first, "still at the end of the last one"); assert.equal(b.prompted?.kind, "next");
+  people.forEach(p => { p.session.leave(); p.table.close(); });
+});
+
 test("many tables are made without sharing a code, and joining twice is one seat", async () => {
   seed(8); const server = fakeServer({ random: rand }); let done;
   Promise.all(names(20).map(u => { const p = new Person(server, u); return createTable(p.env, p.me()); })).then(async ts => { const p = new Person(server, "x"); await p.open(ts[0].code); await joinTable(p.table, p.me()); await joinTable(p.table, p.me()); await wait(1000); done = [ts, p]; });

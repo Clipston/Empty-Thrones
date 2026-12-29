@@ -322,7 +322,7 @@ export class Table {
     const game = this.T.game;   // lords who left, or whose seat a bot had, make room for bots
     return this.change(T => {
       if (T.game !== game || (T.status !== "over" && !T.old && !T.broken)) return null;   // someone else was quicker
-      const stay = T.seats.map((s, i) => ({ ...s, i })).filter(s => s.uid && !(this.moves["c" + s.i]?.game === T.game && this.moves["c" + s.i].kind === "leave") && (T.G?.players[s.i].human ?? true));
+      const stay = T.seats.map((s, i) => ({ ...s, i })).filter(s => { const c = this.moves["c" + s.i], said = c?.game === T.game ? c.kind : ""; return s.uid && said !== "leave" && (said === "back" || (T.G?.players[s.i].human ?? true)); });
       if (!stay.some(s => s.uid === this.uid)) { const me = T.seats.find(s => s.uid === this.uid); if (!me) return null; stay.push(me); }
       return newGame(T, stay);
     });
@@ -435,7 +435,8 @@ export class OnlineSession extends Session {
     this.g = clone(b2);
     for (const b of log) { const p = this.g.players[b.id]; this.g.decks[b.fac].shift(); p.g -= b.paid; p.hand.push(b.card); this.g.buyLog.push(b); }
     const b3 = clone(this.g);
-    await this.emit("bought", { before: b2, log });
+    const want = before.phase === "buy" ? moveOf(cur, this.table.moves, this.seat)?.fac : null;   // somebody else may have had the last card of that deck
+    await this.emit("bought", { before: b2, log, missed: want && !after.decks[want]?.length && !log.some(b => b.id === this.seat) ? [{ id: this.seat, name: this.g.players[this.seat].name, fac: want }] : [] });
     if (this.dead) return;
     this.g = clone(after);
     await this.emit("draw", { before: b3 });
@@ -451,6 +452,7 @@ export class OnlineSession extends Session {
     if (this.dead) return;
     const t = this.table, T = t.T;
     if (t.gone || t.error) { this.onPrompt(null); return this.onLost(t.gone ? "gone" : "error"); }
+    if (T.game !== this.cur.game && T.status === "playing" && this.cur.status === "over" && !this.q.some(x => x.game === this.cur.game) && t.seat >= 0) return this.onPrompt({ kind: "next" });   // you are still looking at the end of the last one
     if (T.game !== this.cur.game || T.status !== "playing" || this.seat < 0) return this.onPrompt(null);
     const me = T.G.players[this.seat], c = t.moves["c" + this.seat];
     if (me.alive && !me.human && !(c?.game === T.game && c.kind === "back")) return this.onPrompt({ kind: "away" });
@@ -571,7 +573,7 @@ function online(root, app) {
   const message = (name, head, lines, ...buttons) => put(name, head, h("div", { cls: "on-sheet sheet on-message", role: "status" }, lines.map(t => h("p", { text: t })), buttons.length ? h("div", { cls: "on-stack" }, buttons) : null));
   const button = (t, fn, cls = "", key) => h("button", { type: "button", cls: "btn " + cls, text: t, "data-k": key || t, on: { click: fn } });
   // one slow thing at a time; what goes wrong is said in plain words
-  async function run(fn) { if (busy) return; busy = true; root.classList.add("busy"); try { await fn(); } catch (e) { if (!dead) say(saveError(e)); } finally { busy = false; root.classList.remove("busy"); if (!dead) route(); } }
+  async function run(fn) { if (busy) return; busy = true; say(""); root.classList.add("busy"); try { await fn(); } catch (e) { if (!dead) say(saveError(e)); } finally { busy = false; sig = ""; root.classList.remove("busy"); if (!dead) route(); } }   // sig: draw it again, so a choice that wasn't saved doesn't stay lit
   function say(t) { note = t; const n = root.querySelector(".on-note"); if (n) { n.textContent = t; n.hidden = !t; } else if (t) app.toast(t); if (t) app.audio.play?.("error"); }
   function back() {
     tap();
@@ -586,7 +588,7 @@ function online(root, app) {
       h("div", { cls: "on-stack" }, h("button", { cls: "btn primary", "data-close": "stay", text: "Stay" }), h("button", { cls: "btn danger", "data-close": "go", text: "Leave" }))));
     if (a === "go" && !dead) letGo();
   }
-  function letGo() { const t = table; drop(); if (t) quitTable(t); hall(); }
+  function letGo() { const t = table; note = ""; drop(); if (t) quitTable(t); hall(); }
   function drop() { off?.(); off = null; clearTimeout(hostTimer); hostTimer = null; table = null; sig = ""; had = false; wantSeat = false; }
   function adopt(t) { drop(); table = t; t.owner = root; store.set("online-table", t.code); off = t.on(route); listOff?.(); listOff = null; }
   function open(code, seat) { say(""); const t = new Table(env, code); adopt(t); wantSeat = seat; t.open(); route(); }
@@ -606,7 +608,7 @@ function online(root, app) {
     enter();
   }
   function enter() {
-    const t = table; if (had && t.seat < 0) app.toast("The table was full, so you're watching this one.");
+    const t = table; if (had && t.joined && t.seat < 0) app.toast("The table was full, so you're watching this one.");
     drop(); dead = true;
     const session = new OnlineSession(t); wire(session, app); tap("turn"); app.play(session);
   }
@@ -706,7 +708,9 @@ function online(root, app) {
 
   // ---- after a game ----
   function over() {
-    const t = table, T = t.T, G = T.G, w = G.winner, now = "over" + T.game + busy + note; if (sig === now && view === "over") return; sig = now;
+    const t = table, T = t.T, G = T.G, w = G.winner, now = "over" + T.game + busy + note, c = t.moves["c" + t.seat], said = c?.game === T.game ? c.kind : "";
+    if (t.seat >= 0 && !t.readOnly && said !== "back" && (said === "leave" || !G.players[t.seat].human)) t.control(t.seat, "back").catch(() => {});   // you are here again: a rematch keeps your seat
+    if (sig === now && view === "over") return; sig = now;
     const meta = i => T.seats[i].bot ? { ...ROSTER[T.seats[i].bot], rosterId: T.seats[i].bot } : { name: T.seats[i].name, crest: T.seats[i].crest };
     const order = G.players.slice().sort((a, b) => w.ids.includes(b.id) - w.ids.includes(a.id) || b.alive - a.alive || b.h - a.h || b.g - a.g);
     const again = button("Play again", () => { tap("turn"); run(() => t.rematch()); }, "primary"); again.disabled = busy || t.readOnly;
@@ -743,8 +747,9 @@ function wire(session, app) {
   session.onPrompt = p => {
     const now = p ? p.kind + (p.seat ?? "") : ""; if (now === key) return; key = now; slip?.remove(); slip = null; if (!p) return;
     const act = fn => async e => { e.currentTarget.disabled = true; app.audio.play?.("tap"); try { await fn(); } catch (x) { app.toast(saveError(x)); key = ""; session.prompt(); } };
-    slip = h("div", { cls: "online-slip", role: "status" }, h("p", { text: p.kind === "away" ? "A bot is playing for you." : `${p.name} hasn't moved for a while.` }), p.kind === "idle" && h("button", { type: "button", cls: "online-wait", "aria-label": "Keep waiting", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>', on: { click: () => session.wait(p.seat) } }),
-      p.kind === "away" ? h("button", { type: "button", cls: "btn primary", text: "Take my seat back", on: { click: act(() => session.comeBack()) } })
+    slip = h("div", { cls: "online-slip", role: "status" }, h("p", { text: p.kind === "away" ? "A bot is playing for you." : p.kind === "next" ? "The next game has begun." : `${p.name} hasn't moved for a while.` }), p.kind === "idle" && h("button", { type: "button", cls: "online-wait", "aria-label": "Keep waiting", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>', on: { click: () => session.wait(p.seat) } }),
+      p.kind === "next" ? h("button", { type: "button", cls: "btn primary", text: "Go to the table", on: { click: () => { app.audio.play?.("tap"); session.onNewGame(); } } })
+        : p.kind === "away" ? h("button", { type: "button", cls: "btn primary", text: "Take my seat back", on: { click: act(() => session.comeBack()) } })
         : h("button", { type: "button", cls: "btn primary", text: `Let a bot play for ${p.name}`, on: { click: act(() => session.botFor(p.seat)) } }));
     document.body.append(slip);
   };
