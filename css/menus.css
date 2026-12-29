@@ -10,7 +10,7 @@
 .mn-plaque>span::before{content:"";position:absolute;inset:2px 3px;z-index:-1;clip-path:polygon(17px 0,calc(100% - 17px) 0,100% 50%,calc(100% - 17px) 100%,17px 100%,0 50%);
   background:radial-gradient(90% 120% at 50% 0,rgba(255,250,220,.75),transparent 60%),linear-gradient(#eccb77,#c8993c 55%,#94691f)}
 .mn-plaque b{font:400 26px/1 var(--display);text-shadow:0 1px 0 rgba(255,240,190,.6)}
-.mn-plaque small{margin-top:4px;font:700 16px/1.1 var(--body);letter-spacing:-.01em;color:#3d2709;text-wrap:balance}
+.mn-plaque small{margin-top:4px;font:700 16px/1.1 var(--body);letter-spacing:-.01em;color:#2e1c05;text-wrap:balance}
 .mn-plaque:hover{filter:brightness(1.1) drop-shadow(0 3px 0 #3f2c0b) drop-shadow(0 8px 12px rgba(0,0,0,.6))}
 .mn-plaque:active{transform:translateY(3px);filter:drop-shadow(0 0 0 #3f2c0b)}
 
@@ -76,7 +76,7 @@
 /* ---- seating the lords ---- */
 .screen.setup{display:flex;flex-direction:column;gap:8px}
 .mn-setup{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:12px;width:100%;max-width:1080px;margin:0 auto}
-.mn-table{position:relative;flex:1 0 262px;max-height:384px}
+.mn-table{position:relative;flex:1 0 262px;max-height:min(500px,104vw)}
 .mn-wood{position:absolute;inset:13% 9% 11%;border-radius:50%;
   background:radial-gradient(60% 55% at 50% 34%,rgba(255,190,100,.34),transparent 75%),repeating-linear-gradient(94deg,rgba(0,0,0,.26) 0 1px,transparent 1px 7px,rgba(255,220,160,.05) 7px 8px,transparent 8px 15px),repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 2px,transparent 2px 56px),linear-gradient(#5d3b20,#392210);
   box-shadow:inset 0 0 0 3px #17100a,inset 0 0 0 9px #45403a,inset 0 0 0 10px #8d7340,inset 0 0 0 12px #17100a,inset 0 12px 40px rgba(0,0,0,.6),0 12px 0 #1a0f07,0 14px 0 #33291f,0 30px 40px rgba(0,0,0,.8)}
@@ -100,7 +100,7 @@
 .mn-lords [aria-pressed=true]{color:var(--brass-hi)}
 .mn-lords [aria-pressed=false] .mn-face{filter:grayscale(.75) brightness(.62)}
 .mn-lords [aria-pressed=true] .mn-face{box-shadow:0 0 0 2px #0a0705,0 0 0 4px var(--brass-hi),0 0 16px 4px rgba(240,190,90,.45)}
-.mn-level{display:grid;gap:6px}.mn-level .mn-line{text-align:center;font-size:16px}
+.mn-level{display:grid;gap:6px}.mn-level .mn-line{text-align:center;font-size:16px;text-wrap:balance}
 
 /* choices: a row cut from one iron bar, the pick struck in brass */
 .mn-choice,.mn-crests{margin:0;padding:0;border:0}
@@ -223,3 +223,4 @@
 }
 @media (max-height:700px) and (orientation:portrait){.mn-poster h1{font-size:34px}.mn-poster p{font-size:17px}.mn-poster{gap:8px;padding-top:42px}.mn-results{gap:12px}.mn-crown{top:-46px;width:70px}.mn-end{gap:8px;padding-bottom:10px}
   .screen.setup{gap:0}.mn-table{flex-basis:250px}.mn-seat .mn-face{width:56px}.mn-plaque small{font-size:15px}.mn-end .btn{padding-inline:8px;font-size:20px;white-space:nowrap}.mn-ledger table{font-size:18px}.mn-ledger td{padding-right:8px}.mn-ledger th{padding-left:10px}.mn-ledger th>div{gap:9px}.mn-ledger td span{min-width:38px}.mn-setup{gap:8px}.mn-side{gap:8px}.mn-lords{margin-top:2px}}
+.mn-deeds p{text-wrap:pretty}

@@ -89,3 +89,4 @@
   .rc-part+.rc-part{padding-top:0}
 }
 @media (max-height:520px){.screen.records{gap:6px;padding-top:calc(6px + var(--safe-t));padding-bottom:calc(6px + var(--safe-b))}.rc-blank{padding:4px 8px}.rc-blank svg{display:none}}
+.rc-deeds p,.rc-games p{text-wrap:pretty}

@@ -296,11 +296,11 @@ export function inspect(name, app) {
 function overlay(host) {
   return new Promise(res => {
     const back = document.activeElement, m = tag("div", "card-over"), box = tag("div", "panel card-inspect box"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
-    const under = document.getElementById("modal"), done = () => { gone.disconnect(); m.remove(); back?.focus?.({ preventScroll: true }); res(null); };
+    const under = document.getElementById("modal"), done = () => { gone.disconnect(); m.remove(); under.inert = false; back?.focus?.({ preventScroll: true }); res(null); };
     const gone = new MutationObserver(() => { if (!under.isConnected) done(); }); gone.observe(document.body, { childList: true });
     m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) done(); });
     m.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); done(); } });
-    box.append(host); m.append(box); document.body.append(m);
+    box.append(host); m.append(box); document.body.append(m); under.inert = true;   // the keyboard stays on top
   });
 }
 

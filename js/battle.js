@@ -53,7 +53,8 @@ export function describe(cards, p, rivals, left) {
   const once = cards.filter(c => INFO[c].oneUse); if (once.length) after.push(`${list(uniq(once))} leave${once.length > 1 ? "" : "s"} the game after.`);
   if (has("The Golden Throne")) { const end = p.g - cost + gold; throne.push(end >= ET.COIN_GOAL ? `You’ll have ${end} gold. Survive this round and you win!` : `The Golden Throne needs ${ET.COIN_GOAL} gold. This leaves you with ${end}.`); }
   if (has("The Conqueror's Throne")) throne.push(total >= ET.WARLORD_DMG ? `Deal ${ET.WARLORD_DMG} damage to any lord and you win!` : `The Conqueror’s Throne needs ${ET.WARLORD_DMG} damage to one lord. This play deals ${total}.`);
-  if (has("The Stone Throne")) { const lead = p.h + heal - Math.max(0, ...rivals.map(r => r.h)); throne.push(lead >= ET.STONE_LEAD ? `You’ll be ${lead} hearts ahead. Keep that lead and you win!` : `The Stone Throne needs a lead of ${ET.STONE_LEAD} hearts. ${lead > 0 ? `You’d be ${lead} ahead` : "You’re not ahead yet"}, before Strikes.`); }
+  if (has("The Stone Throne")) { const lead = p.h + heal - Math.max(0, ...rivals.map(r => r.h)); const hit = p.h + heal - Math.max(0, ...rivals.map(r => r.h - total));   // if every Strike of yours lands
+    throne.push(lead >= ET.STONE_LEAD ? `You’ll be ${lead} hearts ahead. Keep that lead and you win!` : hit >= ET.STONE_LEAD ? `If no lord blocks, you’ll be ${hit} hearts ahead. Keep that lead and you win!` : `The Stone Throne needs a lead of ${ET.STONE_LEAD} hearts. ${lead > 0 ? `You’d be ${lead} ahead` : "You’re not ahead yet"}, before Strikes.`); }
   return { cost, total, sure, gold, heal, shield: shields.length > 0, strikes: strikes.length, good, bad, after, throne, drops };
 }
 
@@ -115,7 +116,7 @@ function mount(root, app, { session, onEnd }) {
       const m = meta(i), el = tag("div", "bt-seat"); el.dataset.seat = i; if (m.faction) el.dataset.fac = m.faction;
       el.innerHTML = `<button type="button" class="bt-open"></button><div class="bt-face" aria-hidden="true"></div><i class="bt-badge" aria-hidden="true"></i><div class="bt-name"></div>
         <div class="hearts" aria-hidden="true"></div><div class="gold" aria-hidden="true"></div><div class="bt-counts" aria-hidden="true"></div><button type="button" class="bt-disc"></button>`;
-      el.querySelector(".bt-name").textContent = nameOf(i);
+      el.querySelector(".bt-name").textContent = nameOf(i); el.classList.toggle("long", nameOf(i).length > 14);
       el.querySelector(".bt-open").onclick = () => { sfx("page"); seatSheet(i); };
       el.querySelector(".bt-disc").onclick = () => { sfx("page"); pileSheet(`${poss(i)} discard pile`, g.players[i].disc, "No cards here yet."); };
       $(".bt-seats").append(el);
@@ -209,11 +210,11 @@ function mount(root, app, { session, onEnd }) {
   }
   // an upright phone or tablet: rivals, decks, words, hand, then your plate with the main button beside it
   function tall(L) {
-    const { W, H, st, sb, rv, n, mine, noHand } = L, big = W >= 640, small = H < 720, pad = big ? 28 : 8, gap = big ? 14 : 6, top = st + (small ? 48 : 54);
+    const { W, H, st, sb, rv, n, mine, noHand } = L, big = W >= 640, small = H < 720, long = H > 880, pad = big ? 28 : 8, gap = big ? 14 : 6, top = st + (small ? 48 : 54);
     const share = comp === "B" && !big && n > 3 && L.plays;   // a crowded phone: your cards take a place among the others'
     const cols = big ? (n <= 5 ? n : 3) : n <= 3 ? n : n === 4 && comp !== "B" ? 2 : 3, cells = n + (share && n % cols ? 1 : 0), rows = Math.ceil(cells / cols);
-    const pw = Math.min((W - 2 * pad - gap * (cols - 1)) / cols, n === 1 ? (big ? 380 : 310) : big ? 232 : 190), kind = n === 1 ? "solo" : pw < 150 || !big && n > 3 ? "mini" : "side";
-    const brief = !big && n > 3 && (comp === "B" || comp === "C" && small), ph = kind === "solo" ? (big ? 150 : small ? 104 : 126) : kind === "side" ? (big ? 112 : small ? 88 : 96) : big ? 152 : (small ? 90 : 104) - (brief ? small ? 21 : 24 : 0);
+    const pw = Math.min((W - 2 * pad - gap * (cols - 1)) / cols, n === 1 ? (big ? 380 : 310) : big ? 232 : 190), kind = n === 1 ? "solo" : pw < 172 || !big && n > 3 ? "mini" : "side";
+    const brief = !big && n > 3 && (comp === "B" || comp === "C" && small), ph = kind === "solo" ? (big ? 150 : small ? 104 : 126) : kind === "side" ? (big ? 112 : small ? 88 : 96) : big ? 152 : (small ? 90 : long ? 116 : 104) - (brief ? small ? 21 : 24 : 0);
     bt.dataset.brief = brief ? 1 : "";
     const meH = big ? 88 : 62, meY = H - sb - (big ? 20 : 8) - meH, meW = mine ? (big ? 330 : Math.min(214, (W - 2 * pad) * .55)) : 0, ah = big ? 60 : 54;
     L.seat[seat] = { x: pad, y: meY, w: meW, h: meH, kind: "me" };
@@ -238,7 +239,7 @@ function mount(root, app, { session, onEnd }) {
     L.spot[seat].cell = 0;
     if (cells > n) { const r = rows - 1, inRow = cells - r * cols; L.spot[seat] = { x: (W - inRow * pw - (inRow - 1) * gap) / 2 + (inRow - 1) * (pw + gap), y: y + r * (cell + gap) + 24, w: pw, h: cell - 24, cell: 1 }; }
     const rb = comp === "B" ? y + rows * cell + (rows - 1) * gap + 8 : under, room = (comp === "B" && cells === n ? L.spot[seat].y : L.say.y - 4) - rb;
-    L.decks = comp === "B" ? { ...deckRow(W / 2, rb, W - 2 * pad, clamp(room, 60, 130), { max: 70 }), off: room < 96 } : deckRow(W / 2, rb, W - 2 * pad, Math.max(44, room), { max: comp === "C" ? (big ? 150 : 104) : big ? 128 : 84, gap: big ? 28 : 12 });
+    L.decks = comp === "B" ? { ...deckRow(W / 2, rb, W - 2 * pad, clamp(room, 60, 130), { max: 70 }), off: room < 96 } : deckRow(W / 2, rb, W - 2 * pad, Math.max(44, room), { max: comp === "C" ? (big ? 150 : long ? 116 : 104) : big ? 128 : long ? 100 : 84, gap: big ? 28 : 12 });
     L.end = { x: pad, y: rb, w: W - 2 * pad, h: (mine ? meY : H - sb) - rb - 8 }; if (comp === "D") { L.decks.off = true; L.say.y = H; }
     L.table = { x: -W * .3, y: top + ph * .55, w: W * 1.6, h: H * 1.25 };
   }
@@ -401,7 +402,7 @@ function mount(root, app, { session, onEnd }) {
     const from = idxs.map(i => box(hand[i].el)), names = idxs.map(i => hand[i].name);
     if (session.submitPlay({ idxs, picks: out }) === false) return;   // a lesson may turn a play down
     sfx("lock"); app.haptic(18); setStatus(seat, "Locked in"); hand = hand.filter((_, i) => !idxs.includes(i)); sel = new Set(); picks = []; setAct();
-    say(line("Locked in", esc(statusText || "The others are choosing."))); seats[seat].hand = hand.length; counts(seat); setPhase("locked"); fanHand();
+    say(line("Locked in", esc(waitWords() || "The others are choosing."))); seats[seat].hand = hand.length; counts(seat); setPhase("locked"); fanHand();
     laying = laySpot(seat, names, from).then(els => { locked = els; laying = null; });
   }
 
@@ -574,7 +575,8 @@ function mount(root, app, { session, onEnd }) {
       c.el.style.opacity = ""; el.remove();
     }));
   }
-  on.status = e => { statusText = e.text || ""; for (const k in e.seats || {}) setStatus(+k, e.seats[k]); if (statusText && ["locked", "bought", "wait"].includes(phase)) say(line(phase === "locked" ? "Locked in" : "", esc(statusText))); };
+  const waitWords = () => statusText.replace(/^Locked in\.\s*/, "");   // the heading says it already
+  on.status = e => { statusText = e.text || ""; for (const k in e.seats || {}) setStatus(+k, e.seats[k]); if (statusText && ["locked", "bought", "wait"].includes(phase)) say(phase === "locked" ? line("Locked in", esc(waitWords())) : line("", esc(statusText))); };
   // someone else is looking now (or everyone: -1)
   on.seat = () => { watching = false; laying = null; phase = bt.dataset.phase = "wait"; setAct(); say(""); build(); setHand(iPlay() ? me().hand : []); speak(""); };
   on.resync = () => {

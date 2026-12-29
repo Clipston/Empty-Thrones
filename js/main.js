@@ -2,6 +2,7 @@
 import ET from "./engine.js";
 import { store, settings } from "./store.js";
 import { LocalSession } from "./session.js";
+import { createBackup } from "./backup.js";
 
 // while a part is missing or broken, the rest of the game still runs
 const nothing = new Proxy(function () {}, { get: (t, k) => k === "then" ? undefined : k === Symbol.toPrimitive ? () => "" : nothing, apply: () => undefined });
@@ -45,11 +46,16 @@ export const app = {
     return new Promise(res => {
       const m = document.createElement("div"); m.id = "modal"; const box = document.createElement("div"); box.className = "box " + cls; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
       typeof content === "string" ? (box.innerHTML = content) : box.append(content);
-      m.append(box); document.body.append(m); const back = document.activeElement;
-      const done = v => { if (app._close !== done) return; app._close = null; m.remove(); back?.focus?.({ preventScroll: true }); res(v); };
+      const h = box.querySelector("h1,h2,h3"); if (h) box.setAttribute("aria-label", h.textContent.trim());
+      const back = document.activeElement, stage = $("#stage"); m.append(box); document.body.append(m); stage.inert = true;   // the keyboard stays in the box
+      const done = v => { if (app._close !== done) return; app._close = null; m.remove(); stage.inert = false; back?.focus?.({ preventScroll: true }); res(v); };
       app._close = done;
       m.addEventListener("click", e => { const b = e.target.closest("[data-close]"); if (b) done(b.dataset.close); else if (e.target === m && dismiss) done(null); });
-      m.addEventListener("keydown", e => { if (e.key === "Escape" && dismiss) { e.stopPropagation(); done(null); } });
+      m.addEventListener("keydown", e => { if (e.key === "Escape" && dismiss) { e.stopPropagation(); done(null); }
+        if (e.key !== "Tab") return;
+        const all = [...box.querySelectorAll("a[href],button,input,select,textarea,[tabindex='0']")].filter(x => !x.disabled && x.getClientRects().length), first = all[0], last = all.at(-1); if (!first) return e.preventDefault();
+        if (e.shiftKey ? document.activeElement === first || !box.contains(document.activeElement) : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      });
       (box.querySelector("[autofocus],button,input") || box).focus?.({ preventScroll: true });
     });
   },
@@ -61,6 +67,7 @@ const SCREENS = {};
 
 async function boot(data) {
   store.restore(data?.store);
+  const backup = createBackup(store, { busy: () => !!app.session });
   const names = ["scene", "fx", "audio", "ai", "cards", "portraits", "reveal", "battle", "menus", "campaign", "tutorial", "online", "hotseat", "codex", "records"];
   const mods = await Promise.all(names.map(n => part(`./${n}.js`)));
   names.forEach((n, i) => { app.parts[n] = mods[i]; Object.assign(SCREENS, mods[i].screens || {}); });
@@ -70,7 +77,10 @@ async function boot(data) {
   app.parts.ai.install?.(ET);
   const still = () => document.documentElement.classList.toggle("still", app.reduced()); still(); settings.on(still);
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.app = app;   // for tests
+  // progress kept elsewhere is worth a short wait; if it comes later, it shows on the title then
+  const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 3000, false))]);
   await app.go("title");
+  if (!early) backup.ready.then(took => { if (took && app.screen === "title" && !app._close) app.go("title"); });
   app.parts.cards.preload?.();
 }
 // a new published version reloads open pages: keep what was saved

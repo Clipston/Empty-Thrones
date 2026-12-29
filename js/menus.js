@@ -226,6 +226,7 @@ function results(root, app, params = {}) {
   const ids = w.ids?.length ? w.ids : [w.id], meta = i => session.meta?.(i) || { name: g.players[i].name }, name = i => meta(i).name || g.players[i].name;
   const me = session.mode === "hotseat" ? -1 : session.seat >= 0 ? session.seat : (session.metas || []).findIndex(m => m?.you);
   const watching = me < 0, won = !watching && ids.includes(me), tie = ids.length > 1, good = won || watching;
+  document.querySelector("#toasts")?.replaceChildren();   // the deeds are listed below: no need to say them twice
   app.scene.set(good ? "victory" : "defeat"); app.audio.music(good ? "victory" : "defeat");
   const heading = tie ? (won ? "You share the throne" : `${list(ids.map(name))} share the throne`) : won ? "The throne is yours" : `${name(ids[0])} takes the throne`;
   const how = howLine(w, tie ? (won ? (ids.length > 2 ? "You all" : `You and ${name(ids.find(i => i !== me))}`) : ids.length > 2 ? "They all" : "They both") : won ? "You" : name(ids[0]), won);

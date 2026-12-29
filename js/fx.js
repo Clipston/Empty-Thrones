@@ -528,7 +528,7 @@ export function createFx(canvas, app = {}) {
 
   // ---- crown: the win ----
   function crown(at, faction, o = {}) {
-    if (faction && typeof faction === "object") { o = faction; faction = o.faction; } size(); const P = point(at), key = String(faction || "").toLowerCase(), F = FACTION[key] || STRAW, set = 780, z = .92 * U, drop = min(230 * U, P.y + 70 * U), R = .9 + max(W, H) / 900;
+    if (faction && typeof faction === "object") { o = faction; faction = o.faction; } size(); const at0 = point(at), key = String(faction || "").toLowerCase(), F = FACTION[key] || STRAW, set = 780, z = .92 * U, half = 74 * z, P = { x: max(half, min(W - half, at0.x)), y: at0.y }, drop = min(230 * U, P.y + 70 * U), R = .9 + max(W, H) / 900;
     const rays = Array.from({ length: 13 }, (_, i) => ({ a: (i + rnd(-.3, .3)) / 13 * TAU, l: rnd(.72, 1.25), w: rnd(.55, 1.4), v: rnd(-.06, .06) + .07, p: rnd(0, TAU) }));
     const height = t => { if (t < set) { const u = t / set; return u < .78 ? lerp(drop, 15 * U, out3(u / .78)) : 15 * U * (1 - ((u - .78) / .22) ** 2); } const v = (t - set) / 1000; return abs(sin(v * 17)) * 5 * U * Math.exp(-v * 9); };
     const light = (t, k) => { for (const r of rays) { const l = R * r.l * U * (.75 + .25 * k), a = r.a + r.v * t / 1000, m = 150 * l; put(ray(r.w > 1 ? STRAW : F), P.x + cos(a) * m, P.y + sin(a) * m, a, l, r.w * U * (.9 + .3 * k), k * (.72 + .28 * sin(t / 230 + r.p))); } put(glow(F), P.x, P.y, 0, 5.5 * U, 5.5 * U, k * .5); };

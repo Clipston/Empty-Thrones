@@ -60,10 +60,10 @@
 
 /* you, on the road */
 .cp-me{position:absolute;z-index:4;width:0;height:0;pointer-events:none}
-.cp-flag{position:absolute;left:14px;top:-66px;width:38px;height:38px;border-radius:7px 7px 19px 19px;background:#1f1813;box-shadow:0 0 0 2px var(--brass),0 0 0 3px #1a0f06,0 5px 9px rgba(30,14,2,.6);animation:cp-bob 2.600s ease-in-out infinite;transform-origin:0 60px}
+.cp-flag{position:absolute;left:24px;top:-46px;width:38px;height:38px;border-radius:7px 7px 19px 19px;background:#1f1813;box-shadow:0 0 0 2px var(--brass),0 0 0 3px #1a0f06,0 5px 9px rgba(30,14,2,.6);animation:cp-bob 2.600s ease-in-out infinite;transform-origin:0 44px}
 .cp-me.at-regent .cp-flag{left:36px;top:-34px}
 .cp-flag svg{display:block;width:100%;height:100%;border-radius:inherit}
-.cp-flag::before{content:"";position:absolute;left:-6px;top:-6px;width:4px;height:62px;border-radius:2px;background:linear-gradient(90deg,#7a5526,#3b2411)}
+.cp-flag::before{content:"";position:absolute;left:-6px;top:-6px;width:4px;height:50px;border-radius:2px;background:linear-gradient(90deg,#7a5526,#3b2411)}
 @keyframes cp-bob{50%{transform:rotate(3deg)}}
 
 /* battle card and outcome (in the shared modal) */
@@ -101,7 +101,7 @@
   .cp-node{transform:translate(-50%,-22px)}.cp-node.boss{transform:translate(-50%,-27px)}
   .cp-pin{width:44px;height:44px;padding:3px}.boss .cp-pin{width:54px;height:54px;padding:4px}.cp-node.locked .cp-pin{width:38px;height:38px;padding:10px;margin-top:3px}.cp-node.locked.boss .cp-pin{width:46px;height:46px;padding:12px;margin-top:4px}
   .cp-label{font-size:14.500px;margin-top:4px;padding:0 5px 1px}.cp-dots .cp-wax{width:18px}.cp-region b{font-size:19px}
-  .cp-flag{width:30px;height:30px;top:-52px}.cp-flag::before{height:50px}
+  .cp-flag{width:30px;height:30px;top:-40px}.cp-flag::before{height:42px}
 }
 .cp-out{text-align:center}
 .cp-out h2{font-size:42px}.cp-out.win h2{color:#7a1d10}
@@ -136,7 +136,8 @@
 .told .cp-text{font-style:italic}
 @keyframes cp-words{from{opacity:0;transform:translateY(5px)}}
 .cp-next{position:absolute;right:18px;bottom:10px;font-size:15px;color:var(--ink-2)}
-.cp-skip{position:absolute;z-index:2;right:10px;top:calc(8px + var(--safe-t));color:var(--text)}
+.campaign:has(>.cp-talk) .cp-top{visibility:hidden}   /* Skip lies where the titles button is */
+.cp-skip{min-height:44px;padding:8px 18px;position:absolute;z-index:2;right:10px;top:calc(8px + var(--safe-t));color:var(--text)}
 @media (max-height:480px){.cp-talk{flex-direction:row;align-items:center;gap:18px;padding-inline:24px}.cp-stagebox{flex:0 0 230px}.cp-face,.cp-face.f-you{width:210px}.cp-far{height:200px}.cp-line{flex:1;min-height:150px}}
 
 /* the ending */
@@ -154,3 +155,6 @@
 @media (max-height:480px){#modal>.box.cp-card.cp-narrow{width:min(660px,100%)}.cp-out h2{font-size:32px}.cp-out .cp-why{margin-top:4px}.cp-out .cp-story{margin-top:4px!important}.cp-stamps{margin:8px 0 2px}.cp-stamps li{max-width:170px}.cp-stamps .cp-wax{width:52px;margin-bottom:3px}.cp-out .cp-prize{margin-top:4px!important}.cp-card .cp-help{margin-top:8px}}
 @media (max-height:480px) and (min-width:640px){.cp-battle .cp-rivals.n1 figure,.cp-battle .cp-rivals.n2 figure{flex-basis:58px}.cp-battle .cp-rivals{margin-bottom:4px}.cp-battle .cp-help{display:flex;align-items:center;gap:10px;padding:6px 10px;margin-top:6px;font-size:15.500px}.cp-battle .cp-help p{flex:1}.cp-battle .cp-step{margin:0}.cp-battle .cp-step .btn{width:44px;min-height:44px}.cp-battle .cp-step output{min-width:74px;text-align:center;font-size:17px}}
 @media (max-width:385px){.cp-head h1{font-size:19px}.cp-top{gap:4px}.cp-top .btn{padding:8px 7px}.cp-label{font-size:14.500px;padding-inline:5px}}
+/* no word left alone on the last line */
+.cp-out p,.cp-verse p{text-wrap:balance}.cp-story,.cp-setup li,.cp-text{text-wrap:pretty}
+.cp-who{text-wrap:balance}

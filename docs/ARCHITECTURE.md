@@ -24,6 +24,7 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/session.js` | `Session`, `LocalSession` | turn order; what the battle screen talks to |
 | `js/main.js` | `app` | shell and screen switching |
 | `js/store.js` | `store`, `settings` | saved data |
+| `js/backup.js` | `createBackup` | private copy of saved data in the page storage (`data/users/<id>/progress`), newest wins |
 | `js/roster.js` | `ROSTER`, `RIVALS`, `CRESTS` | the lords |
 | `js/ai.js` | `install(ET)` | bots: levels and personas |
 | `js/scene.js` | `createScene(canvas, app)` | the hall behind everything |

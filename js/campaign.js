@@ -267,11 +267,11 @@ const compass = (x, y, s) => at(x, y, s, pen(arc(0, 0, 24, 24, 0, 350, 26), { w:
 // two sheets: a tall one for a phone held upright, a wide one for everything else. Every place is a point on the sheet
 const SHEETS = {
   tall: { w: 390, h: 1412, hall: { iron: [195, 172, .84], stone: [103, 1230, .74], gold: [288, 1230, .74], regent: [195, 708, .98] },
-    at: { iron4: [195, 200], iron3: [92, 322], iron2: [282, 398], iron1: [112, 484], regent: [195, 750], stone1: [82, 864], stone2: [126, 984], stone3: [72, 1100], stone4: [103, 1258], gold1: [306, 876], gold2: [264, 996], gold3: [312, 1106], gold4: [288, 1258] },
+    at: { iron4: [195, 200], iron3: [92, 322], iron2: [282, 398], iron1: [112, 484], regent: [195, 750], stone1: [82, 864], stone2: [118, 984], stone3: [72, 1100], stone4: [103, 1258], gold1: [306, 876], gold2: [272, 996], gold3: [312, 1106], gold4: [288, 1258] },
     label: { iron: [195, 40], stone: [96, 1370], gold: [284, 1370] },
     road: { iron: [[195, 750], [195, 650], [140, 550], [112, 484], [190, 444], [282, 398], [250, 344], [170, 336], [92, 322], [110, 262], [195, 200]],
-      stone: [[195, 750], [128, 796], [82, 864], [66, 926], [126, 984], [156, 1044], [72, 1100], [28, 1160], [42, 1240], [103, 1258]],
-      gold: [[195, 750], [268, 806], [306, 876], [324, 938], [264, 996], [234, 1052], [312, 1106], [362, 1160], [350, 1240], [288, 1258]] } },
+      stone: [[195, 750], [128, 796], [82, 864], [66, 926], [118, 984], [156, 1044], [72, 1100], [28, 1160], [42, 1240], [103, 1258]],
+      gold: [[195, 750], [268, 806], [306, 876], [324, 938], [272, 996], [234, 1052], [312, 1106], [362, 1160], [350, 1240], [288, 1258]] } },
   wide: { w: 1200, h: 700, hall: { iron: [150, 196, 1], stone: [160, 602, .92], gold: [1040, 222, 1], regent: [600, 330, 1.24] },
     at: { iron4: [150, 226], iron3: [262, 330], iron2: [352, 196], iron1: [446, 300], regent: [600, 384], stone1: [508, 538], stone2: [396, 606], stone3: [312, 470], stone4: [160, 630], gold1: [762, 316], gold2: [842, 196], gold3: [922, 344], gold4: [1040, 256] },
     label: { iron: [150, 28], stone: [112, 446], gold: [1040, 56] },
@@ -394,7 +394,7 @@ async function campaign(root, app, params = {}) {
     }
     if (live) put(...SHEETS[kind].at[to]);
   }
-  const showPlace = (id, smoothly) => { const y = SHEETS[kind].at[id][1] / SHEETS[kind].h * map.clientHeight; frame.scrollTo({ top: y - frame.clientHeight * .55, behavior: smoothly && !app.reduced() ? "smooth" : "auto" }); };
+  const showPlace = (id, smoothly) => { const y = (SHEETS[kind].at[id] || SHEETS[kind].at.regent)[1] / SHEETS[kind].h * map.clientHeight; frame.scrollTo({ top: y - frame.clientHeight * .55, behavior: smoothly && !app.reduced() ? "smooth" : "auto" }); };
 
   async function tap(id) {
     if (busy) return; const b = byId[id];
@@ -438,9 +438,10 @@ async function campaign(root, app, params = {}) {
   // a conversation: one line at a time, a tap for the next
   function talk(lines, { skip = true } = {}) {
     return new Promise(done => {
-      const s = el(`<div class="cp-talk"><div class="cp-stagebox"></div>${skip ? `<button class="btn quiet cp-skip">Skip</button>` : ""}<button class="cp-line sheet"><b class="cp-name"></b><span class="cp-text" aria-live="polite"></span><span class="cp-next"></span></button></div>`);
+      const s = el(`<div class="cp-talk"><div class="cp-stagebox"></div>${skip ? `<button class="btn cp-skip">Skip</button>` : ""}<button class="cp-line sheet"><b class="cp-name"></b><span class="cp-text" aria-live="polite"></span><span class="cp-next"></span></button></div>`);
       const stage = s.querySelector(".cp-stagebox"), name = s.querySelector(".cp-name"), text = s.querySelector(".cp-text"); let i = -1, shown = null;
-      const end = () => { s.remove(); done(); };
+      const behind = root.querySelectorAll(".cp-top,.cp-frame"); behind.forEach(e => e.inert = true);
+      const end = () => { s.remove(); behind.forEach(e => e.inert = false); done(); };
       const next = () => {
         if (++i >= lines.length) return end();
         const [who, say, mood] = lines[i]; if (i) app.audio.play("page");
@@ -483,7 +484,7 @@ async function campaign(root, app, params = {}) {
   // the end: sit, or leave it empty
   function ending() {
     return new Promise(done => {
-      const s = el(`<div class="cp-end"><svg class="cp-seat" viewBox="-160 -190 320 250" aria-hidden="true"><defs><linearGradient id="cpRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a4" stop-opacity=".75"/><stop offset="1" stop-color="#ffe6a4" stop-opacity="0"/></linearGradient></defs>
+      const s = el(`<div class="cp-end"><svg class="cp-seat" viewBox="-160 -190 320 250" aria-hidden="true"><defs><linearGradient id="cpRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a4" stop-opacity="0"/><stop offset=".4" stop-color="#ffe6a4" stop-opacity=".62"/><stop offset="1" stop-color="#ffe6a4" stop-opacity="0"/></linearGradient></defs>
           <path d="M-46-190H46L128 40H-128Z" fill="url(#cpRay)"/><g fill="#3a2c20" stroke="#120c08" stroke-width="2"><path d="M-84 20h168l10 13H-94Z"/><path d="M-94 33H94l12 14H-106Z"/><path d="M-106 47h212l14 14H-120Z"/></g><g transform="translate(0 20) scale(1.35)">${THRONE}</g></svg>
         <div class="cp-verse"><h2>The throne is yours</h2><p>The old monarch waits by the door, holding the mask, and looks at nothing in particular.</p></div>
         <div class="cp-choose"><button class="btn primary" data-end="sit">Sit down</button><button class="btn" data-end="leave">Leave it empty</button></div></div>`);
