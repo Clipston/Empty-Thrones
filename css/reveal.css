@@ -1,0 +1,41 @@
+/* The reveal: what js/reveal.js lays over the table. Linked by js/reveal.js. */
+.rv-veil{background:#050302}
+.rv-layer{font-family:var(--body);color:var(--text)}
+.rv-layer>*{position:absolute}
+.rv-vig,.rv-red{inset:0}
+.rv-vig{background:radial-gradient(75% 60% at 50% 50%,transparent 40%,rgba(4,2,1,.72))}
+.rv-red{background:radial-gradient(80% 70% at 50% 45%,transparent 45%,rgba(176,28,18,.62))}
+/* tags: what just happened to a lord, over the art of that lord's cards */
+.rv-col{display:flex;flex-direction:column;align-items:center;gap:3px;z-index:3}
+.rv-tag{max-width:100%;padding:2px 10px 3px;border-radius:7px;font-weight:700;font-size:16px;line-height:1.15;text-align:center;color:#fff3da;background:rgba(18,12,9,.93);box-shadow:inset 0 0 0 1px var(--tag,var(--brass-lo)),0 3px 10px rgba(0,0,0,.6)}
+.rv-tag{text-wrap:balance}
+.rv-hit{--tag:#ff7a66;background:rgba(112,20,13,.95);font-size:19px}
+.rv-big{font-size:25px;padding:3px 14px 5px}
+.rv-slim .rv-tag{font-size:15px;padding:2px 6px 3px}.rv-slim .rv-hit{font-size:17px}.rv-slim .rv-big{font-size:20px}
+.rv-block{--tag:#9cc3ff;background:rgba(27,52,94,.95)}
+.rv-bad{--tag:#d88a5c;color:#ffd9bd}
+.rv-boost{--tag:#e08a4a;color:#ffd2a6}
+.rv-gold{--tag:#e2ac3a;color:#ffe09a}
+.rv-cost{--tag:#7b6330;color:#d9c08a}
+.rv-heal{--tag:#7ec27a;background:rgba(22,62,30,.95);color:#d9ffd4}
+.rv-note{color:var(--text-2)}
+/* a lord behind a Shield */
+.rv-ward{border-radius:14px;box-shadow:inset 0 0 0 2px #a9cbff,inset 0 0 26px rgba(79,127,192,.75),0 0 20px rgba(92,150,235,.75);z-index:1}
+.rv-ward.rv-broken{box-shadow:inset 0 0 0 2px #ff9a86,inset 0 0 26px rgba(200,55,45,.8),0 0 20px rgba(200,55,45,.7)}
+/* cards on the table */
+.rv-guard:not(.card),.rv-guard>.card-obj{box-shadow:0 0 0 2px #a9cbff,0 0 20px 3px rgba(92,150,235,.9)!important}
+.rv-lit:not(.card),.rv-lit>.card-obj{box-shadow:0 0 0 2px #ffcf8a,0 0 20px 4px rgba(240,150,60,.9)!important}
+.rv-throne:not(.card),.rv-throne>.card-obj{box-shadow:0 0 0 2px var(--brass-hi),0 0 24px 5px rgba(240,214,138,.8)!important}
+.rv-hand{display:flex;gap:6px;z-index:4}
+.rv-hand>*{flex:none;box-shadow:0 6px 18px rgba(0,0,0,.7)}
+/* the Throne's moment */
+.rv-thrones{inset:0;display:flex;justify-content:center;align-items:center;gap:5vw;padding:16px;z-index:6}
+.rv-rise{display:grid;justify-items:center;gap:12px;max-width:min(92vw,460px)}
+.rv-halo{position:relative;border-radius:4.3%/2.83%;--halo:240,214,138;box-shadow:0 0 0 2px var(--brass-hi),0 0 70px 14px rgba(var(--halo),.6),0 0 150px 50px rgba(var(--halo),.3)}
+.rv-f-Iron{--halo:240,140,70}.rv-f-Stone{--halo:176,136,240}.rv-f-Gold{--halo:140,220,140}
+.rv-count{font:400 26px/1.1 var(--display);text-align:center;color:var(--brass-hi);text-shadow:0 2px 0 #000,0 0 18px #000;padding:6px 18px 8px;border-radius:10px;background:rgba(12,8,5,.9);box-shadow:inset 0 0 0 1px var(--brass-lo)}
+.rv-count b{font-size:46px;font-weight:400;vertical-align:-3px}
+.rv-count.rv-met{color:#fff2c4;box-shadow:inset 0 0 0 2px var(--brass-hi),0 0 30px rgba(240,214,138,.5)}
+.rv-owner{font-size:20px;text-shadow:0 1px 4px #000}
+@media (max-height:480px){.rv-count{font-size:20px}.rv-count b{font-size:32px}.rv-rise{gap:6px}}
+.rv-dart{width:140px;height:4px;border-radius:4px;background:linear-gradient(90deg,transparent,#ff8a3a 55%,#fff6dc);filter:drop-shadow(0 0 5px #ff7a26);z-index:2}

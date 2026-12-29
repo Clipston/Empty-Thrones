@@ -1,0 +1,92 @@
+/* The records: a steward's ledger on parchment, bound in brass and iron. Everything is prefixed rc-. */
+.screen.records{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;overflow:hidden;padding:calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b))}
+.rc-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;max-width:1220px;margin:0 auto}
+.rc-top h1{flex:1;font-size:32px;color:var(--brass-hi);text-shadow:0 2px 8px #000}
+.rc-back{display:flex;align-items:center;gap:6px;min-width:48px;padding:10px 14px}
+.rc-tabs{display:flex;width:100%;padding:3px;border-radius:9px;background:#0f0c0a;box-shadow:inset 0 0 0 1px var(--brass-lo)}
+.rc-tabs button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;color:var(--text-2);font-size:19px;line-height:1;padding:0 16px}
+.rc-tabs button[aria-selected=true]{color:#241603;background:linear-gradient(#f0d07e,#b98a2f)}
+/* iron boards with a brass edge and corners */
+.rc-book{--c:34px;position:relative;width:100%;max-width:1220px;margin:0 auto;padding:10px;border-radius:10px;background:linear-gradient(135deg,#4a4642,#26241f 55%,#171513);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px var(--brass-lo),inset 0 0 0 4px #000,0 14px 40px rgba(0,0,0,.65)}
+.rc-book::before,.rc-book::after{content:"";position:absolute;z-index:2;pointer-events:none;top:0;bottom:0;width:var(--c);background:
+  radial-gradient(circle 3.5px at 9px 9px,#fff2c0 0 1px,#6b4f1d 1.5px 3px,transparent 3.5px),conic-gradient(from 90deg at 0 0,transparent 90deg,transparent 0),
+  linear-gradient(135deg,var(--brass-hi),var(--brass) 25%,var(--brass-lo) 49%,transparent 50%) 0 0/var(--c) var(--c) no-repeat,
+  linear-gradient(45deg,var(--brass),#8d6420 25%,var(--brass-lo) 49%,transparent 50%) 0 100%/var(--c) var(--c) no-repeat;border-radius:10px 0 0 10px}
+.rc-book::before{left:0}.rc-book::after{right:0;transform:scaleX(-1)}
+.rc-page{position:relative;height:100%;overflow:hidden auto;overscroll-behavior:contain;border-radius:3px;color:var(--ink);outline:0;scrollbar-color:#8a6a40 transparent;
+  background:radial-gradient(140% 90% at 50% 30%,rgba(255,247,224,.5),transparent 70%),linear-gradient(90deg,rgba(90,55,20,.28),transparent 26px,transparent calc(100% - 26px),rgba(90,55,20,.28)),var(--parch)}
+.rc-part{padding:22px 20px 28px}
+.rc-page h2{font-size:32px;color:#6b2a14}.rc-page h3{font-size:25px;color:#3a2210}
+.rc-page p{margin:0}
+.rc-part>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid rgba(91,69,44,.5);box-shadow:0 3px 0 -2px rgba(91,69,44,.4)}
+.rc-part>header p{font-size:18px;color:var(--ink-2)}
+.rc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* pictures cut from the printed cards */
+.rc-med{--s:44px;flex:none;width:var(--s);height:var(--s);border-radius:50%;background-repeat:no-repeat;box-shadow:0 2px 5px rgba(30,15,4,.45);
+  background-size:calc(var(--s)*2.44) auto;background-position:calc(var(--s)*-.72) calc(var(--s)*-1.1)}
+.rc-med.sword{background-image:url(../cards/strike.webp)}.rc-med.coins{background-image:url(../cards/gather.webp)}
+.rc-med.iron,.rc-med.stone,.rc-med.gold{background-size:calc(var(--s)*2.32) auto;background-position:calc(var(--s)*-.66) calc(var(--s)*-.89)}
+.rc-med.iron{background-image:url(../cards/back-iron.webp)}.rc-med.stone{background-image:url(../cards/back-stone.webp)}.rc-med.gold{background-image:url(../cards/back-gold.webp)}
+.rc-med.throne{background-size:calc(var(--s)*3.05) auto;background-position:calc(var(--s)*-1.025) calc(var(--s)*-.285)}
+.rc-med.throne.iron{background-image:url(../cards/the-conquerors-throne.webp)}.rc-med.throne.stone{background-image:url(../cards/the-stone-throne.webp)}.rc-med.throne.gold{background-image:url(../cards/the-golden-throne.webp)}
+.rc-med.none{box-shadow:inset 0 0 0 2px rgba(91,69,44,.5)}
+
+.rc-keys{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(91,69,44,.55);border-radius:6px;background:rgba(255,248,226,.35)}
+.rc-keys div{padding:12px 8px 11px;text-align:center}
+.rc-keys div:nth-child(even){border-left:1px solid rgba(91,69,44,.4)}.rc-keys div:nth-child(n+3){border-top:1px solid rgba(91,69,44,.4)}
+.rc-keys b{display:block;font:700 50px/.95 var(--body);font-variant-numeric:lining-nums;color:#6b2a14}
+.rc-keys span{display:block;margin-top:5px;font-size:17px;line-height:1.15;color:var(--ink-2)}
+.rc-part section{margin-top:26px}
+.rc-lines{list-style:none;margin:6px 0 0;padding:0}
+.rc-lines li{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 2px;border-top:1px solid rgba(91,69,44,.3);font-size:19px;line-height:1.2}
+.rc-lines.plain li{min-height:44px}
+.rc-lines span{flex:1}.rc-lines span small{display:block;font-size:16px;color:var(--ink-2)}
+.rc-lines b{font-weight:700;font-size:23px;text-align:right;white-space:nowrap;font-variant-numeric:lining-nums}
+.rc-lines b small{font-size:17px;font-weight:600;color:var(--ink-2)}
+.rc-strokes{flex:none;fill:none;stroke:#6b2a14;stroke-width:2.6;stroke-linecap:round;opacity:.8}
+
+.rc-deeds{list-style:none;margin:4px 0 0;padding:0}
+.rc-deeds li{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(91,69,44,.28)}
+.rc-deeds li:last-child{border:0}
+.rc-deeds svg{display:block;width:76px;height:76px}.rc-deeds .on svg{filter:drop-shadow(0 3px 4px rgba(50,20,5,.5))}
+.rc-deeds h4{margin:0;font:400 22px/1.05 var(--display);color:#3a2210}
+.rc-deeds p{margin-top:3px;font-size:18px;line-height:1.25}
+.rc-deeds li:not(.on) h4{color:var(--ink-2)}.rc-deeds li:not(.on) p{color:#4b3821}
+.rc-deeds small{display:block;margin-top:2px;font-size:16px;color:#6b2a14}
+
+.rc-games{list-style:none;margin:0;padding:0}
+.rc-games li{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid rgba(91,69,44,.28)}
+.rc-games li:last-child{border:0}
+.rc-games b{font:400 23px/1.15 var(--display);color:var(--ink-2)}
+.rc-games .won b,.rc-games .shared b{color:#1f5a39}.rc-games .lost b{color:#8a2415}
+.rc-games p{font-size:18.5px;line-height:1.25;overflow-wrap:anywhere}.rc-games .rc-how{font-weight:400}.rc-games .rc-fine{margin-top:2px;font-size:16px;color:var(--ink-2)}
+.rc-none{padding:16px 0;font-size:18.5px}
+.rc-blank{display:grid;justify-items:center;gap:12px;padding:34px 8px;text-align:center}
+.rc-blank svg{width:128px;height:128px}.rc-blank p{max-width:34ch;font-size:19px;line-height:1.35}.rc-blank .btn{margin-top:8px}
+
+@media (max-width:759px){.rc-back{padding:10px 12px}.rc-back span{position:absolute;opacity:0;pointer-events:none}}
+@media (max-width:599px){.rc-book{--c:25px}}
+/* one page at a time, until two fit side by side */
+@media (max-width:1019px){
+  .rc-page[data-show=tallies] .rc-part:not([data-part=tallies]),.rc-page[data-show=deeds] .rc-part:not([data-part=deeds]),.rc-page[data-show=games] .rc-part:not([data-part=games]){display:none}
+}
+@media (min-width:600px){
+  .rc-top{flex-wrap:nowrap}.rc-tabs{width:auto}.rc-tabs button{flex:none}
+  .rc-keys{grid-template-columns:repeat(4,1fr)}.rc-keys div+div{border-left:1px solid rgba(91,69,44,.4)}.rc-keys div:nth-child(n+3){border-top:0}
+  .rc-deeds{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}.rc-deeds li:nth-last-child(2){border:0}
+}
+@media (min-width:600px) and (max-width:1019px){
+  .rc-part{padding:20px 30px 28px}
+  [data-part=tallies]{column-gap:34px;display:grid;grid-template-columns:1fr 1fr;align-items:start}.rc-keys,.rc-blank{grid-column:1/-1}
+}
+@media (min-width:1020px){
+  .rc-tabs{display:none}
+  .rc-page{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+  .rc-leaf{padding:8px 14px;height:100%;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin}.rc-leaf:first-child{border-right:1px solid rgba(91,69,44,.4)}.rc-page::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:26px;pointer-events:none;background:linear-gradient(90deg,rgba(60,32,8,.22),transparent)}
+  .rc-blank{padding-top:90px}.rc-part.none{display:none}
+  .rc-keys span{font-size:16px}
+  .rc-part+.rc-part{padding-top:0}
+}
+@media (max-height:520px){.screen.records{gap:6px;padding-top:calc(6px + var(--safe-t));padding-bottom:calc(6px + var(--safe-b))}.rc-blank{padding:4px 8px}.rc-blank svg{display:none}}
+.rc-deeds p,.rc-games p{text-wrap:pretty}

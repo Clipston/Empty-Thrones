@@ -1,1 +1,37 @@
-# Empty-Thrones
+# Empty Thrones
+
+The video game of the card game Empty Thrones, for 1 to 6 lords. Everyone picks cards in secret, all cards flip at once,
+and the last lord standing wins, unless someone meets the goal of a Throne first.
+
+## Play
+
+    npm start        # then open http://localhost:8080
+
+There is nothing to install or build: it is a static page (`index.html`, `js/`, `css/`, `cards/`), so any static host will do.
+
+- **Learn to play**: a short lesson on the real table
+- **Campaign**: 13 battles through three halls, then the Regent
+- **Quick game**: 1 to 5 computer lords at three levels (squire, knight, king)
+- **Pass and play**: 2 to 6 people on one device
+- **Play online**: only where the page runs on claude.ai, which stores the shared tables
+
+## Changing a card or a rule
+
+The rules are version 131 of the playtest, unchanged. They live in `js/engine.js`.
+
+1. Edit the card in `CARDS` (and `COPIES`, or the other tables just below it) and raise `VERSION`, so that saved games from older rules start fresh.
+2. A new kind of effect also goes in `resolveCards()`. Add an `ev(...)` for it so that the reveal can show it.
+3. Replace the card's picture in `cards/` (440×669 WebP).
+4. Check the words that describe cards elsewhere: `js/codex.js` (rules), `js/cards.js` (tips), `js/tutorial.js`.
+5. Run `npm test`. `tests/parity.test.mjs` compares the engine with the playtest's, so it will fail after a deliberate change:
+   put the new playtest engine in `tests/fixtures/` or drop that test.
+6. The bots read most of a card's effect from the tables, but the king was trained on today's cards. `tools/train-king/` has the training scripts.
+
+## Tools
+
+    npm test                          # rules, sessions, bots, online, records
+    node tools/simulate.mjs 3000 4    # how games are won, and by which faction (3000 games, 4 lords)
+    node tools/arena.mjs              # bot levels against each other
+    node tools/campaign-odds.mjs      # win rate of every campaign battle
+
+`docs/ARCHITECTURE.md` explains how the parts fit together.
