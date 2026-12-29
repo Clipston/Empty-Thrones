@@ -338,7 +338,7 @@ const SFX = {
   heal: { g: 0.39, wet: 0.45, vary: 0, f: V => { const ns = [0, 3, 7, 10, 12, 15, 19].slice(0, 4 + Math.min(3, V.n)); ns.forEach((s, i) => V.string("harp", D4 + s, V.t + i * 0.075 + Math.random() * 0.01, 0.42 + i * 0.03)); V.pad("choir", D4, V.t, 0.45, 0.22, { a: 0.35, r: 0.8 }); V.pad("choir", D4 + 7, V.t + 0.1, 0.4, 0.16, { a: 0.35, r: 0.8 }); } },
   hurt: { g: 1.01, wet: 0.2, f: V => { V.hit("drum", V.t, { rate: 0.8 * V.k, g: 0.75 + 0.05 * Math.min(4, V.n) }); V.swish(V.t + 0.03, 0.26, { f0: 950 * V.k, f1: 380, q: 1.4, g: 0.75, at: 0.18 }); V.hit("rim", V.t, { rate: 0.8 * V.k, g: 0.4, lp: 2200 }); V.swish(V.t + 0.03, 0.2, { f0: 2100 * V.k, f1: 1100, q: 2.5, g: 0.24, at: 0.2 }); } },
   // a war drum close by: the skin, its body, and a short answer from the hall
-  drum: { g: 0.9, wet: 0.34, vary: 0.012, f: V => { V.hit("bigdrum", V.t, { rate: 1.15 * V.k, g: 0.8, dur: 1.1 }); V.hit("drum", V.t, { rate: 0.82 * V.k, g: 0.55 }); V.hit("rim", V.t, { rate: 0.55 * V.k, g: 0.4, lp: 1800 }); V.swish(V.t, 0.07, { f0: 900 * V.k, f1: 320 * V.k, q: 0.7, g: 0.35, at: 0.05 }); } },
+  drum: { g: 1, wet: 0.3, vary: 0.012, f: V => { V.hit("bigdrum", V.t, { rate: 1.15 * V.k, g: 0.75, dur: 1.1 }); V.hit("drum", V.t, { rate: 1.32 * V.k, g: 0.5 }); V.hit("rim", V.t, { rate: 0.78 * V.k, g: 0.95, lp: 3000 }); V.hit("wood", V.t + 0.002, { rate: 0.6 * V.k, g: 0.5, lp: 1800 }); V.swish(V.t, 0.08, { f0: 1300 * V.k, f1: 500 * V.k, q: 0.6, g: 0.9, at: 0.04 }); } },
   knockout: {
     g: 1.13, wet: 0.4, big: true, duck: [0.45, 1.3], f: V => {
       V.hit("bigdrum", V.t, { rate: V.k, g: 0.95 }); V.hit("iron", V.t, { rate: 0.6 * V.k, g: 0.35, lp: 2000 });

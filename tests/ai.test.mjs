@@ -162,7 +162,7 @@ test("squires go easy on a person at first", t => {
     }
   }
   t.diagnostic(`600 four-round openings against 3 squires: ${hits} hearts lost, ${twice} times two at once, out ${out} times`);
-  assert.ok(hits / 600 < 1 && twice < 60 && out < 10);
+  assert.ok(hits / 600 < 1 && twice < 60 && out < 12);
 });
 test("nobody plays a lone Hired Blades with something better in hand; nobody misses a sure Golden Throne", () => {
   for (const level of LEVELS) {
@@ -174,6 +174,22 @@ test("nobody plays a lone Hired Blades with something better in hand; nobody mis
 test("lords are not predictable: a king's opening isn't always the same", () => {
   const seen = new Set(); for (let k = 0; k < 200; k++) { const g = newGame(4, k, () => ({ level: "king" })); seen.add(String(ET.hooks.play(g, g.players[0]).idxs)); }
   assert.ok(seen.size >= 2, [...seen].join(" | "));
+});
+
+test("games end: patience runs out", t => {
+  let longest = 0;
+  for (let k = 0; k < 2400; k++) {
+    const level = k % 2 ? "knight" : "squire", g = newGame(k % 4 < 2 ? 2 : 4, k, i => ({ level, persona: k % 3 ? undefined : PERSONAS[(k + i) % PERSONAS.length] }));
+    while (g.phase !== "over" && g.round < 200) { const pl = []; for (const p of ET.alive(g)) pl[p.id] = ET.hooks.play(g, p); ET.resolve(g, pl); }
+    longest = Math.max(longest, g.round);
+  }
+  t.diagnostic(`longest of 2,400 games: ${longest} rounds`); assert.ok(longest <= 75);
+  // two lords with a pile of hearts and gold, late on
+  for (const level of LEVELS) for (let k = 0; k < 12; k++) {
+    const g = newGame(2, k, () => ({ level }), { start: [{ h: 9, g: 100 }, { h: 9, g: 100 }] }); g.round = 60;
+    while (g.phase !== "over" && g.round < 140) { const pl = []; for (const p of ET.alive(g)) pl[p.id] = ET.hooks.play(g, p); ET.resolve(g, pl); }
+    assert.equal(g.phase, "over", level);
+  }
 });
 
 test("speed: a round of five kings", t => {

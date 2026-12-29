@@ -15,7 +15,7 @@ export const REGIONS = {
   stone: { id: "stone", name: "The Cloister",       fac: "Stone", key: "stone key", boss: "thessaly" },
   gold:  { id: "gold",  name: "The Counting-House", fac: "Gold",  key: "gold key",  boss: "midas" },
 };
-// tiers: how the battle is set up when its hall is the first, second or third you take on. Tuned with dev/campaign/sim.mjs.
+// tiers: how the battle is set up when its hall is the first, second or third you take on. Tuned with tools/campaign-odds.mjs.
 //   level · you: your starting hearts and gold · them: each rival's, or one pair for all
 const T = (level, you, them) => ({ level, you, them });
 export const BATTLES = [

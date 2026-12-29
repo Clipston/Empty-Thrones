@@ -10,26 +10,26 @@ install(ET);
 export function playGame(seats, { seed, start } = {}) {
   const g = ET.newGame(seats.map((_, i) => "Lord " + (i + 1)), { seed: seed ?? Math.floor(Math.random() * 2 ** 32), allBots: true, start });
   g.players.forEach((p, i) => { if (seats[i] !== "playtest") { const [level, persona] = seats[i].split(":"); p.ai = { level, persona }; } });
-  while (g.phase !== "over" && g.round < 100) {
+  while (g.phase !== "over" && g.round < 300) {
     const plays = []; for (const p of ET.alive(g)) plays[p.id] = ET.hooks.play(g, p);
     ET.resolve(g, plays);
   }
   return g;
 }
 export function table(seats, games) {
-  const wins = seats.map(() => 0), how = {}; let rounds = 0, stuck = 0;
+  const wins = seats.map(() => 0), how = {}; let rounds = 0, stuck = 0, longest = 0, long = 0;
   for (let k = 0; k < games; k++) {
     const order = seats.map((_, i) => (i + k) % seats.length), g = playGame(order.map(i => seats[i]));
-    rounds += g.round; if (!g.winner) { stuck++; continue; }
+    rounds += g.round; longest = Math.max(longest, g.round); if (g.round > 60) long++; if (!g.winner) { stuck++; continue; }
     for (const id of g.winner.ids) wins[order[id]] += 1 / g.winner.ids.length;
     const h = g.winner.card || (g.winner.tie ? "tie" : "last standing"); how[h] = (how[h] || 0) + 1;
   }
-  return { wins: wins.map(w => w / games), rounds: rounds / games, how, stuck };
+  return { wins: wins.map(w => w / games), rounds: rounds / games, how, stuck, longest, long };
 }
 const pct = x => (100 * x).toFixed(1) + "%";
 function show(title, seats, games) {
   const t = table(seats, games);
-  console.log(`\n${title}  (${games} games, ${t.rounds.toFixed(1)} rounds each${t.stuck ? `, ${t.stuck} unfinished` : ""}, ±${pct(1 / Math.sqrt(games) * 0.87)})`);
+  console.log(`\n${title}  (${games} games, ${t.rounds.toFixed(1)} rounds each, longest ${t.longest}, ${t.long} over 60${t.stuck ? `, ${t.stuck} unfinished` : ""}, ±${pct(1 / Math.sqrt(games) * 0.87)})`);
   const by = {}; seats.forEach((s, i) => (by[s] ||= []).push(t.wins[i]));
   for (const s in by) console.log(`  ${s.padEnd(18)} ${pct(by[s].reduce((a, b) => a + b) / by[s].length)}${by[s].length > 1 ? ` each (${by[s].length} seats)` : ""}`);
   console.log("  won by: " + Object.entries(t.how).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${pct(n / games)}`).join(", "));

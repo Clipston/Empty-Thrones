@@ -129,7 +129,7 @@ function mount(root, app, { session, onEnd }) {
   // numbers from a state: hearts, gold and public counts only
   function sync(st) {
     for (const k in seats) {
-      const s = seats[k], p = st.players[k]; Object.assign(s, { hand: p.hand.length, deck: p.deck.length, disc: p.disc, out: !p.alive });
+      const s = seats[k], p = st.players[k]; Object.assign(s, { hand: p.hand.length, deck: p.deck.length, disc: p.disc.slice(), out: !p.alive });
       setHearts(+k, p.h, true); setGold(+k, p.g, true); s.el.classList.toggle("out", s.out); setMood(+k, s.out ? "out" : p.h <= 1 ? "hurt" : "calm"); counts(+k);
     }
     for (const f of FACTIONS) deckCount(f, st.decks[f].length);
@@ -255,7 +255,7 @@ function mount(root, app, { session, onEnd }) {
     if (comp === "C") { const hh = noHand ? 0 : clamp((base - top) * .42, 104, 170); L.hand = { x: cx, y: base - hh, w: cw, h: hh }; L.decks = deckRow(cx + cw / 2, top, cw, base - hh - top - 4, { max: 96, gap: 16 }); }
     else { L.hand = { x: cx, y: noHand ? H + 10 : top, w: cw, h: base - top }; L.decks = { ...deckRow(pad + lw / 2, top + 16, lw, base - meH - top - 20, { max: 62, gap: 8 }), off: comp !== "A" }; }
     const sy = comp === "B" ? base - 128 : top + 28; L.say = { x: W - pad - rw, y: sy, w: rw, h: (comp === "B" && !watching ? base : L.act.y - 8) - sy };
-    L.spot[seat] = { x: cx + 20, y: base - 136, w: cw - 40, h: 136 }; L.end = { x: cx - 40, y: top, w: cw + 80, h: base - top }; if (comp === "D") L.say.y = H;
+    L.spot[seat] = { x: cx + 20, y: base - 136, w: cw - 40, h: 136 }; L.end = { x: cx, y: top, w: W - cx - pad, h: base - top }; if (comp === "D") L.say.y = H;
     L.table = { x: W * .06, y: y0 + ph * .5, w: W * .88, h: H * 1.3 };
   }
   // tablets on their side and laptops: the rivals arc round the far side of the table
@@ -480,8 +480,10 @@ function mount(root, app, { session, onEnd }) {
     setAct(f, button("Leave", { cls: "", name: "leave", fn: () => { sfx("tap"); openMenu(); } }));
   }
   on.reveal = async ({ before, reveal }) => {
-    closeOwn(); if (laying) await laying; if (!Object.keys(seats).length) build();
-    for (const k in seats) { setHearts(+k, before.players[k].h, true); setGold(+k, before.players[k].g, true); } clearStatus(); if (!watching) setAct();
+    // session.g is already resolved. Until the cards are cleared away, everything on screen (plates, piles, sheets) is drawn from `before`
+    closeOwn(); if (!Object.keys(seats).length) build(); g = before; sync(g); clearStatus(); if (!watching) setAct();
+    if (seat >= 0) { seats[seat].hand -= reveal.rows.find(x => x.id === seat)?.cards.length || 0; counts(seat); }
+    if (laying) await laying; if (dead) return;
     const ready = phase === "locked"; setPhase("reveal"); await (ready ? sleep(120) : settle()); if (dead) return;
     const play = app.parts.reveal?.playReveal; let ok = false;
     if (play) try { await play({ app, session, before, reveal, stage, speed: rate() }); ok = true; } catch (err) { console.error("reveal", err); }
@@ -551,7 +553,7 @@ function mount(root, app, { session, onEnd }) {
   on.draw = async ({ before }) => {
     g = session.g; clearStatus(); const was = seat >= 0 ? before.players[seat] : null; setPhase(watching ? "spectate" : "wait"); if (!watching) setAct();
     for (const f of FACTIONS) deckCount(f, g.decks[f].length); roundNo(g.round); if (!still()) bump($(".bt-round"), true);
-    const take = k => { const p = g.players[k]; Object.assign(seats[k], { hand: p.hand.length, deck: p.deck.length, disc: p.disc }); counts(+k); };
+    const take = k => { const p = g.players[k]; Object.assign(seats[k], { hand: p.hand.length, deck: p.deck.length, disc: p.disc.slice() }); counts(+k); };
     for (const k in seats) if (+k !== seat) take(k);
     if (!was?.alive) return sleep(300);
     if (news) say(line("", esc(news))); const kept = was.hand.length, fresh = me().hand.length - kept, s = seats[seat];
@@ -574,7 +576,7 @@ function mount(root, app, { session, onEnd }) {
   }
   on.status = e => { statusText = e.text || ""; for (const k in e.seats || {}) setStatus(+k, e.seats[k]); if (statusText && ["locked", "bought", "wait"].includes(phase)) say(line(phase === "locked" ? "Locked in" : "", esc(statusText))); };
   // someone else is looking now (or everyone: -1)
-  on.seat = () => { watching = false; laying = null; phase = bt.dataset.phase = "wait"; setAct(); say(""); build(); if (iPlay()) setHand(me().hand); };
+  on.seat = () => { watching = false; laying = null; phase = bt.dataset.phase = "wait"; setAct(); say(""); build(); setHand(iPlay() ? me().hand : []); speak(""); };
   on.resync = () => {
     closeOwn(); laying = null; watching = false; phase = bt.dataset.phase = "wait"; bubbleOff?.(); build(); clearStatus(); music(); const p = me(), ask = session.ask?.kind;
     if (p && !p.alive) { watching = true; setPhase("spectate"); return showWatch(); }

@@ -193,6 +193,11 @@ function toPlay(o) {
 }
 
 // ---------- the playtest's judgement ----------
+// A few games would never end: two lords left behind their Shields, piling up hearts and gold. So patience runs out. Nearly every
+// game is over by round 25; from then on, a little more each round, lords would rather Strike than Shield or heal.
+const restless = round => Math.min(4, Math.max(0, round - 25) / 9);
+const itch = p => 7 * Math.min(2, p.all) - 6 * (p.shield ? 1 : 0) - 3 * p.heal;   // times restless(), in the same units as judge()
+
 // evaluate() and stratAdj() from the engine, on numbers. Knights play by it, and kings expect it of their rivals.
 // w = what this lord knows of itself and its rivals: see situation()
 function judge(play, w) {
@@ -227,20 +232,21 @@ function judge(play, w) {
   if (w.fac === 2 && play.golds >= 2) v += 1.5 * (play.golds - 1);
   if (play.gathers < 2 && play.cards.includes(LOAN)) v -= 4;
   if (w.hasShield && h > 2 && play.cards.includes(INFIRMARY)) v -= 5;
+  if (w.late) v += w.late * itch(play);
   return v;
 }
 // owned = tally of the lord's cards (unseen ones may be counted under their faction)
-function situation(hand, h, g, owned, rivals, first) {
+function situation(hand, h, g, owned, rivals, first, round) {
   let bought = 0, best = -1, most = 0; const per = [0, 0, 0];
   for (let c = 0; c < SLOTS; c++) if (owned[c] && !(c < N && IS_START[c])) { bought += owned[c]; if (c >= N) per[c - N] += owned[c]; else if (!IS_THRONE[c]) per[FAC[c]] += owned[c]; }
   for (let f = 0; f < 3; f++) if (per[f] > most) { most = per[f]; best = f; }
   let es = 0, eub = 0, irons = 0, hasShield = false;
   for (const r of rivals) { es += r.es; eub += r.eub; }
   for (const c of hand) { if (FAC[c] === 0 && MOVE[c] === "Strike") irons++; if (c === SHIELD) hasShield = true; }
-  return { h, g, handN: hand.length, rivals, es, eub, bought, per, fac: best < 0 ? first : best, golden: !!owned[GOLDEN], stone: !!owned[STONE], ironStrikes: irons, hasShield };
+  return { h, g, handN: hand.length, rivals, es, eub, bought, per, fac: best < 0 ? first : best, golden: !!owned[GOLDEN], stone: !!owned[STONE], ironStrikes: irons, hasShield, late: restless(round) };
 }
 const ownTally = view => { const a = blank(); for (const c of view.me.hand) a[c]++; for (let c = 0; c < N; c++) a[c] += view.me.deck[c] + view.me.disc[c]; return a; };
-const mySituation = view => situation(view.me.hand, view.me.h, view.me.g, ownTally(view), view.rivals, view.lords[view.seat].first);
+const mySituation = view => situation(view.me.hand, view.me.h, view.me.g, ownTally(view), view.rivals, view.lords[view.seat].first, view.round);
 // a lone Hired Blades does nothing: not if there's anything else to play
 const sensible = opts => { const ok = opts.filter(o => o.play.strikes >= 2 || !o.cards.includes(BLADES)); return ok.length ? ok : opts; };
 // what to give up: a starting card of another faction first, a Throne last
@@ -335,9 +341,9 @@ function squirePlay(view, per) {
   const newcomer = view.rivals.find(r => r.human);
   if (newcomer && view.round <= 4) {
     // Go easy at first. Bots choose apart, so at most one of them may Strike in an early round (its turn goes round the table),
-    // none on the first, and never for a big hit or a last heart.
+    // none on the first two, and never for a big hit or a last heart.
     const bots = view.lords.filter(l => l.alive && !l.human).map(l => l.id), turn = bots[view.round % bots.length] === view.seat;
-    const kind = opts.filter(o => !o.play.all || (view.round > 1 && turn && o.play.all < Math.min(2, newcomer.h)));
+    const kind = sensible(bestDrops(options(view), w).filter(o => !o.play.all || (view.round > 2 && turn && o.play.all < Math.min(2, newcomer.h))));
     if (kind.length) opts = kind;
     else { const least = Math.min(...opts.map(o => o.play.all)); opts = opts.filter(o => o.play.all === least); }   // nothing but Strikes in hand
   }
@@ -353,7 +359,7 @@ function squirePlay(view, per) {
     if (p.conq && p.all >= WARLORD_DMG) v += 4;
     else if (p.stone && view.rivals.every(r => me.h + p.heal >= r.h + STONE_LEAD)) v += 6;
     else if (p.conq && p.n === 1 || p.stone && p.n === 1) v -= 1;
-    return v + 0.7 * leaning(per, o, view);
+    return v + 0.7 * leaning(per, o, view) + w.late * itch(p);
   });
   const T = 1.8 * (per.slip || 1), odds = softmax(vals, T), mx = Math.max(...vals);
   return toPlay(opts[pickIndex(odds.map((x, i) => mx - vals[i] > 4 ? 0 : x))]);   // mistakes, but no nonsense
@@ -498,7 +504,7 @@ function kingValues(view, opts, cfg = KING) {
     const left = view.unseen.slice();
     for (const f of foes) {
       const l = f.l; deal(l, left, f.hand, f.from);
-      const b = guess(l, f.hand, situation(f.hand, l.h, l.g, f.owned, f.rivals, l.first), whim, f.mood);
+      const b = guess(l, f.hand, situation(f.hand, l.h, l.g, f.owned, f.rivals, l.first, view.round), whim, f.mood);
       const cs = []; let sure = l.sure, pool = l.pool, drawn = l.drawn, disc = l.disc.slice();
       if (l.sure.length) { sure = sure.slice(); pool = pool.slice(); }
       const gone = i => { const s = f.from[i]; if (s >= SLOTS) { pool[s - SLOTS]--; drawn--; } else sure[s]--; };
@@ -520,7 +526,7 @@ function kingPlay(view, per, cfg = KING) {
   if (opts.length === 1) return toPlay(opts[0]);
   if (!net) return knightPlay(view, per, 0.3);
   kingValues(view, opts, cfg);
-  const vals = opts.map(o => o.value + 0.008 * leaning(per, o, view));
+  const late = restless(view.round), vals = opts.map(o => o.value + 0.008 * leaning(per, o, view) + 0.012 * late * itch(o.play));
   const mx = Math.max(...vals), best = opts[vals.indexOf(mx)];
   if (best.value > 0.98) return toPlay(best);   // it has won: no games now
   return toPlay(opts[pickIndex(softmax(vals, cfg.T).map((x, i) => mx - vals[i] > 0.05 ? 0 : x))]);
