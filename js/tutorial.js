@@ -25,6 +25,7 @@ const AT = {
   deck: f => hook(`[data-deck="${f}"]`),
   decks: hook("[data-deck]"),
   gone: hook(".bt-gone"),
+  back: hook("[data-act=back]"),
 };
 const both = (...fns) => () => fns.flatMap(f => f());
 const isOn = name => { const c = AT.card(name)()[0]; return !!c && (c.classList.contains("selected") || c.getAttribute("aria-pressed") === "true" || !!c.closest(".selected,[aria-pressed=true]")); };
@@ -169,10 +170,10 @@ export const LESSONS = [
     skipTo(s) {   // later that night: the board is laid out afresh, then the real engine takes over again
       const g = s.g, me = g.players[0], ga = g.players[GARRICK];
       const take = (f, ...names) => { for (const n of names) { const i = g.decks[f].indexOf(n); if (i >= 0) g.decks[f].splice(i, 1); } };
-      take("Chest", "The Chest Throne", "Toll Gate", "War Loan"); take("Helmet", "Plunder"); take("Castle", "Levy");
+      take("Chest", "The Chest Throne", "Toll Gate"); take("Helmet", "Plunder");
       me.hand = ["Gather", "Toll Gate", "The Chest Throne"]; me.deck = ["Shield"]; me.disc = ["Strike", "Battle Standard"]; me.g = 11;
       ga.hand = ["Strike", "Plunder", "Shield"]; ga.deck = ["Gather"]; ga.disc = ["Battle Standard"]; ga.g = 4;
-      g.round = 11; g.phase = "choose"; for (const p of g.players) p.buysLeft = 0;
+      g.round = 11; g.phase = "choose"; g.reveal = null; g.buyLog = []; for (const p of g.players) p.buysLeft = 0;
     },
   },
   { // the Thrones
@@ -229,9 +230,10 @@ export class TutorialSession extends Session {
     const need = L.need || L.want;
     c.guide(() => {
       const left = L.want.filter(n => !isOn(n)), keep = both(AT.hand, AT.play), extra = this.me.hand.find(n => !L.want.includes(n) && isOn(n));
+      if (AT.back().length) return { text: "You need all three cards this time. Tap Back, then choose them all.", at: AT.back, keep: AT.play };   // on the discard screen, where a tapped card is one to give up
       if (extra && !L.need) return { text: `Tap the ${extra} again to put it back.`, at: AT.card(extra), keep };
       if (!left.length) return { text: L.press, at: AT.play, keep };
-      return { text: left.length < L.want.length && L.more ? L.more : L.ask, at: need.some(n => left.includes(n)) || L.more ? both(...left.map(AT.card)) : AT.play, keep };
+      return { text: left.length < L.want.length && L.more && !L.need?.some(n => left.includes(n)) ? L.more : L.ask, at: need.some(n => left.includes(n)) || L.more ? both(...left.map(AT.card)) : AT.play, keep };
     });
     const mine = await w; if (this.dead) return;
     const plays = [mine];
@@ -241,7 +243,7 @@ export class TutorialSession extends Session {
     await this.emit("reveal", { before, reveal: g.reveal }); if (this.dead) return;
     if (g.phase === "over") return this.finish();
     c.hold(); await this.say(L.after); if (this.dead) return;
-    if (L.skipTo) { c.hold(); L.skipTo(this); await this.emit("resync"); return; }
+    if (L.skipTo) { c.hold(); L.skipTo(this); await this.emit("resync", { fresh: true }); return; }
     // stack the face-down decks so that the right card is on top
     for (const f in L.tops || {}) for (const n of L.tops[f].slice().reverse()) { const d = g.decks[f], i = d.indexOf(n); if (i >= 0) d.unshift(...d.splice(i, 1)); }
     let fac = null;

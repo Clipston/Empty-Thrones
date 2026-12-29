@@ -161,7 +161,7 @@ function mount(root, app, params = {}) {
   let drag = null;
   const down = e => { const s = e.target.closest(".cx-shelf"); if (s && e.pointerType === "mouse" && s.scrollWidth > s.clientWidth) drag = { s, x: e.clientX, left: s.scrollLeft, moved: false }; };
   const mv = e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 6) { drag.moved = true; drag.s.classList.add("drag"); } if (drag.moved) drag.s.scrollLeft = drag.left - d; };
-  const up = () => { if (!drag) return; const d = drag; drag = null; d.s.classList.remove("drag"); if (d.moved) d.s.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true }); };
+  const up = () => { if (!drag) return; const d = drag; drag = null; d.s.classList.remove("drag"); if (!d.moved) return; const eat = e => { e.stopPropagation(); e.preventDefault(); }; d.s.addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => d.s.removeEventListener("click", eat, true), 50); };   // a drag that ends elsewhere sends no click: don't eat the next one
   const key = e => { if (e.key === "Escape" && !document.getElementById("modal")) leave(); };
   page.addEventListener("pointerdown", down); addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("keydown", key);
   draw();

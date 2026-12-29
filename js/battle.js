@@ -582,8 +582,8 @@ function mount(root, app, { session, onEnd }) {
   on.status = e => { statusText = e.text || ""; for (const k in e.seats || {}) setStatus(+k, e.seats[k]); if (statusText && ["locked", "bought", "wait"].includes(phase)) say(phase === "locked" ? line("Locked in", esc(waitWords())) : line("", esc(statusText))); };
   // someone else is looking now (or everyone: -1)
   on.seat = () => { watching = false; laying = null; phase = bt.dataset.phase = "wait"; setAct(); say(""); build(); setHand(iPlay() ? me().hand : []); speak(""); };
-  on.resync = () => {
-    closeOwn(); laying = null; watching = false; phase = bt.dataset.phase = "wait"; bubbleOff?.(); build(); clearStatus(); music(); const p = me(), ask = session.ask?.kind;
+  on.resync = e => {
+    closeOwn(); laying = null; watching = false; phase = bt.dataset.phase = "wait"; bubbleOff?.(); build(); if (e?.fresh) { rounds = []; bought = {}; news = ""; seedLog(); } clearStatus(); music(); const p = me(), ask = session.ask?.kind;
     if (p && !p.alive) { watching = true; setPhase("spectate"); return showWatch(); }
     if (g.phase === "buy" && ask === "buy") return on.buy(); if (g.phase === "choose" && ask === "play") return on.choose();
     setHand(p ? p.hand : []); setAct(); say(line("", esc(statusText)));

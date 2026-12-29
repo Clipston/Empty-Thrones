@@ -267,3 +267,5 @@
 .bt-lrow .w{font-weight:400;font-size:17px;color:var(--ink-2)}
 .bt-ask{text-align:center}.bt-ask h2{font-size:28px;color:var(--brass-hi)}.bt-ask p{margin:10px 0 16px}
 .bt-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.bt-row .btn{flex:1 1 150px}
+/* outside of choosing, a tap opens a card: the hint about choosing would be wrong */
+.bt:not([data-phase=choose],[data-phase=discard]) .fan-read i{display:none}

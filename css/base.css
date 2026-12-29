@@ -42,5 +42,5 @@ button{cursor:pointer;touch-action:manipulation}
 .toast{max-width:min(92vw,520px);text-align:center;text-wrap:balance;padding:10px 18px;border-radius:8px;background:#1c1612;color:var(--text);box-shadow:inset 0 0 0 1px var(--brass-lo),0 8px 24px rgba(0,0,0,.6);animation:toast 3.2s forwards}
 @keyframes toast{0%{opacity:0;transform:translateY(-14px)}8%,85%{opacity:1;transform:none}100%{opacity:0}}
 /* once and at once: an endless animation squeezed to .01ms would flicker, and a delay would keep things hidden */
-.still *,.still *::before,.still *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+.still *,.still *::before,.still *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
 .still .toast{animation:none!important}
