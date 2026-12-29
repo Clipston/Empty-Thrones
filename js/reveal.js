@@ -61,8 +61,8 @@ export function plan(reveal) {
 // how far a Throne's goal got: n of need
 export function goal(p, seat, card) {
   const me = p.rows.find(r => r.id === seat); if (!me) return null;
-  if (card === "The Golden Throne") return { n: me.g1, need: ET.COIN_GOAL, met: !me.out && me.g1 >= ET.COIN_GOAL };
-  if (card === "The Stone Throne") {
+  if (card === "The Chest Throne") return { n: me.g1, need: ET.COIN_GOAL, met: !me.out && me.g1 >= ET.COIN_GOAL };
+  if (card === "The Castle Throne") {
     const rv = p.rows.filter(r => r.id !== seat && !r.out), n = rv.length ? me.h1 - Math.max(...rv.map(r => r.h1)) : 0;
     return { n, need: ET.STONE_LEAD, met: !me.out && rv.length > 0 && n >= ET.STONE_LEAD };
   }
@@ -125,8 +125,8 @@ export function words(p, viewer, nameOf) {
     reach(seat, card) {
       const x = goal(p, seat, card); if (!x) return "";
       const have = you(seat) ? "You have" : `${nameOf(seat)} has`;
-      if (card === "The Golden Throne") return `The Golden Throne needs ${x.need} gold. ${have} ${x.n}.`;
-      if (card === "The Stone Throne") return `The Stone Throne needs ${x.need} more hearts than anyone. ${have} ${x.n} more.`;
+      if (card === "The Chest Throne") return `The Chest Throne needs ${x.need} gold. ${have} ${x.n}.`;
+      if (card === "The Castle Throne") return `The Castle Throne needs ${x.need} more hearts than anyone. ${have} ${x.n} more.`;
       return `The Conqueror’s Throne needs ${x.need} damage. ${Who(seat)} dealt ${x.n}${x.to == null ? "" : ` to ${who(x.to)}`}.`;
     },
     win() {
@@ -152,7 +152,7 @@ export function words(p, viewer, nameOf) {
 }
 
 const REASON = {   // the tag on bonus gold and hearts: the card, and what set it off
-  Levy: "with another card", Plunder: "with a Strike", "War Loan": "with another Gather", Harvest: "with its pair",
+  Levy: "played with another card", Plunder: "played with a Strike", "War Loan": "played with another Gather", Harvest: "played with its pair",
 };
 
 // ---------- one reveal being played ----------
@@ -512,7 +512,7 @@ class Run {
     // Thrones that didn't win say how close they came
     if (!this.p.win) for (const t of this.p.thrones) {
       const x = goal(this.p, t.seat, t.card); if (!x || this.p.out.includes(t.seat)) continue;
-      this.tag(t.seat, t.card === "The Golden Throne" ? `${x.n} of ${x.need} gold` : t.card === "The Stone Throne" ? (x.n > 0 ? `${x.n} of ${x.need} hearts ahead` : "Not ahead in hearts") : `${x.n} of ${x.need} damage`, "note", 900);
+      this.tag(t.seat, t.card === "The Chest Throne" ? `${x.n} of ${x.need} gold` : t.card === "The Castle Throne" ? (x.n > 0 ? `${x.n} of ${x.need} hearts ahead` : "Not ahead in hearts") : `${x.n} of ${x.need} damage`, "note", 900);
     }
     const a = this.p.remove; if (!a.length) return this.p.thrones.length && !this.p.win ? this.wait(520) : undefined;
     this.say(this.w.remove()); this.play("burn");
@@ -540,7 +540,7 @@ class Run {
       const own = this.card(t.seat, t.card), x = goal(p, t.seat, t.card), d = document.createElement("div"); d.className = "rv-rise"; d.style.setProperty("--card-w", wide + "px");
       const c = this.face(t.card) || own?.cloneNode(true); if (c) { c.style.width = wide + "px"; const h = document.createElement("div"); h.className = `rv-halo rv-f-${INFO[t.card].fac}`; h.append(c); d.append(h); }
       const n = document.createElement("div"); n.className = "rv-count"; const b = document.createElement("b");
-      const unit = document.createElement("span"), show = k => { b.textContent = k; unit.textContent = t.card === "The Golden Throne" ? " gold" : t.card === "The Stone Throne" ? ` more heart${k === 1 ? "" : "s"} than anyone` : ` damage to ${this.w.who(x.to)}`; };
+      const unit = document.createElement("span"), show = k => { b.textContent = k; unit.textContent = t.card === "The Chest Throne" ? " gold" : t.card === "The Castle Throne" ? ` more heart${k === 1 ? "" : "s"} than anyone` : ` damage to ${this.w.who(x.to)}`; };
       show(this.still ? x.n : 0); n.append(b, unit); d.append(n);
       if (show.length > 1) { const o = document.createElement("div"); o.className = "rv-owner"; o.textContent = this.w.Who(t.seat); d.append(o); }
       row.append(d);
@@ -556,7 +556,7 @@ class Run {
     const top = Math.max(...counts.map(c => c.x.n)), steps = Math.min(top, 17), each = Math.min(220, 720 / Math.max(1, steps));
     if (!this.still) for (let k = 1; k <= steps; k++) {
       for (const c of counts) c.show(Math.min(c.x.n, Math.round(top * k / steps)));
-      this.play(show[0].card === "The Golden Throne" ? "coin" : show[0].card === "The Stone Throne" ? "heal" : "strike", { pitch: .9 + k / steps * .5, n: 1 });
+      this.play(show[0].card === "The Chest Throne" ? "coin" : show[0].card === "The Castle Throne" ? "heal" : "strike", { pitch: .9 + k / steps * .5, n: 1 });
       await this.wait(each);
     }
     for (const c of counts) { c.show(c.x.n); c.n.classList.add("rv-met"); this.anim(c.n, [{ transform: "none" }, { transform: "scale(1.25)", offset: .3 }, { transform: "none" }], 380); }

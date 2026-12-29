@@ -1,38 +1,40 @@
 // Empty Thrones: rules engine and the playtest's bots, ported from the playtest page (v131).
-// The rules are the playtest's, unchanged. What was added for the video game:
+// Changed since the playtest: Infirmary no longer makes you discard; the factions are Helmet, Castle and Chest (they were
+// Iron, Stone and Gold), and two Thrones are named after them; "With" on a card reads "If played with".
+// What was added for the video game:
 //   - resolveCards(): resolve() without the buying, so the UI can show each step
 //   - reveal.events: what happened, in order, as data for the animations
 //   - newGame(names, { start }): starting hearts and gold per seat (campaign handicaps)
 //   - hooks: lets js/ai.js pick for bots
-const VERSION = 131;   // saved games from an older version start fresh
+const VERSION = 132;   // saved games from an older version start fresh
 // name, faction, move, play cost, one use, text, throne
 const CARDS = [
   // starting cards: every lord has one of each, and each belongs to a faction
-  ["Strike", "Iron", "Strike", 1, false, ""],
-  ["Shield", "Stone", "Shield", 0, false, ""],
-  ["Gather", "Gold", "Gather", 0, false, ""],
+  ["Strike", "Helmet", "Strike", 1, false, ""],
+  ["Shield", "Castle", "Shield", 0, false, ""],
+  ["Gather", "Chest", "Gather", 0, false, ""],
   // one card per faction and move, in copies (see COPIES); each faction's cards and Throne make its own face-down deck
-  ["Assassin", "Iron", "Strike", 2, true, "Gain 2 additional gold. Players can't block this."],
-  ["Battle Standard", "Iron", "Shield", 0, false, "Each of your Strikes deals +1 additional damage."],
-  ["Plunder", "Iron", "Gather", 0, false, "With a Strike: Gain 1 additional gold."],
-  ["The Conqueror's Throne", "Iron", "Gather", 0, false, "At end of turn: If you dealt 2 damage to a player, you win.", true],
-  ["Levy", "Stone", "Strike", 1, false, "With another card: Gain 2 additional gold."],
-  ["The Stone Throne", "Stone", "Strike", 1, false, "At end of turn: If you have 3 more hearts than each other player, you win.", true],
-  ["Infirmary", "Stone", "Shield", 0, true, "Gain 2 hearts. Discard a card from your hand if you are able to."],
-  ["Harvest", "Stone", "Gather", 0, false, "With a Strike or another Gather: Gain 1 heart."],
-  ["Hired Blades", "Gold", "Strike", 1, false, "With another Strike: +9 additional damage. Without another Strike: No damage."],
-  ["Toll Gate", "Gold", "Shield", 0, false, "Discard a card from your hand if you are able to. Gain 3 additional gold."],
-  ["The Golden Throne", "Gold", "Shield", 0, false, "At end of turn: If you have 15+ gold, you win.", true],
-  ["War Loan", "Gold", "Gather", 0, true, "With another Gather: Gain 3 additional gold."],
+  ["Assassin", "Helmet", "Strike", 2, true, "Gain 2 additional gold. Players can't block this."],
+  ["Battle Standard", "Helmet", "Shield", 0, false, "Each of your Strikes deals +1 additional damage."],
+  ["Plunder", "Helmet", "Gather", 0, false, "If played with a Strike: Gain 1 additional gold."],
+  ["The Conqueror's Throne", "Helmet", "Gather", 0, false, "At end of turn: If you dealt 2 damage to a player, you win.", true],
+  ["Levy", "Castle", "Strike", 1, false, "If played with another card: Gain 2 additional gold."],
+  ["The Castle Throne", "Castle", "Strike", 1, false, "At end of turn: If you have 3 more hearts than each other player, you win.", true],
+  ["Infirmary", "Castle", "Shield", 0, true, "Gain 2 hearts."],
+  ["Harvest", "Castle", "Gather", 0, false, "If played with a Strike or another Gather: Gain 1 heart."],
+  ["Hired Blades", "Chest", "Strike", 1, false, "If played with another Strike: +9 additional damage. If played without another Strike: No damage."],
+  ["Toll Gate", "Chest", "Shield", 0, false, "Discard a card from your hand if you are able to. Gain 3 additional gold."],
+  ["The Chest Throne", "Chest", "Shield", 0, false, "At end of turn: If you have 15+ gold, you win.", true],
+  ["War Loan", "Chest", "Gather", 0, true, "If played with another Gather: Gain 3 additional gold."],
 ];
 const START = ["Strike", "Shield", "Gather"];
 const INFO = {};
 for (const [name, fac, move, pc, one, text, throne] of CARDS) INFO[name] = { name, fac, move, pc, oneUse: !!one, text, throne: !!throne, start: START.includes(name) };
-const FACTIONS = ["Iron", "Stone", "Gold"];
+const FACTIONS = ["Helmet", "Castle", "Chest"];
 const BASE = { Strike: "Each other player who didn't play a Shield loses 1 heart.", Shield: "You lose no hearts this turn, except from cards you can't block.", Gather: "Gain 2 gold." };
 // copies of each card, plus the faction's Throne: 13 cards per faction deck
-const COPIES = { "Assassin": 4, "Battle Standard": 4, "Plunder": 4, "The Conqueror's Throne": 1, "Levy": 4, "The Stone Throne": 1, "Infirmary": 4, "Harvest": 4,
-  "Hired Blades": 4, "Toll Gate": 4, "The Golden Throne": 1, "War Loan": 4 };
+const COPIES = { "Assassin": 4, "Battle Standard": 4, "Plunder": 4, "The Conqueror's Throne": 1, "Levy": 4, "The Castle Throne": 1, "Infirmary": 4, "Harvest": 4,
+  "Hired Blades": 4, "Toll Gate": 4, "The Chest Throne": 1, "War Loan": 4 };
 // extra buys this turn
 const BUYS = {};   // cards that give extra buys (none right now)
 const BUYS_IF = {};   // conditions on extra buys (none right now)
@@ -42,7 +44,7 @@ for (const name in COPIES) for (let k = 0; k < COPIES[name]; k++) SHOP.push(name
 // "You may discard 1": what has to be true for it ("" = nothing)
 // "Discard a card from your hand if you are able to": required whenever you have a card left in hand
 const discardKey = (c, n) => c + "#discard" + (n > 1 ? "#" + n : "");   // the nth copy of a card in one play
-const DISCARD = { "Toll Gate": "", "Infirmary": "" };
+const DISCARD = { "Toll Gate": "" };
 const UNBLOCKABLE = { "Assassin": true };   // players can't block it
 const UNBLOCKABLE_VS_STRIKE = {};   // cards that players who played a Strike can't block (none since v131)
 const DOUBLE = {};   // "Double all damage you would take this turn" (none since v131)
@@ -230,9 +232,9 @@ function resolveCards(g, plays) {
   for (const p of standing) {
     if (p.rivals.length && p.rivals.every(id => !g.players[id].alive)) winners.push({ p, how: "was the last lord standing", card: null });
     for (const c of P[p.id].cards) {
-      if (c === "The Stone Throne") { const rv = rivalsOf(g, p, standing); if (rv.length && rv.every(r => p.h >= r.h + STONE_LEAD)) winners.push({ p, how: `had ${STONE_LEAD} more hearts than each rival with The Stone Throne`, card: c }); }
+      if (c === "The Castle Throne") { const rv = rivalsOf(g, p, standing); if (rv.length && rv.every(r => p.h >= r.h + STONE_LEAD)) winners.push({ p, how: `had ${STONE_LEAD} more hearts than each rival with The Castle Throne`, card: c }); }
       if (c === "The Conqueror's Throne" && R[p.id].some(r => (dmg[p.id][r.id] || 0) >= WARLORD_DMG)) winners.push({ p, how: `dealt ${WARLORD_DMG} damage to a rival with The Conqueror's Throne`, card: c });
-      if (c === "The Golden Throne" && p.g >= COIN_GOAL) winners.push({ p, how: `had ${p.g} gold with The Golden Throne`, card: c });
+      if (c === "The Chest Throne" && p.g >= COIN_GOAL) winners.push({ p, how: `had ${p.g} gold with The Chest Throne`, card: c });
     }
   }
   // played cards go on your discard pile; cards that say "After played: Remove from the game." leave the game
@@ -302,7 +304,7 @@ let OFF_FAC_STICK = 0.95;   // chance a bot still refuses other factions when no
 // ---------- faction choice ----------
 // The triangle: each faction beats one other. A bot leans to the faction that beats what its rivals are building,
 // away from the one that beats it, and stays with a faction once it has built it up.
-const BEATS = { Stone: "Iron", Gold: "Stone", Iron: "Gold" };
+const BEATS = { Castle: "Helmet", Chest: "Castle", Helmet: "Chest" };
 function mainFac(q) {   // the faction a lord is building: the one it owns most faction cards of
   const n = {}; for (const c of owned(q)) if (!INFO[c].start && !INFO[c].throne) n[INFO[c].fac] = (n[INFO[c].fac] || 0) + 1;
   const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
@@ -324,9 +326,9 @@ function pickFaction(g, p, open) {
 function botBuyPick(g, p) {
   if (!canBuy(g, p)) return null;
   if (p.basic) return basicBuyPick(g, p);
-  // buy almost every time; hold back only to win with the Golden Throne in hand, or to pay for Strikes held for a volley
-  if (p.hand.includes("The Golden Throne") && p.g >= COIN_GOAL - 6) return null;
-  const held = facOf(p) === "Iron" ? p.hand.filter(c => INFO[c].fac === "Iron" && INFO[c].move === "Strike") : [];
+  // buy almost every time; hold back only to win with the Chest Throne in hand, or to pay for Strikes held for a volley
+  if (p.hand.includes("The Chest Throne") && p.g >= COIN_GOAL - 6) return null;
+  const held = facOf(p) === "Helmet" ? p.hand.filter(c => INFO[c].fac === "Helmet" && INFO[c].move === "Strike") : [];
   if (held.length >= 2 && p.g - BUY < sum(held.map(playCost))) return null;
   if (rng() < 0.05) return null;
   const open = FACTIONS.filter(f => g.decks[f].length);
@@ -334,7 +336,7 @@ function botBuyPick(g, p) {
   return pickFaction(g, p, open);
 }
 function basicBuyPick(g, p) {   // the earlier bot, kept for comparisons
-  if (owned(p).includes("The Golden Throne") && p.g < COIN_GOAL + 2 && rng() < 0.6) return null;   // saving for the Golden Throne
+  if (owned(p).includes("The Chest Throne") && p.g < COIN_GOAL + 2 && rng() < 0.6) return null;   // saving for the Chest Throne
   // buy most turns, but now and then skip; sometimes keep a gold back to play cards
   if (rng() < 0.1 || (p.g - BUY < 1 && rng() < 0.4)) return null;
   const open = FACTIONS.filter(f => g.decks[f].length);
@@ -372,7 +374,7 @@ function evaluate(g, p, idxs) {
   const picks = botPicks(g, p, idxs);
   const lead = Rs.length ? Math.max(0, p.h - Math.max(...Rs.map(r => r.h))) : 0;
   const hv = 1.4 + 4 / Math.max(1, p.h);   // a heart is worth more when you're low
-  const ownsStone = owned(p).includes("The Stone Throne");
+  const ownsStone = owned(p).includes("The Castle Throne");
   let v = 0, gold = -sum(cards.map(playCost)), heal = 0, eHit = 0;
   const bOK = c => BOOST[c] && (!BOOST_IF[c] || BOOST_IF[c](p.disc, cards));
   const shared = sum(cards.filter(c => INFO[c].move !== "Strike" && bOK(c)).map(c => BOOST[c]));
@@ -411,14 +413,14 @@ function evaluate(g, p, idxs) {
   if (has("Levy") && cards.length >= 2) gold += 2 * cards.filter(c => c === "Levy").length;   // Levy: +2 with another card
   const extraBuys = extraBuysFor(cards);   // War Loan: a second buy is worth it only with the gold for it
   if (extraBuys && p.g + gold >= 2 * BUY && FACTIONS.some(f => g.decks[f].length)) v += 1.5 * Math.min(extraBuys, Math.floor((p.g + gold) / BUY) - 1);
-  if (cards.includes("The Golden Throne") && p.g + gold >= COIN_GOAL && incoming < p.h) return 1e6;
-  if (cards.includes("The Stone Throne")) {
+  if (cards.includes("The Chest Throne") && p.g + gold >= COIN_GOAL && incoming < p.h) return 1e6;
+  if (cards.includes("The Castle Throne")) {
     const mine = p.h + heal - incoming, ok = Rs.length && Rs.every(r => mine >= r.h - dSure + STONE_LEAD);
     if (ok) v += 500;
   }
   // gold is worth more while the deck is still mostly starting cards: it buys the cards that make a deck
   const bought = owned(p).filter(c => !INFO[c].start).length;
-  const gv = owned(p).includes("The Golden Throne") ? 1.4 : bought < 4 ? 1.6 : bought < 8 ? 1.2 : 0.9;
+  const gv = owned(p).includes("The Chest Throne") ? 1.4 : bought < 4 ? 1.6 : bought < 8 ? 1.2 : 0.9;
   v += gold * gv + heal * hv * (ownsStone ? 1.3 : 0.8);
   v -= incoming * hv;
   if (incoming >= p.h) v -= 25;
@@ -432,19 +434,19 @@ function stratAdj(g, p, idxs) {
   const cards = idxs.map(i => p.hand[i]), fac = facOf(p);
   let v = 0;
   if (cards.some(isShield)) v += 3;                                   // a Shield is one of the best moves: play one often
-  if (fac === "Iron") {                                               // Iron: hold Strikes and play them all at once
-    const ironStrike = c => INFO[c].fac === "Iron" && isStrike(c);
+  if (fac === "Helmet") {                                               // Helmet: hold Strikes and play them all at once
+    const ironStrike = c => INFO[c].fac === "Helmet" && isStrike(c);
     const inHand = p.hand.filter(ironStrike).length, played = cards.filter(ironStrike).length;
     if (played && played < inHand) v -= 4;
     if (played === 1 && !cards.includes("Battle Standard")) v -= 6;
     if (played >= 2) v += 6 + 2 * (played - 2);
   }
-  if (fac === "Gold") {                                               // Gold: put Gold cards together; hold Hired Blades for a pair
-    const golds = cards.filter(c => INFO[c].fac === "Gold").length;
+  if (fac === "Chest") {                                               // Chest: put Chest cards together; hold Hired Blades for a pair
+    const golds = cards.filter(c => INFO[c].fac === "Chest").length;
     if (golds >= 2) v += 1.5 * (golds - 1);
   }
-  if (cards.includes("War Loan") && cards.filter(c => INFO[c].move === "Gather").length < 2) v -= 4;   // Gold: save War Loan for a turn with another Gather          // Stone: Levy with a Shield punishes every Strike
-  if (cards.includes("Infirmary")) {                                  // Stone: block with the basic Shield; save Infirmary for low hearts, or no basic Shield
+  if (cards.includes("War Loan") && cards.filter(c => INFO[c].move === "Gather").length < 2) v -= 4;   // Chest: save War Loan for a turn with another Gather          // Castle: Levy with a Shield punishes every Strike
+  if (cards.includes("Infirmary")) {                                  // Castle: block with the basic Shield; save Infirmary for low hearts, or no basic Shield
     const basicShield = p.hand.includes("Shield"), low = p.h <= 2;
     if (basicShield && !low) v -= 5;
   }

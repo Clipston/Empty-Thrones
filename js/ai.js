@@ -14,7 +14,7 @@ import CORE from "./engine.js";
 // ---------- cards as numbers ----------
 const NAMES = CORE.CARDS.map(c => c[0]), N = NAMES.length;                 // 15 cards
 const ID = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-const FACS = CORE.FACTIONS;                                               // Iron, Stone, Gold
+const FACS = CORE.FACTIONS;                                               // Helmet, Castle, Chest
 const FAC = NAMES.map(n => FACS.indexOf(CORE.INFO[n].fac));
 const MOVE = NAMES.map(n => CORE.INFO[n].move);
 const PC = NAMES.map(n => CORE.INFO[n].pc);
@@ -24,7 +24,7 @@ const IS_THRONE = NAMES.map(n => CORE.INFO[n].throne);
 const COPIES = NAMES.map(n => CORE.COPIES[n] || 0);
 const DECK_SIZE = FACS.map((_, f) => COPIES.reduce((t, k, c) => t + (FAC[c] === f ? k : 0), 0));
 const SHIELD = ID["Shield"], STANDARD = ID["Battle Standard"], BLADES = ID["Hired Blades"],
-  LOAN = ID["War Loan"], INFIRMARY = ID["Infirmary"], CONQ = ID["The Conqueror's Throne"], STONE = ID["The Stone Throne"], GOLDEN = ID["The Golden Throne"];
+  LOAN = ID["War Loan"], INFIRMARY = ID["Infirmary"], CONQ = ID["The Conqueror's Throne"], STONE = ID["The Castle Throne"], GOLDEN = ID["The Chest Throne"];
 const TOK = N;                 // N + f: "a card from faction f's deck, not seen yet"
 const SLOTS = N + 3;
 const { HAND, BUY, COIN_GOAL, STONE_LEAD, WARLORD_DMG } = CORE;

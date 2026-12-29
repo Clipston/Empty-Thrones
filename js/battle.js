@@ -43,18 +43,18 @@ export function describe(cards, p, rivals, left) {
   if (has("Hired Blades")) pair ? good.push(`+9 damage${count("Hired Blades") > 1 ? " each" : ""} from Hired Blades.`) : bad.push("Hired Blades deals no damage without another Strike.");
   if (has("Assassin")) { gold += 2 * count("Assassin"); good.push("Assassin can’t be blocked."); }
   if (has("Levy")) { if (cards.length > 1) { gold += 2 * count("Levy"); good.push(`+${2 * count("Levy")} gold from Levy.`); } else bad.push("Levy gives 2 gold with another card."); }
-  if (has("Plunder")) { if (strikes.length) { gold += count("Plunder"); good.push(`+${count("Plunder")} gold from Plunder.`); } else bad.push("Plunder gives 1 more gold with a Strike."); }
+  if (has("Plunder")) { if (strikes.length) { gold += count("Plunder"); good.push(`+${count("Plunder")} gold from Plunder.`); } else bad.push("Plunder gives 1 more gold if played with a Strike."); }
   if (has("War Loan")) { if (gathers.length > 1) { gold += 3 * count("War Loan"); good.push(`+${3 * count("War Loan")} gold from War Loan.`); } else bad.push("War Loan gives 3 more gold with another Gather."); }
-  if (has("Harvest")) { if (strikes.length || gathers.length > 1) { heal += count("Harvest"); good.push(`+${plural(count("Harvest"), "heart")} from Harvest.`); } else bad.push("Harvest heals only with a Strike or another Gather."); }
+  if (has("Harvest")) { if (strikes.length || gathers.length > 1) { heal += count("Harvest"); good.push(`+${plural(count("Harvest"), "heart")} from Harvest.`); } else bad.push("Harvest heals only if played with a Strike or another Gather."); }
   if (has("Toll Gate")) gold += 3 * count("Toll Gate");
   if (has("Infirmary")) heal += 2 * count("Infirmary");
   const drops = Math.min(left, cards.filter(c => c in ET.DISCARD).length);
   if (drops) after.push(`You’ll discard ${drops > 1 ? drops + " cards" : "a card"}.`);
   const once = cards.filter(c => INFO[c].oneUse); if (once.length) after.push(`${list(uniq(once))} leave${once.length > 1 ? "" : "s"} the game after.`);
-  if (has("The Golden Throne")) { const end = p.g - cost + gold; throne.push(end >= ET.COIN_GOAL ? `You’ll have ${end} gold. Survive this round and you win!` : `The Golden Throne needs ${ET.COIN_GOAL} gold. This leaves you with ${end}.`); }
+  if (has("The Chest Throne")) { const end = p.g - cost + gold; throne.push(end >= ET.COIN_GOAL ? `You’ll have ${end} gold. Survive this round and you win!` : `The Chest Throne needs ${ET.COIN_GOAL} gold. This leaves you with ${end}.`); }
   if (has("The Conqueror's Throne")) throne.push(total >= ET.WARLORD_DMG ? `Deal ${ET.WARLORD_DMG} damage to any lord and you win!` : `The Conqueror’s Throne needs ${ET.WARLORD_DMG} damage to one lord. This play deals ${total}.`);
-  if (has("The Stone Throne")) { const lead = p.h + heal - Math.max(0, ...rivals.map(r => r.h)); const hit = p.h + heal - Math.max(0, ...rivals.map(r => r.h - total));   // if every Strike of yours lands
-    throne.push(lead >= ET.STONE_LEAD ? `You’ll be ${lead} hearts ahead. Keep that lead and you win!` : hit >= ET.STONE_LEAD ? `If no lord blocks, you’ll be ${hit} hearts ahead. Keep that lead and you win!` : `The Stone Throne needs a lead of ${ET.STONE_LEAD} hearts. ${lead > 0 ? `You’d be ${lead} ahead` : "You’re not ahead yet"}, before Strikes.`); }
+  if (has("The Castle Throne")) { const lead = p.h + heal - Math.max(0, ...rivals.map(r => r.h)); const hit = p.h + heal - Math.max(0, ...rivals.map(r => r.h - total));   // if every Strike of yours lands
+    throne.push(lead >= ET.STONE_LEAD ? `You’ll be ${lead} hearts ahead. Keep that lead and you win!` : hit >= ET.STONE_LEAD ? `If no lord blocks, you’ll be ${hit} hearts ahead. Keep that lead and you win!` : `The Castle Throne needs a lead of ${ET.STONE_LEAD} hearts. ${lead > 0 ? `You’d be ${lead} ahead` : "You’re not ahead yet"}, before Strikes.`); }
   return { cost, total, sure, gold, heal, shield: shields.length > 0, strikes: strikes.length, good, bad, after, throne, drops };
 }
 
@@ -590,7 +590,7 @@ function mount(root, app, { session, onEnd }) {
     c.dataset.noskip = ""; c.querySelector("h2").textContent = nameOf(e.seat); c.append(b); bt.querySelector(".bt-cover")?.remove(); bt.append(c); sfx("turn"); b.focus({ preventScroll: true });
   });
   on.over = async e => {
-    if (ending) return; ending = true; closeOwn(); bubbleOff?.(); g = session.g; if (seat !== session.seat) build(); const w = e.winner || g.winner, won = seat >= 0 && w.ids.includes(seat), many = w.ids.length > 1, fac = w.card ? INFO[w.card].fac : meta(w.ids[0]).faction || "Gold", glad = seat < 0 || won;
+    if (ending) return; ending = true; closeOwn(); bubbleOff?.(); g = session.g; if (seat !== session.seat) build(); const w = e.winner || g.winner, won = seat >= 0 && w.ids.includes(seat), many = w.ids.length > 1, fac = w.card ? INFO[w.card].fac : meta(w.ids[0]).faction || "Chest", glad = seat < 0 || won;
     watching = false; setAct(); setHand([]); setPhase("over"); clearStatus(); await settle(); if (dead) return;
     for (const k in seats) { const win = w.ids.includes(+k); seats[k].el.classList.add(win ? "won" : "lost"); if (win) setMood(+k, "smug"); }
     attempt(() => { app.scene.set(glad ? "victory" : "defeat"); app.scene.pulse("throne"); app.audio.music(glad ? "victory" : "defeat"); }); sfx(glad ? "win" : "lose");
@@ -608,7 +608,7 @@ function mount(root, app, { session, onEnd }) {
   function music() {
     const live = g.players.filter(p => p.alive), h = live.map(p => p.h).sort((a, b) => b - a), lead = h.length > 1 ? h[0] - h[1] : 0, p = me();
     const seen = c => live.some(q => q.disc.includes(c));   // a Throne lying in a discard pile is public
-    const tense = (p?.alive && p.h <= 1) || (live.length === 2 && g.players.length > 2) || live.some(q => q.g >= (seen("The Golden Throne") ? 11 : 14)) || lead >= (seen("The Stone Throne") ? 2 : 3);
+    const tense = (p?.alive && p.h <= 1) || (live.length === 2 && g.players.length > 2) || live.some(q => q.g >= (seen("The Chest Throne") ? 11 : 14)) || lead >= (seen("The Castle Throne") ? 2 : 3);
     const m = session.battle?.mood || "table"; if (mood !== m) { mood = m; attempt(() => { app.scene.set(m); }); } attempt(() => { app.audio.music(tense ? "tension" : "table"); });
   }
 

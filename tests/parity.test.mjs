@@ -1,4 +1,5 @@
-// js/engine.js must play exactly as the playtest's own engine did.
+// js/engine.js must play exactly as the playtest's own engine did, but for what was changed on purpose (v132):
+//   Infirmary no longer makes you discard; new faction and Throne names; "If played with" on the cards.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -6,10 +7,15 @@ import NEW from "../js/engine.js";
 import { NAMES, lcg } from "./helpers.mjs";
 const OLD = createRequire(import.meta.url)("./fixtures/playtest-engine.cjs");
 
+delete OLD.DISCARD.Infirmary;   // the rule that changed: from here on both engines play it the new way
+const RENAMED = [["The Stone Throne", "The Castle Throne"], ["The Golden Throne", "The Chest Throne"], ['"Iron"', '"Helmet"'], ['"Stone"', '"Castle"'], ['"Gold"', '"Chest"']];
+const now = o => JSON.parse(RENAMED.reduce((s, [a, b]) => s.replaceAll(a, b), JSON.stringify(o)));
+const TEXT = /^(If played w|With)|^Gain 2 hearts/;   // the cards whose wording changed; tests/cards.test.mjs has their texts
+
 const GAMES = +process.env.PARITY_GAMES || 400;   // for each number of lords and each way of playing
 // what the video game added, and nothing else
 const same = g => { const { reveal, winner, ...rest } = g; const { events, ...rv } = reveal || {}; const { card, ...w } = winner || {}; return { ...rest, reveal: reveal && rv, winner: winner && w }; };
-const agree = (a, b, what) => { const x = same(a), y = same(b); if (JSON.stringify(x) !== JSON.stringify(y)) assert.deepStrictEqual(x, y, what); };
+const agree = (a, b, what) => { const x = same(a), y = now({ ...same(b), v: a.v }); if (JSON.stringify(x) !== JSON.stringify(y)) assert.deepStrictEqual(x, y, what); };
 
 // any play at all, legal or not, with any discard picks
 function wild(p, r) {
@@ -22,9 +28,10 @@ function wild(p, r) {
 }
 const bots = (E, g) => { const plays = []; for (const p of g.players) if (p.alive) plays[p.id] = E.botChoose(g, p); return plays; };
 
-test("the cards and numbers are the playtest's", () => {
-  for (const k of ["VERSION", "CARDS", "INFO", "BASE", "COPIES", "SHOP", "START", "DISCARD", "BOOST", "UNBLOCKABLE", "START_HEARTS", "START_GOLD", "BUY", "HAND", "COIN_GOAL", "STONE_LEAD", "WARLORD_DMG"])
-    assert.deepStrictEqual(NEW[k], OLD[k], k);
+test("the cards and numbers are the playtest's, wording and names aside", () => {
+  const words = o => JSON.parse(JSON.stringify(now(o), (k, v) => typeof v === "string" && TEXT.test(v) ? "(reworded)" : v));
+  for (const k of ["CARDS", "INFO", "BASE", "COPIES", "SHOP", "START", "DISCARD", "BOOST", "UNBLOCKABLE", "START_HEARTS", "START_GOLD", "BUY", "HAND", "COIN_GOAL", "STONE_LEAD", "WARLORD_DMG"])
+    assert.deepStrictEqual(words(NEW[k]), words(OLD[k]), k);
 });
 
 for (let n = 2; n <= 6; n++) for (const way of ["bots", "wild", "in steps"])

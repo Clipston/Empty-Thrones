@@ -17,14 +17,19 @@ There is nothing to install or build: it is a static page (`index.html`, `js/`, 
 
 ## Changing a card or a rule
 
-The rules are version 131 of the playtest, unchanged. They live in `js/engine.js`.
+The rules live in `js/engine.js`. They began as version 131 of the playtest. Changed since then (version 132):
+
+- Infirmary no longer makes you discard a card.
+- The factions are Helmet, Castle and Chest.
+- Cards say "If played with" instead of "With".
+- Every lord starts every battle with 3 gold. Campaign battles are balanced with hearts and skill.
 
 1. Edit the card in `CARDS` (and `COPIES`, or the other tables just below it) and raise `VERSION`, so that saved games from older rules start fresh.
 2. A new kind of effect also goes in `resolveCards()`. Add an `ev(...)` for it so that the reveal can show it.
 3. Replace the card's picture in `cards/` (440×669 WebP).
 4. Check the words that describe cards elsewhere: `js/codex.js` (rules), `js/cards.js` (tips), `js/tutorial.js`.
 5. Run `npm test`. `tests/parity.test.mjs` compares the engine with the playtest's, so it will fail after a deliberate change:
-   put the new playtest engine in `tests/fixtures/` or drop that test.
+   note the change at the top of that file, as was done for version 132.
 6. The bots read most of a card's effect from the tables, but the king was trained on today's cards. `tools/train-king/` has the training scripts.
 
 ## Tools

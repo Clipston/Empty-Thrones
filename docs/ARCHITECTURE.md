@@ -9,7 +9,7 @@ Card faces are the designer's art in `cards/*.webp` (440×669) and are always sh
 
 ## Look
 A torch-lit throne hall at night: iron frames, brass edges, parchment, and the three factions' colours from the cards
-(Iron copper, Stone violet, Gold green). One palette in day and night. Tokens and shared classes (`.btn`, `.panel`, `.sheet`) are in `css/base.css`.
+(Helmet copper, Castle violet, Chest green). One palette in day and night. Tokens and shared classes (`.btn`, `.panel`, `.sheet`) are in `css/base.css`.
 Names and titles use `--display` (IM Fell English SC), everything read in play uses `--body` (Crimson Text, the cards' own face).
 **Phone portrait (390×844, and down to 360×640) comes first**; then landscape phone (844×390), tablet and laptop (1280×800).
 Touch targets 44px+. Nothing below 14px. No emoji as icons, no all-caps labels, no letter-spaced capitals. Plain, short words; "lord", "heart", "gold".
@@ -47,7 +47,7 @@ Each part must import without side effects on the page, and must survive any oth
 guard imports of non-core modules by reaching through `app.parts.X?.fn?.()` rather than a static import. Core = engine, session, store, roster. `cards.js` and `portraits.js` may be statically imported too).
 
 ## Engine state `g`
-`{ v, round, phase: "choose"|"buy"|"over", players[], decks: {Iron,Stone,Gold: [card names]}, gone: [], reveal, winner, buyLog }`
+`{ v, round, phase: "choose"|"buy"|"over", players[], decks: {Helmet,Castle,Chest: [card names]}, gone: [], reveal, winner, buyLog }`
 Player: `{ id, name, human, h (hearts), g (gold), deck[], hand[], disc[], alive, ai?: {level, persona} }`. Cards are names; `ET.INFO[name]` = `{ name, fac, move, pc (play cost), oneUse, text, throne, start }`.
 Discard piles are public. Hands and deck order are secret: never show or let a bot use another lord's hand, deck order, or a faction deck's order. Counts are public.
 `ET.legalPlay(p, idxs)` → `{ok, why?, cards?}`; `ET.legalSets(p)`; a play is `{ idxs, picks }`, `picks` from `ET.discardKey(card, nth)` → `[index into the hand that is left after removing the played cards]`.

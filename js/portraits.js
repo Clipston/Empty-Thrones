@@ -35,9 +35,9 @@ function R(d) {
 const INK = "#170b07";
 
 const FAC = {
-  Iron:   { hi: "#c0703f", mid: "#7f3f1e", lo: "#210d06", rim: "#ffa868" },
-  Stone:  { hi: "#8463b0", mid: "#4b3373", lo: "#140b24", rim: "#c3a2ff" },
-  Gold:   { hi: "#46946a", mid: "#205a3d", lo: "#07170e", rim: "#86efb4" },
+  Helmet:   { hi: "#c0703f", mid: "#7f3f1e", lo: "#210d06", rim: "#ffa868" },
+  Castle:  { hi: "#8463b0", mid: "#4b3373", lo: "#140b24", rim: "#c3a2ff" },
+  Chest:   { hi: "#46946a", mid: "#205a3d", lo: "#07170e", rim: "#86efb4" },
   Regent: { hi: "#8d4a2c", mid: "#46201a", lo: "#120706", rim: "#ffcf70" },
   None:   { hi: "#8b7355", mid: "#4b3a29", lo: "#140e09", rim: "#ecd3a0" },
 };

@@ -116,9 +116,9 @@ export const LESSONS = [
     want: ["Gather"], ask: "Gather gives you 2 gold and is free to play. Tap it.", press: "Good. Now play it.",
     no: only("Gather", { Strike: "The Strike can wait. Try the Gather this time.", Shield: "Nobody is striking yet. Try the Gather this time.", other: "Just the Gather this time." }),
     async after(c, s) { await c.tell(`You gained 2 gold, so now you have ${s.me.g}.`, AT.gold(0)); },
-    tops: { Gold: ["War Loan"], Iron: ["Battle Standard"], Stone: ["Harvest"] }, buys: { [GARRICK]: "Iron", [OSRIC]: "Stone" },
-    buy: "Gold", buyInfo: "Now you may buy. 2 gold gets you the top card of a face-down faction deck, and it goes in your hand.", buyAsk: "Buy from the Gold deck.",
-    buyNo: "The Gold deck this time. I know what's on top.",
+    tops: { Chest: ["War Loan"], Helmet: ["Battle Standard"], Castle: ["Harvest"] }, buys: { [GARRICK]: "Helmet", [OSRIC]: "Castle" },
+    buy: "Chest", buyInfo: "Now you may buy. 2 gold gets you the top card of a face-down faction deck, and it goes in your hand.", buyAsk: "Buy from the Chest deck.",
+    buyNo: "The Chest deck this time. I know what's on top.",
     async bought(c) { await c.tell("A War Loan! It works best with another Gather, so keep it for now.", AT.card("War Loan")); },
   },
   { // Shield
@@ -127,8 +127,8 @@ export const LESSONS = [
     want: ["Shield"], ask: "Shield is free, and it blocks Strikes. Tap it.", press: "Now play it, and let him come.",
     no: only("Shield", { Strike: "He'd hit you too. Try the Shield this time.", other: "Garrick is about to Strike. Try the Shield this time." }),
     async after(c) { await c.tell("Your Shield blocked him. Baron Osric didn't Shield, and lost a heart.", AT.hearts(OSRIC)); },
-    tops: { Iron: ["Battle Standard"] }, draws: { [GARRICK]: ["Gather", "Strike"], [OSRIC]: ["Gather", "Harvest"] },
-    buy: "Iron", buyAsk: "You have 3 gold. Buy from the Iron deck: Iron cards help you Strike.", buyNo: "The Iron deck this time. It will help you Strike.",
+    tops: { Helmet: ["Battle Standard"] }, draws: { [GARRICK]: ["Gather", "Strike"], [OSRIC]: ["Gather", "Harvest"] },
+    buy: "Helmet", buyAsk: "You have 3 gold. Buy from the Helmet deck: Helmet cards help you Strike.", buyNo: "The Helmet deck this time. It will help you Strike.",
     async bought(c) { await c.tell("Battle Standard makes each of your Strikes hit harder. We'll use it soon.", AT.card("Battle Standard")); },
   },
   { // Strike
@@ -140,21 +140,21 @@ export const LESSONS = [
       await c.tell("Garrick had his Shield up, but Osric lost another heart.", both(AT.seat(GARRICK), AT.seat(OSRIC)));
       await c.tell("You have no gold left, so you can't buy this round. If you can't pay for any card in your hand, you discard them all and sit the round out.", AT.gold(0));
     },
-    tops: { Gold: ["Toll Gate"] }, draws: { 0: ["Gather", "Strike", "Shield"] }, buys: { [OSRIC]: "Gold" },
+    tops: { Chest: ["Toll Gate"] }, draws: { 0: ["Gather", "Strike", "Shield"] }, buys: { [OSRIC]: "Chest" },
     async drawn(c) { await c.tell("Each round you draw back up to three cards. When your deck is empty, your discard pile is shuffled into it.", AT.hand); },
   },
   { // combos, and one-use cards
     rivals: { [GARRICK]: ["Battle Standard"], [OSRIC]: ["Strike"] },
     async before(c) { await c.tell("You can play several cards together if they share a faction. You pay for all of them.", both(AT.card("Gather"), AT.card("War Loan"))); },
-    want: ["Gather", "War Loan"], ask: "Gather and War Loan are both Gold cards. Tap them both.", more: "Good. Now the other one too.", press: "Now play them together.",
-    no: cards => cards.includes("Gather") && cards.includes("War Loan") ? null : cards.includes("Battle Standard") ? "Battle Standard is an Iron card. Play the two Gold cards together." : "Play them together: Gather and War Loan.",
+    want: ["Gather", "War Loan"], ask: "Gather and War Loan are both Chest cards. Tap them both.", more: "Good. Now the other one too.", press: "Now play them together.",
+    no: cards => cards.includes("Gather") && cards.includes("War Loan") ? null : cards.includes("Battle Standard") ? "Battle Standard is a Helmet card. Play the two Chest cards together." : "Play them together: Gather and War Loan.",
     async after(c, s) {
       await c.tell(`${s.gained(0)} gold from two cards! That's the power of a faction.`, AT.gold(0));
       await c.tell("The War Loan is a one-use card, so it has left the game. Your other cards come back to you.", AT.gone);
       if (s.reveal(0).taken) await c.tell("But Osric struck while you had no Shield. Watch your hearts.", AT.hearts(0));
     },
-    tops: { Iron: ["Assassin"] }, draws: { 0: ["Strike", "Shield"], [GARRICK]: ["Strike"], [OSRIC]: ["Gather"] },
-    buy: "Iron", buyAsk: "Buy from the Iron deck again. There's something sharp in there.", buyNo: "The Iron deck this time. Trust me.",
+    tops: { Helmet: ["Assassin"] }, draws: { 0: ["Strike", "Shield"], [GARRICK]: ["Strike"], [OSRIC]: ["Gather"] },
+    buy: "Helmet", buyAsk: "Buy from the Helmet deck again. There's something sharp in there.", buyNo: "The Helmet deck this time. Trust me.",
     async bought(c) { await c.tell("An Assassin. Players can't block this one.", AT.card("Assassin")); },
   },
   { // cards that can't be blocked, and a lord knocked out
@@ -169,8 +169,8 @@ export const LESSONS = [
     skipTo(s) {   // later that night: the board is laid out afresh, then the real engine takes over again
       const g = s.g, me = g.players[0], ga = g.players[GARRICK];
       const take = (f, ...names) => { for (const n of names) { const i = g.decks[f].indexOf(n); if (i >= 0) g.decks[f].splice(i, 1); } };
-      take("Gold", "The Golden Throne", "Toll Gate", "War Loan"); take("Iron", "Plunder"); take("Stone", "Levy");
-      me.hand = ["Gather", "Toll Gate", "The Golden Throne"]; me.deck = ["Shield"]; me.disc = ["Strike", "Battle Standard"]; me.g = 11;
+      take("Chest", "The Chest Throne", "Toll Gate", "War Loan"); take("Helmet", "Plunder"); take("Castle", "Levy");
+      me.hand = ["Gather", "Toll Gate", "The Chest Throne"]; me.deck = ["Shield"]; me.disc = ["Strike", "Battle Standard"]; me.g = 11;
       ga.hand = ["Strike", "Plunder", "Shield"]; ga.deck = ["Gather"]; ga.disc = ["Battle Standard"]; ga.g = 4;
       g.round = 11; g.phase = "choose"; for (const p of g.players) p.buysLeft = 0;
     },
@@ -178,12 +178,12 @@ export const LESSONS = [
   { // the Thrones
     rivals: { [GARRICK]: ["Strike"] },
     async before(c, s) {
-      await c.tell(`The night wears on. It's round ${s.g.round}, you've saved up ${s.me.g} gold, and look what you drew.`, AT.card("The Golden Throne"));
-      await c.tell("Each faction deck hides one Throne. Play a Throne with its goal met at the end of the turn, and you win.", AT.card("The Golden Throne"));
-      await c.tell("The Golden Throne needs 15 gold. You're 4 short, but Gather gives 2 and Toll Gate gives 3.", both(AT.card("Gather"), AT.card("Toll Gate")));
+      await c.tell(`The night wears on. It's round ${s.g.round}, you've saved up ${s.me.g} gold, and look what you drew.`, AT.card("The Chest Throne"));
+      await c.tell("Each faction deck hides one Throne. Play a Throne with its goal met at the end of the turn, and you win.", AT.card("The Chest Throne"));
+      await c.tell("The Chest Throne needs 15 gold. You're 4 short, but Gather gives 2 and Toll Gate gives 3.", both(AT.card("Gather"), AT.card("Toll Gate")));
     },
-    want: ["Gather", "Toll Gate", "The Golden Throne"], ask: "All three are Gold cards. Tap all three.", more: "Yes. And the rest.", press: "Now take your Throne.",
-    no: cards => cards.length === 3 ? null : cards.includes("The Golden Throne") ? "That wouldn't reach 15 gold. Play all three together." : "Play the Throne as well, or you can't win with it. All three together.",
+    want: ["Gather", "Toll Gate", "The Chest Throne"], ask: "All three are Chest cards. Tap all three.", more: "Yes. And the rest.", press: "Now take your Throne.",
+    no: cards => cards.length === 3 ? null : cards.includes("The Chest Throne") ? "That wouldn't reach 15 gold. Play all three together." : "Play the Throne as well, or you can't win with it. All three together.",
   },
 ];
 
@@ -273,7 +273,7 @@ export class TutorialSession extends Session {
 const rank = (order, c) => { const i = order.indexOf(c); return i < 0 ? 99 : i; };
 
 // ---------- the pages before and after ----------
-const THRONES = [["The Golden Throne", "You have 15 or more gold."], ["The Stone Throne", "You have 3 more hearts than each other player."], ["The Conqueror's Throne", "You dealt 2 damage to a player this turn."]];
+const THRONES = [["The Chest Throne", "You have 15 or more gold."], ["The Castle Throne", "You have 3 more hearts than each other player."], ["The Conqueror's Throne", "You dealt 2 damage to a player this turn."]];
 export const screens = {
   tutorial(root, app, params = {}) {
     const sheet = el("div", "tut-sheet sheet"); root.append(sheet);

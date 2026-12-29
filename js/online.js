@@ -146,7 +146,7 @@ export function seatChanges(T, moves) {
   }
   return out;
 }
-const PERSONA = { Iron: "brute", Stone: "warden", Gold: "miser" };
+const PERSONA = { Helmet: "brute", Castle: "warden", Chest: "miser" };
 function withHooks(fn) {   // the better bots of js/ai.js; if one ever throws, the engine's own bots finish the round
   try { return fn(ET.hooks.play || ET.botChoose); } catch (e) {
     console.error("bot failed", e); const keep = { ...ET.hooks };
