@@ -37,16 +37,16 @@
 .bt-face svg{display:block;width:100%;height:100%;overflow:visible}
 .bt-noface{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font:400 26px var(--display);background:#3a2f26;color:var(--brass-hi)}
 .bt-name{grid-area:name;font:400 17px/1.05 var(--display);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:2px}
-.hearts{grid-area:hearts;display:flex;align-items:center;gap:1px;color:#e2483b;font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px #000);transform-origin:30% 50%}
+.hearts{grid-area:hearts;justify-self:start;display:flex;align-items:center;gap:1px;color:#e2483b;font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px #000);transform-origin:30% 50%}
 .hearts .ico,.gold .ico{width:1em;height:1em;vertical-align:0}
 .hearts b{font-size:20px;color:#ffd9d2;margin-left:4px}
 .bt-nil{color:#5a4742;display:flex}
-.gold{grid-area:gold;display:flex;align-items:center;gap:4px;color:var(--gather);font-size:18px;line-height:1;transform-origin:30% 50%}
+.gold{grid-area:gold;justify-self:start;display:flex;align-items:center;gap:4px;color:var(--gather);font-size:18px;line-height:1;transform-origin:30% 50%}
 .gold b{font-size:20px;color:#ffe9b4}
 .bt-counts{grid-area:counts;display:flex;gap:9px;font-size:16px;line-height:1;color:var(--text-2)}
 .bt-counts span{display:flex;align-items:center;gap:3px}
 .bt-disc{grid-area:disc;--card-w:24px;position:relative;z-index:2;display:flex;align-items:center;gap:4px;border:0;padding:0;background:none;font:700 16px/1 var(--body);color:var(--text-2);justify-self:end}
-.bt-disc::after{content:"";position:absolute;inset:-9px -7px}
+.bt-disc::after{content:"";position:absolute;inset:-11px -10px}
 .bt-disc .card{pointer-events:none;flex:none}
 .bt-disc .card-sheen,.bt-gone .card-sheen{display:none}
 .bt-nocard{width:var(--card-w);aspect-ratio:440/669;border-radius:3px;box-shadow:inset 0 0 0 1.5px rgba(196,177,144,.4)}
@@ -135,6 +135,7 @@
 .bt-deck:focus-visible,.bt-gone:focus-visible{outline:none}
 .bt-deck:focus-visible .card-obj{outline:3px solid #fff3cf;outline-offset:3px}.bt-gone:focus-visible .bt-gone-pile{outline:3px solid #fff3cf;outline-offset:2px}
 .bt-deck .card{display:block;pointer-events:none;transition:transform .3s var(--ease)}
+.bt-mid:not([data-row="1"]) .bt-deck .card{position:absolute;left:0;top:0}   /* a button centres what is in it: the number would lie on the pile */
 .bt-n{position:absolute;left:0;right:0;bottom:-3px;font:700 17px/20px var(--body);text-shadow:0 1px 2px #000,0 0 6px #000;display:flex;justify-content:center;align-items:center;gap:3px}
 .bt-gone-pile{position:absolute;left:0;top:0;width:var(--card-w);aspect-ratio:440/669;border-radius:5%/3.3%;box-shadow:inset 0 0 0 1.5px rgba(196,177,144,.34);background:rgba(10,6,4,.35)}
 .bt-gone .card{pointer-events:none;filter:saturate(.35) brightness(.62) sepia(.2)}

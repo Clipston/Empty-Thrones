@@ -270,7 +270,7 @@ function mount(root, app, { session, onEnd }) {
     if (noHand) L.hand.y = H + 10; if (comp === "D") { L.decks.off = true; L.say.y = H; }
     const ew = Math.min(760, W - 2 * (pad + lw + 16)); L.end = { x: (W - ew) / 2, y: y0 + ph + 30, w: ew, h: base - y0 - ph - 30 }; L.table = { x: W * .07, y: y0 + ph * .62, w: W * .86, h: H * 1.12 };
   }
-  function setPhase(p) { phase = p; bt.dataset.phase = p; layout(); for (const f of FACTIONS) deckCount(f, decks[f]._n); }
+  function setPhase(p) { phase = p; bt.dataset.phase = p; if (COMP[p] === "B") bubbleOff?.(); layout(); for (const f of FACTIONS) deckCount(f, decks[f]._n); }
   const settle = () => sleep(still() ? 40 : 340);
 
   // ---------- words, and the main button ----------
@@ -613,7 +613,7 @@ function mount(root, app, { session, onEnd }) {
   // ---------- a word from the rivals: one bubble at a time, and not often ----------
   let barks = null; import("./barks.js").then(m => { barks = m; }).catch(() => {});
   function bark(occasion, chance, who) {
-    if (dead || !barks?.bark || bubbleOff || Math.random() > chance || (occasion !== "win" && performance.now() - lastBark < 14000)) return;
+    if (dead || session.mode === "tutorial" || !barks?.bark || bubbleOff || Math.random() > chance || (occasion !== "win" && performance.now() - lastBark < 14000)) return;
     const can = Object.keys(seats).map(Number).filter(i => i !== seat && meta(i).rosterId && !seats[i].out), i = who ?? can[Math.floor(Math.random() * can.length)]; if (!seats[i]) return;
     const text = attempt(() => barks.bark(meta(i).rosterId, occasion), null); if (!text) return; lastBark = performance.now();
     const b = txt("div", "bt-bark", text); bt.append(b); const f = boxOf(seats[i].el.querySelector(".bt-face")) || boxOf(seats[i].el), o = bt.getBoundingClientRect(), w = b.offsetWidth, mx = f.x - o.left + f.w / 2, x = clamp(mx - w / 2, 6, lay.W - w - 6);

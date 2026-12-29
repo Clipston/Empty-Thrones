@@ -1,5 +1,5 @@
 // How hard is each campaign battle? A knight-level lord plays seat 0 many times over; this prints how often it wins.
-//   node tools/campaign-odds.mjs                       every battle, 1000 games each (300 against kings)
+//   node tools/campaign-odds.mjs                       every battle, 300 games each: about a minute
 //   node tools/campaign-odds.mjs --games 3000          more games, steadier numbers
 //   node tools/campaign-odds.mjs --only stone --help 2 one hall or battle, with 2 extra hearts of help
 //   node tools/campaign-odds.mjs --try regent king 7,6 3,3     a set-up that isn't in the campaign yet:
@@ -43,7 +43,7 @@ else {
     jobs = [{ id, tier: "-", s: { level, start: [pair(you), ...b.rivals.map((_, i) => at(i))].map(([h, g]) => ({ h, g })) } }];
   } else for (const t of [0, 1, 2]) for (const b of BATTLES) if (b.id.includes(only) && b.tiers[t] && b.region !== "regent") jobs.push({ id: b.id, tier: t + 1, s: setup(b, t, help) });
   if (!a.includes("--try") && "regent".includes(only)) jobs.push({ id: "regent", tier: "-", s: setup(BATTLES.at(-1), 0, help) });
-  jobs.forEach((j, i) => { j.i = i; j.n = games || (j.s.level === "king" ? 300 : 1000); });
+  jobs.forEach((j, i) => { j.i = i; j.n = games || 300; });
   const out = [], say = x => (100 * x).toFixed(0).padStart(4) + "%", pr = o => `${o.h}/${o.g}`;
   const row = (j, r) => { const [me, ...rv] = j.s.start.map(pr), same = new Set(rv).size === 1; return j.id.padEnd(8) + String(j.tier).padEnd(5) + j.s.level.padEnd(8) + me.padEnd(5) + (same ? `${rv.length} × ${rv[0]}` : rv.join(" ")).padEnd(25) + say(r.win) + "  |" + say(r.hearts) + say(r.goal).padStart(7) + say(r.throne).padStart(7) + String(r.median).padStart(6); };
   console.log("battle  tier level   you  rivals (hearts/gold)      win   | of the wins: 3+ hearts, own goal, a Throne, median round");
