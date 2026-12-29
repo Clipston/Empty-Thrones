@@ -14,6 +14,7 @@ export function createBackup(store, { use = n => globalThis.window?.claude?.use?
     if (!ref || off || !dirty || writing) return;
     writing = true; dirty = false; let pause = wait;
     const all = store.all(), at = store.at(); for (const k of [...LOCAL, "at"]) delete all[k];
+    all.save ??= null;   // no game going: say so, or a finished one lives on elsewhere
     let json = JSON.stringify(all); if (json.length > LIMIT) { delete all.save; json = JSON.stringify(all); }
     try { if (json.length <= LIMIT) await ref.set({ v: 1, at, json }); }
     catch (e) { if (["unavailable", "resource_exhausted"].includes(e?.code)) { dirty = true; pause = again; } else off = true; }   // no right to write: stop asking

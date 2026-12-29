@@ -151,8 +151,11 @@ const goalMark = b => b.goal.throne ? "throne" : b.goal.rounds ? "glass" : b.goa
 export function sealsFor(b, g) {   // what a finished, won game earns
   const me = g.players[0], w = g.winner; let n = 1;
   if (me.h >= 3) n |= 2;
-  const q = b.goal;
-  if (q.throne ? !!w.card : q.rounds ? g.round <= q.rounds : q.hearts ? me.h >= q.hearts : me.g >= q.gold) n |= 4;
+  const q = b.goal, mine = g.reveal?.rows?.find(r => r.id === 0)?.cards || [], dealt = {};
+  for (const e of g.reveal?.events || []) if (e.type === "hit" && e.from === 0) dealt[e.to] = (dealt[e.to] || 0) + e.n;
+  // the last rival can fall to the very blow that meets a Throne's goal: the winner then names no card
+  const throne = !!w.card || me.alive && (mine.includes("The Conqueror's Throne") && Object.values(dealt).some(n => n >= 2) || mine.includes("The Chest Throne") && me.g >= 15);
+  if (q.throne ? throne : q.rounds ? g.round <= q.rounds : q.hearts ? me.h >= q.hearts : me.g >= q.gold) n |= 4;
   return n;
 }
 
@@ -166,18 +169,20 @@ const face = (app, who, mood = "calm") => {
 function fight(app, id) {
   const p = load(), b = byId[id], tier = tierOf(p, b), help = Math.min(HELP_MAX, p.help[id] || 0), { level, start } = setup(b, tier, help);
   p.here = id; save(p);
-  const r = app.startLocal({ mode: "campaign", rivals: b.rivals, level, start, battle: { id, name: b.name, mood: b.region, tier, help } }, { onEnd: x => ended(app, id, x) });
+  const r = app.startLocal({ mode: "campaign", rivals: b.rivals, level, start, battle: { id, name: b.name, mood: b.region, tier, help } }, { onOver: x => earn(id, x), onEnd: x => ended(app, id, x) });
   if (app.session?.metas?.[0]) app.session.metas[0].epithet = title(p);
   return r;
 }
 export function resume(app, saved) {
   const s = new LocalSession(saved.cfg, saved.g), id = saved.cfg.battle?.id;
   s.metas[0].epithet = title();
-  return app.play(s, { onEnd: x => byId[id] ? ended(app, id, x) : app.go("campaign") });
+  return app.play(s, { onOver: x => byId[id] && earn(id, x), onEnd: x => byId[id] ? ended(app, id, x) : app.go("campaign") });
 }
-// a battle is over: keep what it earned, then show it on the map
-function ended(app, id, r) {
-  const b = byId[id], p = load(), g = r.session?.g || app.session?.g, w = r.winner || g.winner;
+// a battle is over: keep what it earned at once, so leaving or closing the page before "Continue" loses nothing; then show it on the map
+const outcomes = new WeakMap();
+const ended = (app, id, r) => app.go("campaign", { outcome: outcomes.get(r.session) || earn(id, r) });
+function earn(id, r) {
+  const b = byId[id], p = load(), g = r.session.g, w = r.winner || g.winner;
   const win = r.won ?? !!w?.ids?.includes(0), before = p.won[id] || 0, out = { id, win, tie: !!w?.tie, winner: w, names: g.players.map(x => x.name), before, earned: 0 };
   const had = TITLES.filter(t => t.got(p)).map(t => t.id);
   if (win) {
@@ -186,7 +191,7 @@ function ended(app, id, r) {
   } else p.losses[id] = (p.losses[id] || 0) + 1;
   p.here = id; save(p);
   out.titles = TITLES.filter(t => t.got(p) && !had.includes(t.id));
-  return app.go("campaign", { outcome: out });
+  outcomes.set(r.session, out); return out;
 }
 
 // ---------- the drawing ----------
@@ -466,7 +471,8 @@ async function campaign(root, app, params = {}) {
     if (o.win && b.id === "regent") { await ending(); if (!live) return; p = load(); header(); draw(); }
     const who = o.winner?.ids?.map(i => o.names[i]) || [], how = o.winner?.how || "", lost = p.losses[o.id] || 0, all = p.won[o.id] || 0;
     const fresh = o.win ? o.earned & ~o.before : 0, key = o.win && o.first && b.boss && b.region !== "regent";
-    const why = !who.length ? "" : o.win ? `You ${how.replace(/^was /, "were ")}.` : `${listed(who)} ${who.length > 1 ? how.replace(/^was /, "were ") + " and share the win" : how}.`;
+    const winners = o.win ? listed(["You", ...who.slice(1)]) : listed(who);
+    const why = !who.length ? "" : who.length > 1 ? (/fell together/.test(how) ? `The last lords fell together. ${winners} had the same gold and share the win.` : `${winners} won in the same round with the same gold, and share the win.`) : o.win ? `You ${how.replace(/^was /, "were ")}.` : `${listed(who)} ${how}.`;
     const next = o.win && nextUp(b);
     const box = el(`<div class="cp-out r-${b.region} ${o.win ? "win" : "loss"}"><h2>${o.win ? o.tie ? "A shared win" : "Won" : "Not this time"}</h2><p class="cp-where">${esc(b.name)}</p><p class="cp-why">${esc(why)}</p>
       ${o.win ? `<ul class="cp-stamps">${[["won", "Won"], ["hearts", "3 or more hearts"], [goalMark(b), goalText(b).replace(/^Win (with |by )?/, (m, x) => x === "by " ? "By " : "").replace(/^./, c => c.toUpperCase())]].map(([m, t], i) => `<li class="${all >> i & 1 ? "got" : ""} ${fresh >> i & 1 ? "fresh" : ""}" style="--i:${i}">${wax(m, all >> i & 1)}<span>${t}</span></li>`).join("")}</ul>

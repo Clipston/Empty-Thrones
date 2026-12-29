@@ -10,7 +10,7 @@ async function part(path) { try { return await import(path); } catch (e) { conso
 const $ = s => document.querySelector(s);
 
 export const app = {
-  ET, store, settings, session: null, screen: null, current: null, busy: false,
+  ET, store, settings, session: null, screen: null, current: null, busy: false, byKey: false,
   scene: nothing, fx: nothing, audio: nothing, parts: {},
   // switch screen: each screen is (root, app, params) => optional cleanup function
   async go(name, params = {}) {
@@ -22,10 +22,10 @@ export const app = {
     try { app.current = await mount(root, app, params); } catch (e) { console.error("screen", name, e); app.toast("Something went wrong opening that."); }
   },
   // run a session on the battle screen. onEnd({session, winner, won}) decides what follows; default is the results screen
-  play(session, { onEnd } = {}) {
+  play(session, { onEnd, onOver } = {}) {
     app.session?.leave(); app.session = session;
     app.parts.records?.watch?.(session, app);
-    session.on(e => { if (e.type === "choose" || e.type === "draw") app.save(); if (e.type === "over") { if (["quick", "campaign", "hotseat"].includes(session.mode)) store.set("save", null); app.parts.records?.record?.(session, app); } });
+    session.on(e => { if (e.type === "choose" || e.type === "draw") app.save(); if (e.type === "over") { if (["quick", "campaign", "hotseat"].includes(session.mode)) store.set("save", null); app.parts.records?.record?.(session, app); onOver?.({ session, winner: e.winner }); } });
     return app.go("battle", { session, onEnd: onEnd || (r => app.go("results", r)) });
   },
   // cfg as in LocalSession; fills in the player
@@ -44,17 +44,18 @@ export const app = {
   modal(content, { dismiss = true, cls = "panel" } = {}) {
     app.closeModal();
     return new Promise(res => {
-      const m = document.createElement("div"); m.id = "modal"; const box = document.createElement("div"); box.className = "box " + cls; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+      const m = document.createElement("div"); m.id = "modal"; const box = document.createElement("div"); box.className = "box " + cls; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.tabIndex = -1;   // a click on its words keeps the keyboard in it
       typeof content === "string" ? (box.innerHTML = content) : box.append(content);
       const h = box.querySelector("h1,h2,h3"); if (h) box.setAttribute("aria-label", h.textContent.trim());
       const back = document.activeElement, stage = $("#stage"); m.append(box); document.body.append(m); stage.inert = true;   // the keyboard stays in the box
       const done = v => { if (app._close !== done) return; app._close = null; m.remove(); stage.inert = false; back?.focus?.({ preventScroll: true }); res(v); };
       app._close = done;
-      m.addEventListener("click", e => { const b = e.target.closest("[data-close]"); if (b) done(b.dataset.close); else if (e.target === m && dismiss) done(null); });
+      let outside = false; m.addEventListener("pointerdown", e => { outside = e.target === m; });   // a drag that only ends outside (a slider, marking a name) doesn't close it
+      m.addEventListener("click", e => { const b = e.target.closest("[data-close]"); if (b) done(b.dataset.close); else if (e.target === m && outside && dismiss) done(null); });
       m.addEventListener("keydown", e => { if (e.key === "Escape" && dismiss) { e.stopPropagation(); done(null); }
         if (e.key !== "Tab") return;
         const all = [...box.querySelectorAll("a[href],button,input,select,textarea,[tabindex='0']")].filter(x => !x.disabled && x.getClientRects().length), first = all[0], last = all.at(-1); if (!first) return e.preventDefault();
-        if (e.shiftKey ? document.activeElement === first || !box.contains(document.activeElement) : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+        if (e.shiftKey ? document.activeElement === first || document.activeElement === box || !box.contains(document.activeElement) : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
       });
       (box.querySelector("[autofocus],button,input") || box).focus?.({ preventScroll: true });
     });
@@ -64,6 +65,8 @@ export const app = {
   reduced: () => settings.get("reduceMotion") || matchMedia("(prefers-reduced-motion:reduce)").matches,
 };
 const SCREENS = {};
+// byKey: the player moves with the keyboard. Only then is a card or deck focused for them: its bright ring would look like a choice
+for (const [type, on] of [["keydown", true], ["pointerdown", false]]) addEventListener(type, e => { if (!on || ["Tab", "Enter", " "].includes(e.key)) app.byKey = on; }, true);
 
 async function boot(data) {
   store.restore(data?.store);
@@ -80,7 +83,7 @@ async function boot(data) {
   // progress kept elsewhere is worth a short wait; if it comes later, it shows on the title then
   const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 1200, false))]);
   await app.go("title");
-  if (!early) backup.ready.then(took => { if (took && app.screen === "title" && !app._close) app.go("title"); });
+  if (!early) backup.ready.then(took => { if (took && (app.screen === "campaign" || ["title", "records"].includes(app.screen) && !app._close)) app.go(app.screen); });   // the map holds the old progress, and would save it over the newer
   app.parts.cards.preload?.();
 }
 // a new published version reloads open pages: keep what was saved

@@ -17,7 +17,7 @@
 /* top corners */
 .bt-round{left:60px;right:60px;top:calc(var(--safe-t) + 4px);height:44px;display:grid;place-items:center;font-size:23px;color:var(--brass-hi);text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none}
 .bt-tool{z-index:12;top:calc(var(--safe-t) + 4px);width:44px;height:44px;padding:0;border:0;border-radius:10px;display:grid;place-items:center;font-size:21px;color:var(--brass-hi);background:linear-gradient(#332c26,#191512);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--brass-lo),0 3px 8px rgba(0,0,0,.6)}
-.bt-tool:hover{filter:brightness(1.25)}.bt-tool:active{transform:translateY(2px)}
+@media (hover:hover){.bt-tool:hover{filter:brightness(1.25)}}.bt-tool:active{transform:translateY(2px)}
 .bt-menu{left:8px}.bt-logb{right:8px}
 .bt[data-shape=wide] .bt-menu{left:18px;top:14px}.bt[data-shape=wide] .bt-logb{right:18px;top:14px}
 .bt[data-shape=wide] .bt-round{left:14px;right:auto;width:52px;top:66px;height:auto;gap:0;font-size:25px;line-height:.95;text-align:center}
@@ -31,7 +31,7 @@
 .bt-seat{--edge:#7d6330;border-radius:12px;display:grid;align-items:center;background:linear-gradient(rgba(49,42,36,.95),rgba(24,19,16,.95));box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2.5px var(--iron),inset 0 0 0 3.5px var(--edge),inset 0 1px 0 4px rgba(255,240,214,.07),0 5px 14px rgba(0,0,0,.6)}
 .bt-seat[data-fac=Helmet]{--edge:#a8623a}.bt-seat[data-fac=Castle]{--edge:#7d60a8}.bt-seat[data-fac=Chest]{--edge:#46885f}.bt-seat.me{--edge:var(--brass)}
 .bt-open{position:absolute;inset:0;border:0;padding:0;background:none;border-radius:inherit;z-index:1}
-.bt-open:hover{background:rgba(255,235,200,.05)}
+@media (hover:hover){.bt-open:hover{background:rgba(255,235,200,.05)}}
 .bt-seat>:not(.bt-open,.bt-disc){pointer-events:none}
 .bt-face{grid-area:face;position:relative;aspect-ratio:1;align-self:center;justify-self:center;width:var(--f);filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
 .bt-face svg{display:block;width:100%;height:100%;overflow:visible}
@@ -150,7 +150,7 @@
 .bt[data-phase=buy] .bt-deck:not(.spent) .card-obj{box-shadow:0 0 0 2px var(--brass-hi),0 0 26px 6px rgba(240,200,106,.6),0 18px 26px -4px rgba(0,0,0,.7)}
 .bt[data-phase=buy] .bt-deck:nth-child(2) .card{animation-delay:-.6s}.bt[data-phase=buy] .bt-deck:nth-child(3) .card{animation-delay:-1.2s}
 @keyframes bt-rise{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-9px)}}
-.bt[data-phase=buy] .bt-deck:hover .card{animation:none;transform:translateY(-14px)}
+@media (hover:hover){.bt[data-phase=buy] .bt-deck:hover .card{animation:none;transform:translateY(-14px)}}
 .bt-deck.spent .card{opacity:.6}
 .bt[data-comp=C] .bt-gone{opacity:0;pointer-events:none}
 
@@ -267,3 +267,5 @@
 .bt-lrow .w{font-weight:400;font-size:17px;color:var(--ink-2)}
 .bt-ask{text-align:center}.bt-ask h2{font-size:28px;color:var(--brass-hi)}.bt-ask p{margin:10px 0 16px}
 .bt-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.bt-row .btn{flex:1 1 150px}
+/* outside of choosing, a tap opens a card: the hint about choosing would be wrong */
+.bt:not([data-phase=choose],[data-phase=discard]) .fan-read i{display:none}

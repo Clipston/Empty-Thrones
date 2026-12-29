@@ -34,6 +34,13 @@ test("an erased or finished game stays gone", async () => {
   const c = cloud(), a = await device(); await start(a, c).ready; a.set("save", { g: 1 }); await sleep(20); a.set("save", null); await sleep(30);
   const b = await device(); await start(b, c).ready; assert.equal(b.get("save", null), null);
 });
+test("a game finished after the page was loaded again doesn't live on elsewhere", async () => {
+  const c = cloud(), a = await device(), b = await device(); await start(a, c).ready; a.set("save", { g: 1 }); await sleep(40);
+  await start(b, c).ready; assert.deepEqual(b.get("save"), { g: 1 });
+  // the first device again after a reload: its game is over, so there is nothing kept under "save" at all
+  const again = await device(); again.set("records", 2); await start(again, c).ready; await sleep(40);
+  await start(b, c).ready; assert.equal(b.get("records"), 2); assert.equal(b.get("save", null), null);
+});
 test("a copy that arrives late doesn't touch the game being played", async () => {
   const c = cloud({ slow: 20 }); c.docs.set("data/users/ada/progress", { v: 1, at: Date.now(), json: JSON.stringify({ save: "old", campaign: 5 }) });
   const a = await device(), b = start(a, c, "ada", { busy: () => true }); a.set("save", "now"); await b.ready;

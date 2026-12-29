@@ -50,7 +50,7 @@ export function describe(cards, p, rivals, left) {
   if (has("Infirmary")) heal += 2 * count("Infirmary");
   const drops = Math.min(left, cards.filter(c => c in ET.DISCARD).length);
   if (drops) after.push(`You’ll discard ${drops > 1 ? drops + " cards" : "a card"}.`);
-  const once = cards.filter(c => INFO[c].oneUse); if (once.length) after.push(`${list(uniq(once))} leave${once.length > 1 ? "" : "s"} the game after.`);
+  const once = cards.filter(c => INFO[c].oneUse); if (once.length) after.push(`${list(uniq(once))} leave${uniq(once).length > 1 ? "" : "s"} the game after.`);
   if (has("The Chest Throne")) { const end = p.g - cost + gold; throne.push(end >= ET.COIN_GOAL ? `You’ll have ${end} gold. Survive this round and you win!` : `The Chest Throne needs ${ET.COIN_GOAL} gold. This leaves you with ${end}.`); }
   if (has("The Conqueror's Throne")) throne.push(total >= ET.WARLORD_DMG ? `Deal ${ET.WARLORD_DMG} damage to any lord and you win!` : `The Conqueror’s Throne needs ${ET.WARLORD_DMG} damage to one lord. This play deals ${total}.`);
   if (has("The Castle Throne")) { const lead = p.h + heal - Math.max(0, ...rivals.map(r => r.h)); const hit = p.h + heal - Math.max(0, ...rivals.map(r => r.h - total));   // if every Strike of yours lands
@@ -63,6 +63,7 @@ function mount(root, app, { session, onEnd }) {
   let dead = false, seat = session.seat, g = session.g, phase = "wait", comp = "A";
   let seats = {}, hand = [], sel = new Set(), picks = [], need = 0, watching = false, locked = [], lay = {}, plays = {};
   let news = "", rounds = [], bought = {}, statusText = "", lastBark = -1e9, bubbleOff = null, laying = null, asking = false, mood = "", ending = false;
+  let stay = ["", ""], said = 0;   // the words to go back to after a passing remark
   const timers = new Set();
   const rate = () => Math.max(.25, (+app.settings.get("speed") || 1) * (session.fast ? 3 : 1));
   const still = () => !!app.reduced();
@@ -275,7 +276,8 @@ function mount(root, app, { session, onEnd }) {
   const settle = () => sleep(still() ? 40 : 340);
 
   // ---------- words, and the main button ----------
-  function say(html, tone = "") {
+  function say(html, tone = "", passing) {
+    const n = ++said; if (passing) later(passing, () => { if (said === n) say(...stay); }); else stay = [html, tone];
     sayEl.dataset.tone = tone; sayIn.innerHTML = html; fitSay();
     if (!still()) sayIn.animate([{ opacity: .6, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "ease-out" });
   }
@@ -288,11 +290,12 @@ function mount(root, app, { session, onEnd }) {
 
   // ---------- your hand ----------
   function setHand(names) {
+    sel = new Set(); picks = [];   // a new hand: nothing in it is chosen yet
     const old = hand.slice(); hand = names.map(name => {
       const k = old.findIndex(c => c.name === name); if (k >= 0) return old.splice(k, 1)[0];
       const el = mkCard(name, { button: true }), c = { name, el }; attempt(() => { C.attachInspect(el, name, app); }); wire(c); return c;
     });
-    fanHand();
+    fanHand(); markHand();
   }
   function fanHand() {
     const els = hand.map(c => c.el), on = phase === "discard" ? new Set(picks) : sel;
@@ -300,7 +303,7 @@ function mount(root, app, { session, onEnd }) {
   }
   // which cards can be paid for, and which go with the ones already chosen
   function markHand() {
-    const p = me(); if (!p) return; const fac = sel.size ? INFO[hand[[...sel][0]].name].fac : null, choosing = phase === "choose";
+    const p = me(); if (!p) return; const fac = sel.size && hand[[...sel][0]] ? INFO[hand[[...sel][0]].name].fac : null, choosing = phase === "choose";
     hand.forEach((c, i) => {
       const can = ET.playCost(c.name) <= p.g;
       c.el.classList.toggle("cant", choosing && !can); c.el.classList.toggle("apart", choosing && !!fac && fac !== INFO[c.name].fac); c.el.classList.toggle("chosen", phase === "discard" && sel.has(i));
@@ -325,7 +328,7 @@ function mount(root, app, { session, onEnd }) {
     el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
   }
   function refuse(el, text) {
-    sfx("error"); app.haptic(20); say(line("", esc(text)), "bad"); speak(text);
+    sfx("error"); app.haptic(20); say(line("", esc(text)), "bad", 2800); speak(text);
     if (el && !still()) el.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 240 });
   }
   function tapCard(i) {
@@ -354,7 +357,7 @@ function mount(root, app, { session, onEnd }) {
       return setAct(button(p.hand.length ? "Discard hand" : "Sit out", { cls: "danger", fn: go }));
     }
     if (!sel.size) {
-      const combo = FACTIONS.find(f => p.hand.filter(c => INFO[c].fac === f && ET.playCost(c) <= p.g).length > 1);
+      const pair = ET.legalSets(p).find(s => s.length > 1), combo = pair && INFO[p.hand[pair[0]]].fac;   // that you can pay for
       say(line("Choose a card", combo ? `Your ${combo} cards can be played together.` : "Cards of the same faction can be played together."));
       return setAct(button("Play", { disabled: true, fn: go }));
     }
@@ -402,7 +405,7 @@ function mount(root, app, { session, onEnd }) {
     const from = idxs.map(i => box(hand[i].el)), names = idxs.map(i => hand[i].name);
     if (session.submitPlay({ idxs, picks: out }) === false) return;   // a lesson may turn a play down
     sfx("lock"); app.haptic(18); setStatus(seat, "Locked in"); hand = hand.filter((_, i) => !idxs.includes(i)); sel = new Set(); picks = []; setAct();
-    say(line("Locked in", esc(waitWords() || "The others are choosing."))); seats[seat].hand = hand.length; counts(seat); setPhase("locked"); fanHand();
+    say(line("Locked in", esc(waitWords() || "The others are choosing."))); seats[seat].hand = hand.length; counts(seat); setPhase("locked"); fanHand(); markHand();
     laying = laySpot(seat, names, from).then(els => { locked = els; laying = null; });
   }
 
@@ -463,15 +466,15 @@ function mount(root, app, { session, onEnd }) {
 
   // ---------- the round ----------
   on.start = async () => {
-    build(); seedLog(); say(g.round > 1 ? line("The game goes on") : line("The hall is ready", "Be the last lord standing, or win with a Throne.")); music(); later(500, () => bark("intro", .8));
+    build(); seedLog(); say(g.round > 1 ? line("The game goes on") : line("The hall is ready", "Be the last lord standing, or win with a Throne.")); music(); if (g.round === 1) later(500, () => bark("intro", .8));
     if (iPlay() && !still()) await dealTo(me().hand, 0);
   };
   on.choose = async () => {
-    watching = false; g = session.g; if (seat !== session.seat || !seats[seat]) build(); sync(g); sel = new Set(); picks = []; setPhase("choose"); setHand(me().hand); showPlay(); music();
+    watching = false; g = session.g; if (seat !== session.seat || !seats[seat]) build(); for (const el of plays[seat] || []) el.remove(); delete plays[seat]; locked = []; sync(g); sel = new Set(); picks = []; setPhase("choose"); setHand(me().hand); showPlay(); music();
     speak(`Round ${g.round}. ${news} Choose a card.`); if (session.mode !== "hotseat") for (const k in seats) if (+k !== seat && !seats[k].out) {
       setStatus(+k, "Choosing"); const r = g.round; if (session.mode !== "online") later(500 + Math.random() * 2600, () => { if (phase === "choose" && g.round === r && seats[k]?.status === "Choosing") setStatus(+k, "Ready"); });
     }
-    bark("taunt", .12); if (matchMedia("(pointer:fine)").matches && !modalUp() && !document.querySelector(".coach:not([hidden])")) hand[0]?.el.focus({ preventScroll: true });
+    bark("taunt", .12); if (app.byKey && !modalUp() && !document.querySelector(".coach:not([hidden])")) hand[0]?.el.focus({ preventScroll: true });
   };
   on.spectate = async () => { g = session.g; if (seat !== session.seat || !Object.keys(seats).length) build(); watching = true; sync(g); setHand([]); setPhase("spectate"); music(); showWatch(); await sleep(700); };
   // out of the game: watch, hurry it along, or leave. Always there, as computer lords can circle each other for a long time
@@ -482,7 +485,7 @@ function mount(root, app, { session, onEnd }) {
   }
   on.reveal = async ({ before, reveal }) => {
     // session.g is already resolved. Until the cards are cleared away, everything on screen (plates, piles, sheets) is drawn from `before`
-    closeOwn(); if (!Object.keys(seats).length) build(); g = before; sync(g); clearStatus(); if (!watching) setAct();
+    closeOwn(); if (!Object.keys(seats).length) build(); if (phase === "choose" || phase === "discard") { say(""); sel = new Set(); picks = []; } g = before; sync(g); clearStatus(); if (!watching) setAct();
     if (seat >= 0) { seats[seat].hand -= reveal.rows.find(x => x.id === seat)?.cards.length || 0; counts(seat); }
     if (laying) await laying; if (dead) return;
     const ready = phase === "locked"; setPhase("reveal"); await (ready ? sleep(120) : settle()); if (dead) return;
@@ -505,16 +508,16 @@ function mount(root, app, { session, onEnd }) {
       if (by.length) bits.push(`${list(by)} struck you.`); else if (blk.length) bits.push(`You blocked ${list(blk)}.`); if (hit.length) bits.push(`You struck ${hit.length > 2 ? plural(hit.length, "lord") : list(hit)}.`);
     }
     if (out.length) bits.push(`${list(out)} ${out.length > 1 ? "are" : "is"} out.`);
-    return bits.join(" ") || (mine ? "Your hearts and gold are unchanged." : "Every lord is still standing.");
+    return bits.join(" ") || (mine ? "Your hearts and gold are unchanged." : "No lord fell.");
   }
   on.buy = async () => {
     watching = false; g = session.g; if (seat !== session.seat || !seats[seat]) build(); sync(g); setPhase("buy"); setHand(me().hand); markHand();
     say(line("Buy a card?", `2 gold for the top card of a deck. You have ${me().g}.`), "ask"); setAct(button("Don’t buy", { cls: "", name: "nobuy", fn: () => buy(null) })); speak(`${news} Buy a card? 2 gold for the top card of a deck.`);
-    sfx("turn"); if (matchMedia("(pointer:fine)").matches && !modalUp()) decks[FACTIONS.find(f => g.decks[f].length)]?.focus({ preventScroll: true });
+    sfx("turn"); if (app.byKey && !modalUp()) decks[FACTIONS.find(f => g.decks[f].length)]?.focus({ preventScroll: true });
   };
   function tapDeck(f) {
     const n = g.decks[f].length; if (phase === "buy") return n ? buy(f) : refuse(decks[f], `The ${f} deck is empty.`);
-    sfx("tap"); say(line(`${f} deck`, n ? `${plural(n, "card")} left, face down. After each round you may buy the top one for 2 gold.` : "This deck is empty.")); later(3400, () => { if (phase === "choose") showPlay(); });
+    sfx("tap"); say(line(`${f} deck`, n ? `${plural(n, "card")} left, face down. After each round you may buy the top one for 2 gold.` : "This deck is empty."), "", 3400);
   }
   async function buy(f) {
     if (phase !== "buy" || asking) return;
@@ -579,8 +582,8 @@ function mount(root, app, { session, onEnd }) {
   on.status = e => { statusText = e.text || ""; for (const k in e.seats || {}) setStatus(+k, e.seats[k]); if (statusText && ["locked", "bought", "wait"].includes(phase)) say(phase === "locked" ? line("Locked in", esc(waitWords())) : line("", esc(statusText))); };
   // someone else is looking now (or everyone: -1)
   on.seat = () => { watching = false; laying = null; phase = bt.dataset.phase = "wait"; setAct(); say(""); build(); setHand(iPlay() ? me().hand : []); speak(""); };
-  on.resync = () => {
-    closeOwn(); laying = null; watching = false; phase = bt.dataset.phase = "wait"; bubbleOff?.(); build(); clearStatus(); music(); const p = me(), ask = session.ask?.kind;
+  on.resync = e => {
+    closeOwn(); laying = null; watching = false; phase = bt.dataset.phase = "wait"; bubbleOff?.(); build(); if (e?.fresh) { rounds = []; bought = {}; news = ""; seedLog(); } clearStatus(); music(); const p = me(), ask = session.ask?.kind;
     if (p && !p.alive) { watching = true; setPhase("spectate"); return showWatch(); }
     if (g.phase === "buy" && ask === "buy") return on.buy(); if (g.phase === "choose" && ask === "play") return on.choose();
     setHand(p ? p.hand : []); setAct(); say(line("", esc(statusText)));
@@ -595,7 +598,7 @@ function mount(root, app, { session, onEnd }) {
     for (const k in seats) { const win = w.ids.includes(+k); seats[k].el.classList.add(win ? "won" : "lost"); if (win) setMood(+k, "smug"); }
     attempt(() => { app.scene.set(glad ? "victory" : "defeat"); app.scene.pulse("throne"); app.audio.music(glad ? "victory" : "defeat"); }); sfx(glad ? "win" : "lose");
     const who = list(w.ids.map(i => i === seat ? "you" : nameOf(i))), title = many ? (won ? "You share the throne" : "The throne is shared") : won ? "The throne is yours" : `${nameOf(w.id)} takes the throne`;
-    const how = String(w.how || "won"), text = /fell together/.test(how) ? `The last lords fell together, and ${who} had ${many ? "the same gold" : "the most gold"}.` : many ? `${cap(who)} both won this round with the same gold.` : /last lord standing/.test(how) ? (won ? "You are the last lord standing." : `Every other lord fell. ${nameOf(w.id)} is the last one standing.`) : won ? `You ${how}.` : `${nameOf(w.id)} ${how}.`;
+    const how = String(w.how || "won"), text = /fell together/.test(how) ? `The last lords fell together, and ${who} had ${many ? "the same gold" : "the most gold"}.` : many ? `${cap(who)} ${w.ids.length > 2 ? "all" : "both"} won this round with the same gold.` : /last lord standing/.test(how) ? (won ? "You are the last lord standing." : `Every other lord fell. ${nameOf(w.id)} is the last one standing.`) : won ? `You ${how}.` : `${nameOf(w.id)} ${how}.`;
     await Promise.race([Promise.all(w.ids.map(i => attempt(() => app.fx.crown(seats[i].el.querySelector(".bt-face"), fac)))), sleep(1000)]); if (dead) return;
     const end = tag("div", "bt-end", `<div class="bt-end-art"></div><div class="bt-end-words"><h2></h2><p></p></div>`); end.dataset.fac = fac; end.classList.toggle("won", glad); put(end, lay.end); let left = false;
     if (w.card) end.firstChild.append(mkCard(w.card)); else end.firstChild.innerHTML = `<div class="bt-crown">${stat("crown")}</div>`;
@@ -624,14 +627,14 @@ function mount(root, app, { session, onEnd }) {
   }
   function remark(r) {
     const lord = i => i !== seat && !!meta(i).rosterId, row = f => r.rows.find(x => lord(x.id) && f(x))?.id, ev = r.events || [];
-    for (const [who, what, chance] of [[row(x => x.out), "out", .8], [row(x => x.cards.some(c => INFO[c].throne)), "throne", .7], [ev.find(e => e.type === "hit" && e.to === seat && lord(e.from))?.from, "hit", .4], [row(x => x.taken && !x.out), "hurt", .35],
+    for (const [who, what, chance] of [[row(x => x.out), "out", .8], [row(x => x.cards.some(c => INFO[c].throne)), "throne", .7], [ev.find(e => e.type === "hit" && e.to === seat && !e.pierce && lord(e.from))?.from, "hit", .4], [row(x => x.taken && !x.out), "hurt", .35],
       [ev.find(e => e.type === "block" && e.from === seat && lord(e.to))?.to, "block", .4], [row(x => x.g1 >= 10), "rich", .25]]) if (who != null) return bark(what, chance, who);
   }
 
   // ---------- sheets ----------
   let own = false;
   const sheet = d => { own = true; d.append(tag("div", "bt-foot", `<button type="button" class="btn" data-close="ok">Close</button>`)); return app.modal(d, { cls: "sheet bt-sheet" }).then(() => { own = false; }); };
-  const closeOwn = () => { if (own) app.closeModal(); };
+  const closeOwn = () => { if (own || asking) app.closeModal(); };   // our sheets, and a question that is no longer open
   function cardsInto(d, names, none) {
     if (!names.length) return d.append(txt("p", "", none)); const box = tag("div", "bt-grid"), by = new Map(); for (const n of names) by.set(n, (by.get(n) || 0) + 1);
     for (const [n, k] of by) { const el = mkCard(n, { button: true, caption: true }); el.onclick = () => { sfx("tap"); attempt(() => { C.inspect(n, app); }); }; if (k > 1) { el.append(txt("span", "bt-x", `×${k}`)); el.setAttribute("aria-label", `${k} copies. ${el.getAttribute("aria-label")}`); } box.append(el); }
@@ -659,7 +662,7 @@ function mount(root, app, { session, onEnd }) {
       for (const x of r.rows) {
         const row = tag("div", "bt-lrow", `<div class="bt-lface">${face(x.id, x.out ? "out" : "calm")}</div><div><p class="n"><b></b></p><p class="d">${ch(x.h0, x.h1, "heart", "h")}${ch(x.g0, x.g1, "gold", "g")}</p><p class="w"></p></div>`);
         row.querySelector("b").textContent = x.id === seat ? "You" : nameOf(x.id); row.querySelector(".n").append(x.cards.length ? ` played ${list(x.cards)}` : " played nothing");
-        const mine = seat >= 0 ? g.players[seat].name + "'s " : "\0", why = [...x.notes, ...x.hits].map(t => cap(String(t).split(mine).join("your "))), b = (r.buys || []).filter(q => q.id === x.id); if (b.length) why.push(`Bought from ${list(b.map(q => q.fac))}`); row.querySelector(".w").textContent = why.length ? why.join(". ") + "." : ""; sec.append(row);
+        const mine = seat >= 0 ? g.players[seat].name + "'s " : "\0", mineIn = t => { const at = t.startsWith("blocked ") ? 8 : 0; return t.startsWith(mine, at) ? t.slice(0, at) + "your " + t.slice(at + mine.length) : t; }, why = [...x.notes, ...x.hits].map(t => cap(mineIn(String(t)))), b = (r.buys || []).filter(q => q.id === x.id); if (b.length) why.push(`Bought from ${list(b.map(q => q.fac))}`); row.querySelector(".w").textContent = why.length ? why.join(". ") + "." : ""; sec.append(row);
       }
       d.append(sec);
     }

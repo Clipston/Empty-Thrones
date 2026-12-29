@@ -19,9 +19,9 @@ const THRONES = { "The Conqueror's Throne": "iron", "The Castle Throne": "stone"
 export const DEEDS = [
   { id: "first", name: "First Crown", text: "Win a game.", tone: "red", test: c => c.won },
   { id: "last", name: "Last Lord Standing", text: "Win by being the last lord left.", tone: "red", test: c => c.won && c.way === "last" },
-  { id: "iron", name: "The Conqueror", text: "Win with The Conqueror's Throne.", tone: "iron", test: c => c.won && c.way === "iron" },
+  { id: "iron", name: "The Conqueror", text: "Win with The Conqueror's Throne.", tone: "iron", test: c => c.won && (c.way === "iron" || c.met.includes("iron")) },
   { id: "stone", name: "The Unbroken", text: "Win with The Castle Throne.", tone: "stone", test: c => c.won && c.way === "stone" },
-  { id: "gold", name: "The Magnate", text: "Win with The Chest Throne.", tone: "gold", test: c => c.won && c.way === "gold" },
+  { id: "gold", name: "The Magnate", text: "Win with The Chest Throne.", tone: "gold", test: c => c.won && (c.way === "gold" || c.met.includes("gold")) },
   { id: "thread", name: "By a Thread", text: "Win with 1 heart left.", tone: "red", test: c => c.won && c.p.h === 1 },
   { id: "blades", name: "Paid in Full", text: "Play two Hired Blades together and deal 10 damage.", tone: "gold", test: c => c.run.blades },
   { id: "three", name: "Three Empty Chairs", text: "Knock out three lords in one game.", tone: "red", test: c => c.run.kos.length >= 3 },
@@ -73,17 +73,28 @@ export function tally(run, reveal, me) {
   }
   return run;
 }
+// Thrones whose own goal a lord met in the last round. When the same blow fells the last rival, the engine only says "last lord standing"
+export function thronesMet(g, me) {
+  const cards = (g.reveal?.rows || []).find(r => r.id === me)?.cards || [], p = g.players[me], dealt = {}, out = [];
+  if (!p?.alive || !g.winner?.ids?.includes(me)) return out;
+  for (const e of g.reveal.events || []) if (e.type === "hit" && e.from === me) dealt[e.to] = (dealt[e.to] || 0) + e.n;
+  if (cards.includes("The Conqueror's Throne") && Object.values(dealt).some(n => n >= ET.WARLORD_DMG)) out.push("iron");
+  if (cards.includes("The Chest Throne") && p.g >= ET.COIN_GOAL) out.push("gold");
+  return out;
+}
 // a game picked up after a reload goes on from what was seen before it
 const keyOf = s => JSON.stringify([s.mode, s.g.players.map(p => p.name)]);
+const runKey = s => s.mode === "online" ? RUN + "-online" : RUN;   // a saved game may be waiting meanwhile
 export function watch(session, app) {
   if (!session?.on || session.mode === "tutorial" || session.mode === "hotseat" || runs.has(session)) return;
   const run = blank(); runs.set(session, run); let begun = false, last = 0;
   const begin = () => {
     if (begun || !session.g) return; begun = true;
-    const old = obj(store.get(RUN));
-    if (session.g.round > 1 && old.key === keyOf(session) && old.round <= session.g.round) {
+    const old = obj(store.get(runKey(session))), seen = session.g.reveal;
+    if (seen && old.key === keyOf(session) && old.round <= session.g.round) {
       const r = obj(old.run); for (const k in run) if (typeof r[k] === typeof run[k] && r[k] != null && Array.isArray(r[k]) === Array.isArray(run[k])) run[k] = r[k];
       if (num(obj(r.hit).n)) run.hit = r.hit;
+      if (seen.round >= old.round) { last = seen.round; tally(run, seen, seatOf(session)); }   // online, the reload came after this reveal
     }
   };
   begin();
@@ -91,8 +102,8 @@ export function watch(session, app) {
     begin();
     if (e.type === "reveal" && e.reveal && e.reveal.round !== last) { last = e.reveal.round; tally(run, e.reveal, seatOf(session)); }
     // saved in step with app.save(), so a resumed round is never counted twice
-    if (e.type === "choose" || e.type === "spectate" || e.type === "draw") store.set(RUN, { key: keyOf(session), round: session.g.round, run });
-    if (e.type === "over") store.set(RUN, null);
+    if (e.type === "choose" || e.type === "spectate" || e.type === "draw") store.set(runKey(session), { key: keyOf(session), round: session.g.round, run });
+    if (e.type === "over") store.set(runKey(session), null);
   });
 }
 
@@ -112,6 +123,7 @@ export function record(session, app) {
   const wayOf = i => { const cards = row(i)?.cards || [], c = w.card && cards.includes(w.card) ? w.card : ids.length > 1 && w.card ? cards.find(x => THRONES[x]) : w.card; return c ? THRONES[c] : /last lord standing/.test(w.how || "") ? "last" : "fell"; };
   const way = wayOf(won ? me : ids[0]);
   const entry = { date: today(), mode: session.mode, level, rivals: g.players.filter(q => q.id !== me).map(q => name(q.id)), result: hot ? "played" : shared ? "shared" : won ? "won" : "lost", way, by: ids.filter(i => i !== me).map(name), rounds: g.round, hearts: p?.h ?? null, gold: p?.g ?? null };
+  if (session.mode === "online") entry.game = session.cur?.game;   // two games can end alike
   // online, a page that reloads after the end hears the end again
   if (session.mode === "online" && JSON.stringify(all.history[0]) === JSON.stringify(entry)) return [];
   all.history = [entry, ...all.history].slice(0, KEEP);
@@ -127,7 +139,7 @@ export function record(session, app) {
     all.best.gold = Math.max(all.best.gold, run.gold); all.kos += run.kos.length;
     if (run.hit && run.hit.n > (all.best.hit?.n || 0)) all.best.hit = run.hit;
     // p.fac is the first deck a lord ever bought from
-    const c = { won, shared, way, p, n: g.players.length, mode: session.mode, level, bought: !!p.fac || has.length > 0, regent: (session.metas || []).some(m => m?.rosterId === "regent"), run, all };
+    const c = { won, shared, way, met: thronesMet(g, me), p, n: g.players.length, mode: session.mode, level, bought: !!p.fac || has.length > 0, regent: (session.metas || []).some(m => m?.rosterId === "regent"), run, all };
     for (const d of DEEDS) if (!all.deeds[d.id] && d.test(c)) { all.deeds[d.id] = today(); fresh.push({ id: d.id, name: d.name, text: d.text }); }
   }
   store.set(KEY, all);

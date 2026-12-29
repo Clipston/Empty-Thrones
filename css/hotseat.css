@@ -32,7 +32,7 @@
 .hs-npc span{font-size:16px;font-style:italic;color:var(--ink-2)}
 .hs-x{flex:none;width:44px;height:44px;margin-right:-8px;border:0;background:none;display:grid;place-items:center;color:#7d2a1a;border-radius:8px}
 .hs-x svg{width:20px}
-.hs-x:hover{background:rgba(125,42,26,.14)}
+@media (hover:hover){.hs-x:hover{background:rgba(125,42,26,.14)}}
 .hs-opts{display:grid;gap:8px}
 .computer .hs-opts{grid-column:2}
 /* a pair or three of choices, stamped into the parchment */
@@ -45,7 +45,7 @@
 .hs-seg input:focus-visible+span{outline:3px solid #7a2d12;outline-offset:1px}
 .hs-roll :focus-visible{outline-color:#7a2d12}
 .hs-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:10px;border:2px dashed rgba(91,58,24,.6);border-radius:9px;background:none;color:#4a2d10;font:400 22px/1 var(--display)}
-.hs-add:hover{background:rgba(255,246,220,.35)}
+@media (hover:hover){.hs-add:hover{background:rgba(255,246,220,.35)}}
 .hs-add svg{width:20px}
 .hs-foot{position:sticky;bottom:0;z-index:2;margin:auto -14px 0;padding:22px 16px calc(14px + var(--safe-b));display:grid;gap:8px;text-align:center;background:linear-gradient(transparent,rgba(14,10,7,.97) 20px)}
 .hs-note{margin:0;font-size:17px;line-height:1.25;color:var(--text)}

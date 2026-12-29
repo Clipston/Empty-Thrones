@@ -77,6 +77,7 @@ button.card:not([aria-disabled=true]):active .card-obj{--grow:.975;transition-du
 /* overlapping cards show their right-hand side: put the seal there, below the words */
 .card[data-fan=line] .card-tick{left:auto;top:auto;right:-7px;bottom:-9px}
 .fan-read{position:absolute;text-align:center;text-wrap:balance;font:600 16px/1.15 var(--body);color:var(--text);text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+.fan-read i{font-style:normal;color:var(--text-2)}
 .fan-read b{font:400 18px/1 var(--display);color:var(--brass-hi);margin-right:4px}
 
 /* symbols */
@@ -101,7 +102,7 @@ button.card:not([aria-disabled=true]):active .card-obj{--grow:.975;transition-du
 .ci .ci-note{color:var(--text-2);font-weight:400;font-size:16px}
 .ci-with{display:grid;gap:6px;margin:8px 0 14px}
 .ci-mate{--card-w:46px;display:flex;align-items:center;gap:14px;width:100%;padding:7px 10px;border:0;border-radius:8px;text-align:left;color:var(--text);background:rgba(255,235,200,.05);box-shadow:inset 0 0 0 1px rgba(201,162,75,.22)}
-button.ci-mate:hover{background:rgba(255,235,200,.1);box-shadow:inset 0 0 0 1px var(--brass-lo)}
+@media (hover:hover){button.ci-mate:hover{background:rgba(255,235,200,.1);box-shadow:inset 0 0 0 1px var(--brass-lo)}}
 .ci-mate b,.ci-mate span span{display:block}
 .ci-mate b{font:400 19px/1.1 var(--display);color:var(--brass-hi)}
 .ci-mate span span{font-weight:400;font-size:17px;line-height:1.2}

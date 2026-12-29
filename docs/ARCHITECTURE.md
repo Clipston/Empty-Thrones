@@ -51,7 +51,7 @@ guard imports of non-core modules by reaching through `app.parts.X?.fn?.()` rath
 Player: `{ id, name, human, h (hearts), g (gold), deck[], hand[], disc[], alive, ai?: {level, persona} }`. Cards are names; `ET.INFO[name]` = `{ name, fac, move, pc (play cost), oneUse, text, throne, start }`.
 Discard piles are public. Hands and deck order are secret: never show or let a bot use another lord's hand, deck order, or a faction deck's order. Counts are public.
 `ET.legalPlay(p, idxs)` → `{ok, why?, cards?}`; `ET.legalSets(p)`; a play is `{ idxs, picks }`, `picks` from `ET.discardKey(card, nth)` → `[index into the hand that is left after removing the played cards]`.
-Toll Gate and Infirmary (`card in ET.DISCARD`) need such a pick when a card would be left in hand (missing → the first one goes).
+Toll Gate (`card in ET.DISCARD`) needs such a pick when a card would be left in hand (missing → the first one goes).
 `g.winner` = `{ id, ids, how, card, tie }`. `g.reveal` = `{ round, events, rows: [{ id, name, cards, h0, h1, g0, g1, taken, notes, hits, out }] }`.
 
 `reveal.events`, in order: `pay {seat,n}` · `stuck {seat,cards}` · `fizzle {seat,card}` · `block {from,to,card}` · `hit {from,to,card,n,pierce}` ·
