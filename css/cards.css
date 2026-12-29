@@ -86,7 +86,7 @@ button.card:not([aria-disabled=true]):active .card-obj{--grow:.975;transition-du
 #modal>.card-inspect,.card-over>.card-inspect{width:min(780px,100%);max-height:100%;overflow:auto;padding:0;overscroll-behavior:contain}
 .card-over{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));background:rgba(8,5,3,.78);animation:screen-in .2s}
 .ci{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:0 26px;padding:24px 24px 0;user-select:none}
-.ci[data-fac=Iron]{--fc:#d98a56}.ci[data-fac=Stone]{--fc:#b195de}.ci[data-fac=Gold]{--fc:#74bb91}
+.ci[data-fac=Helmet]{--fc:#d98a56}.ci[data-fac=Castle]{--fc:#b195de}.ci[data-fac=Chest]{--fc:#74bb91}
 .ci-card{--card-w:clamp(190px,30vw,290px);align-self:start;position:sticky;top:24px;padding-bottom:20px;animation:ci-in .35s var(--ease)}
 @keyframes ci-in{from{opacity:0;transform:translateY(14px) rotate(-2deg) scale(.94)}to{opacity:1;transform:none}}
 .ci-words{outline:none}

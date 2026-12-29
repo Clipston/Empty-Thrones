@@ -11,8 +11,8 @@ const smooth = t => (t = clamp(t), t * t * (3 - 2 * t));
 const outBack = t => { t = clamp(t) - 1; return 1 + 2.7 * t * t * t + 1.7 * t * t; };
 
 const HOT = [255, 138, 48], EMBER = [255, 92, 26], STRAW = [255, 214, 132], BLUE = [120, 172, 255], ICE = [206, 226, 255], RED = [236, 62, 44], LEAF = [150, 226, 140];
-const FACTION = { iron: [255, 134, 66], stone: [172, 124, 255], gold: [82, 220, 146] };
-const CLOTH = { iron: ["#a85a2c", "#6b3517"], stone: ["#6c4c99", "#3c2760"], gold: ["#33805a", "#184a31"] };
+const FACTION = { helmet: [255, 134, 66], castle: [172, 124, 255], chest: [82, 220, 146] };
+const CLOTH = { helmet: ["#a85a2c", "#6b3517"], castle: ["#6c4c99", "#3c2760"], chest: ["#33805a", "#184a31"] };
 
 // ---- sprites: drawn once at double size, with the cards' engraved look (dark outline, light from the upper left, fine grain) ----
 const SPR = new Map();
@@ -567,9 +567,9 @@ export function createFx(canvas, app = {}) {
       for (owed += d * total / span; owed >= 1; owed--) {
         const f = { drag: 1.1, rot: rnd(0, TAU), vr: rnd(-2, 2), tum: rnd(0, TAU), vt: rnd(3, 7) * (random() < .5 ? -1 : 1), sway: rnd(30, 85) * U, ph: rnd(0, TAU) }, depth = rnd(.6, 1.15);
         if (random() < .74) emit(SOLID, leaf(random() * 6 | 0), s, rnd(-20, W + 20), -14, rnd(-30, 30), rnd(60, 150) * U, rnd(2.6, 4), depth * U * .85, { ...f, g: 150 * depth * U, shine: glow(STRAW) });
-        else emit(SOLID, pennant(pick(["iron", "stone", "gold"])), s, rnd(0, W), -24, rnd(-20, 20), rnd(80, 160) * U, rnd(2.6, 3.8), depth * U, { ...f, vt: f.vt * .5, rot: rnd(-.7, .7), vr: rnd(-.8, .8), g: 180 * depth * U });
+        else emit(SOLID, pennant(pick(["helmet", "castle", "chest"])), s, rnd(0, W), -24, rnd(-20, 20), rnd(80, 160) * U, rnd(2.6, 3.8), depth * U, { ...f, vt: f.vt * .5, rot: rnd(-.7, .7), vr: rnd(-.8, .8), g: 180 * depth * U });
       }
-    } }); }, s => mark(s, 900, a => { for (let i = 0; i < 26; i++) put(i % 5 ? leaf(i % 6) : pennant(["iron", "stone", "gold"][i % 3]), (i * .7549 % 1) * W, (.03 + (i * .5698 % 1) * .4) * H, i * 1.7, U * .9, U * .9, a * .9); }));
+    } }); }, s => mark(s, 900, a => { for (let i = 0; i < 26; i++) put(i % 5 ? leaf(i % 6) : pennant(["helmet", "castle", "chest"][i % 3]), (i * .7549 % 1) * W, (.03 + (i * .5698 % 1) * .4) * H, i * 1.7, U * .9, U * .9, a * .9); }));
   }
   function clear() {
     for (const b of [...pending]) b.end();

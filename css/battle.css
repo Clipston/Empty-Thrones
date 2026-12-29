@@ -29,7 +29,7 @@
 
 /* ---------- a lord's plate ---------- */
 .bt-seat{--edge:#7d6330;border-radius:12px;display:grid;align-items:center;background:linear-gradient(rgba(49,42,36,.95),rgba(24,19,16,.95));box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2.5px var(--iron),inset 0 0 0 3.5px var(--edge),inset 0 1px 0 4px rgba(255,240,214,.07),0 5px 14px rgba(0,0,0,.6)}
-.bt-seat[data-fac=Iron]{--edge:#a8623a}.bt-seat[data-fac=Stone]{--edge:#7d60a8}.bt-seat[data-fac=Gold]{--edge:#46885f}.bt-seat.me{--edge:var(--brass)}
+.bt-seat[data-fac=Helmet]{--edge:#a8623a}.bt-seat[data-fac=Castle]{--edge:#7d60a8}.bt-seat[data-fac=Chest]{--edge:#46885f}.bt-seat.me{--edge:var(--brass)}
 .bt-open{position:absolute;inset:0;border:0;padding:0;background:none;border-radius:inherit;z-index:1}
 .bt-open:hover{background:rgba(255,235,200,.05)}
 .bt-seat>:not(.bt-open,.bt-disc){pointer-events:none}
@@ -63,8 +63,8 @@
 .bt-badge[data-kind=dots] svg{animation:bt-dots 1.3s ease-in-out infinite}
 @keyframes bt-dots{50%{opacity:.3}}
 .bt-badge[data-kind=text]{display:block;left:6px;right:6px;bottom:-9px;padding:1px 6px 2px;border-radius:9px;text-align:center;font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-flag{position:absolute;z-index:3;right:-2px;top:-7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:#f2e6cd;background:var(--f-iron);box-shadow:inset 0 0 0 2px var(--brass),0 2px 6px #000;animation:screen-in .2s}
-.bt-flag[data-fac=Stone]{background:var(--f-stone)}.bt-flag[data-fac=Gold]{background:var(--f-gold)}
+.bt-flag{position:absolute;z-index:3;right:-2px;top:-7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:#f2e6cd;background:var(--f-helmet);box-shadow:inset 0 0 0 2px var(--brass),0 2px 6px #000;animation:screen-in .2s}
+.bt-flag[data-fac=Castle]{background:var(--f-castle)}.bt-flag[data-fac=Chest]{background:var(--f-chest)}
 
 .bt-seat[data-kind=mini]{--f:50px;padding:6px 9px 6px;gap:1px 5px;grid-template:"name name" 17px "face hearts" 1fr "face gold" 1fr "counts disc" 24px/auto 1fr}
 .bt-seat[data-kind=mini] .bt-name{font-size:15.5px;text-align:center}
@@ -258,7 +258,7 @@
 .bt-who .ep{color:var(--ink-2)}
 .bt-stats,.bt-bought{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0!important}
 .bt-stats .h .ico,.bt-lrow .h .ico{color:#b52a20}.bt-stats .g .ico,.bt-lrow .g .ico{color:#9a6b12}
-.bt-bought [data-fac=Iron]{color:#7c3c17}.bt-bought [data-fac=Stone]{color:#4b3170}.bt-bought [data-fac=Gold]{color:#1f5438}
+.bt-bought [data-fac=Helmet]{color:#7c3c17}.bt-bought [data-fac=Castle]{color:#4b3170}.bt-bought [data-fac=Chest]{color:#1f5438}
 .bt-foot{position:sticky;bottom:-18px;margin:16px -18px -18px;padding:10px 18px 14px;text-align:center;background:linear-gradient(transparent,#bfa87d 35%)}
 .bt-foot .btn{min-width:170px}
 .bt-lrow{display:grid;grid-template-columns:50px 1fr;gap:12px;padding:8px 0;border-top:1px solid rgba(90,60,25,.3)}

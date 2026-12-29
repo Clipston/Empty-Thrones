@@ -214,7 +214,7 @@ function settingsScreen(root, app, { back = "title" } = {}) {
 }
 
 /* ---------- results ---------- */
-// "had 17 gold with The Golden Throne" -> a sentence about whoever did it
+// "had 17 gold with The Chest Throne" -> a sentence about whoever did it
 function howLine(w, subject, you) {
   const how = String(w.how || "won"), many = (w.ids || []).length > 1;
   if (many) return /most gold/.test(how) ? `${subject} had the same gold when the last lords fell together.` : `${subject} reached the goal at once, with the same gold.`;

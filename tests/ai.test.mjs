@@ -164,11 +164,11 @@ test("squires go easy on a person at first", t => {
   t.diagnostic(`600 four-round openings against 3 squires: ${hits} hearts lost, ${twice} times two at once, out ${out} times`);
   assert.ok(hits / 600 < 1 && twice < 60 && out < 12);
 });
-test("nobody plays a lone Hired Blades with something better in hand; nobody misses a sure Golden Throne", () => {
+test("nobody plays a lone Hired Blades with something better in hand; nobody misses a sure Chest Throne", () => {
   for (const level of LEVELS) {
     const [g, p] = at(level, ["Hired Blades", "Gather", "Shield"]);
     assert.ok(often(200, () => String(ET.hooks.play(g, p).idxs) === "0") <= (level === "king" ? 0.03 : 0), level);
-    assert.ok(plays(at(level, ["The Golden Throne", "Strike", "Gather"], { g: 14, h: 3 }), "The Golden Throne") > 0.8, level);
+    assert.ok(plays(at(level, ["The Chest Throne", "Strike", "Gather"], { g: 14, h: 3 }), "The Chest Throne") > 0.8, level);
   }
 });
 test("lords are not predictable: a king's opening isn't always the same", () => {

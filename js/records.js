@@ -10,7 +10,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0)
 const num = (x, d = 0) => typeof x === "number" && isFinite(x) ? x : d;
 const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
 const WAYS = ["last", "iron", "stone", "gold", "fell"], LEANS = [...ET.FACTIONS, "None"];
-const THRONES = { "The Conqueror's Throne": "iron", "The Stone Throne": "stone", "The Golden Throne": "gold" };
+const WAS = { Helmet: "Iron", Castle: "Stone", Chest: "Gold" };   // the factions' names before v132
+const tone = f => WAS[f].toLowerCase();   // saved wins and colours still go by those
+const THRONES = { "The Conqueror's Throne": "iron", "The Castle Throne": "stone", "The Chest Throne": "gold" };
 
 // ---------- deeds ----------
 // test(c): won, shared, way (how you won), p (you at the end), n lords, mode, level, run (what watch() saw), all (the records, this game included)
@@ -18,8 +20,8 @@ export const DEEDS = [
   { id: "first", name: "First Crown", text: "Win a game.", tone: "red", test: c => c.won },
   { id: "last", name: "Last Lord Standing", text: "Win by being the last lord left.", tone: "red", test: c => c.won && c.way === "last" },
   { id: "iron", name: "The Conqueror", text: "Win with The Conqueror's Throne.", tone: "iron", test: c => c.won && c.way === "iron" },
-  { id: "stone", name: "The Unbroken", text: "Win with The Stone Throne.", tone: "stone", test: c => c.won && c.way === "stone" },
-  { id: "gold", name: "The Magnate", text: "Win with The Golden Throne.", tone: "gold", test: c => c.won && c.way === "gold" },
+  { id: "stone", name: "The Unbroken", text: "Win with The Castle Throne.", tone: "stone", test: c => c.won && c.way === "stone" },
+  { id: "gold", name: "The Magnate", text: "Win with The Chest Throne.", tone: "gold", test: c => c.won && c.way === "gold" },
   { id: "thread", name: "By a Thread", text: "Win with 1 heart left.", tone: "red", test: c => c.won && c.p.h === 1 },
   { id: "blades", name: "Paid in Full", text: "Play two Hired Blades together and deal 10 damage.", tone: "gold", test: c => c.run.blades },
   { id: "three", name: "Three Empty Chairs", text: "Knock out three lords in one game.", tone: "red", test: c => c.run.kos.length >= 3 },
@@ -43,9 +45,9 @@ export function load() {
   for (const d of DEEDS) if (obj(s.deeds)[d.id]) deeds[d.id] = String(s.deeds[d.id]);
   return { v: V, games,
     ways: Object.fromEntries(WAYS.map(w => [w, num(obj(s.ways)[w])])),
-    leans: Object.fromEntries(LEANS.map(f => [f, pw(obj(obj(s.leans)[f]))])),
+    leans: Object.fromEntries(LEANS.map(f => [f, pw(obj(obj(s.leans)[f] ?? obj(s.leans)[WAS[f]]))])),
     streak: { now: num(streak.now), best: num(streak.best) },
-    best: { short: num(best.short), long: num(best.long), gold: num(best.gold), hit: num(hit.n) ? { n: hit.n, card: String(hit.card || "") } : null },
+    best: { short: num(best.short), long: num(best.long), gold: num(best.gold), hit: num(hit.n) ? { n: hit.n, card: String(hit.card || "").replace("Stone Throne", "Castle Throne") } : null },
     kos: num(s.kos), deeds,
     history: (Array.isArray(s.history) ? s.history : []).filter(h => h && typeof h === "object" && Array.isArray(h.rivals)).slice(0, KEEP), };
 }
@@ -184,7 +186,7 @@ const modeName = (m, l) => (MODES[m] || esc(m)) + (LEVELS[l] ? `, ${LEVELS[l]} l
 const and = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const rounds = n => `${n} round${n === 1 ? "" : "s"}`;
 const day = s => { const [y, m, d] = String(s).split("-").map(Number), t = new Date(y, m - 1, d); return isNaN(t) ? "" : t.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(y === new Date().getFullYear() ? {} : { year: "numeric" }) }); };
-const TOOK = { iron: "The Conqueror's Throne", stone: "The Stone Throne", gold: "The Golden Throne" };
+const TOOK = { iron: "The Conqueror's Throne", stone: "The Castle Throne", gold: "The Chest Throne" };
 function howLine(h) {
   const by = esc(and(h.by || [])), who = h.result === "won" ? "You" : by, many = (h.by || []).length > 1;
   if (h.result === "shared") return `You shared it with ${by}: the same gold`;
@@ -210,13 +212,13 @@ function tallies(r) {
   const modes = Object.entries(r.games).sort((a, b) => b[1].played - a[1].played);
   return `<div class="rc-keys">${key(sum("won"), "won")}${key(played, "played")}${key(r.streak.best, "best run of wins")}${key(r.kos, "lords knocked out")}</div>
     <section><h3>How you won</h3><ul class="rc-lines">
-      ${line(med("sword"), "Last lord standing", r.ways.last, strokes(r.ways.last))}${ET.FACTIONS.map(f => f.toLowerCase()).map(f => line(med("throne " + f), TOOK[f], r.ways[f], strokes(r.ways[f]))).join("")}
+      ${line(med("sword"), "Last lord standing", r.ways.last, strokes(r.ways.last))}${ET.FACTIONS.map(tone).map(f => line(med("throne " + f), TOOK[f], r.ways[f], strokes(r.ways[f]))).join("")}
       ${r.ways.fell ? line(med("coins"), "Most gold when all fell", r.ways.fell, strokes(r.ways.fell)) : ""}</ul></section>
     <section><h3>Your bests</h3><ul class="rc-lines plain">
       ${line("", "Shortest win", r.best.short ? rounds(r.best.short) : dash)}${line("", "Longest win", r.best.long ? rounds(r.best.long) : dash)}${line("", "Most gold held", r.best.gold || dash)}
       ${line("", `Hardest hit${r.best.hit?.card ? ` <small>${esc(r.best.hit.card)}</small>` : ""}`, r.best.hit ? `${r.best.hit.n} heart${r.best.hit.n === 1 ? "" : "s"}` : dash)}${line("", "Wins in a row now", r.streak.now)}</ul></section>
     <section><h3>Factions you leaned on</h3><ul class="rc-lines">
-      ${LEANS.filter(f => f !== "None" || r.leans.None.played).map(f => line(f === "None" ? med("none") : med(f.toLowerCase()), f === "None" ? "Bought nothing" : f, `${r.leans[f].won} <small>of ${r.leans[f].played} won</small>`)).join("")}</ul></section>
+      ${LEANS.filter(f => f !== "None" || r.leans.None.played).map(f => line(f === "None" ? med("none") : med(tone(f)), f === "None" ? "Bought nothing" : f, `${r.leans[f].won} <small>of ${r.leans[f].played} won</small>`)).join("")}</ul></section>
     <section><h3>Where you played</h3><ul class="rc-lines plain">
       ${modes.map(([k, g]) => { const [m, l] = k.split("/"); return line("", modeName(m, l), m === "hotseat" ? `${g.played} <small>played</small>` : `${g.won} <small>of ${g.played} won</small>`); }).join("")}</ul></section>`;
 }

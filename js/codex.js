@@ -14,9 +14,9 @@ const MOVES = ["Strike", "Shield", "Gather"];
 const ORDER = MOVES.reduce((o, m, i) => (o[m] = i, o), {});
 const deckOf = f => Object.keys(ET.COPIES).filter(c => ET.INFO[c].fac === f).sort((a, b) => ET.INFO[a].throne - ET.INFO[b].throne || ORDER[ET.INFO[a].move] - ORDER[ET.INFO[b].move]);
 const CHAPTERS = [
-  { id: "Iron", title: "Iron", text: "Strikes that hit harder, and Strikes no Shield can stop.", also: "The starting Strike is an Iron card too, so you can play it with these." },
-  { id: "Stone", title: "Stone", text: "Hearts won back, and gold for playing cards together.", also: "The starting Shield is a Stone card too, so you can play it with these." },
-  { id: "Gold", title: "Gold", text: "More gold every turn, and hired Strikes that end games.", also: "The starting Gather is a Gold card too, so you can play it with these." },
+  { id: "Helmet", title: "Helmet", text: "Strikes that hit harder, and Strikes no Shield can stop.", also: "The starting Strike is a Helmet card too, so you can play it with these." },
+  { id: "Castle", title: "Castle", text: "Hearts won back, and gold for playing cards together.", also: "The starting Shield is a Castle card too, so you can play it with these." },
+  { id: "Chest", title: "Chest", text: "More gold every turn, and hired Strikes that end games.", also: "The starting Gather is a Chest card too, so you can play it with these." },
   { id: "Start", title: "Starting cards", text: "Every lord begins with these three in hand.", also: "Each belongs to a faction, and can be played with other cards of it." },
 ];
 const cardsOf = id => id === "Start" ? ET.START : deckOf(id);
@@ -24,21 +24,21 @@ const ALL = CHAPTERS.flatMap(c => cardsOf(c.id));
 
 // what the printed text leaves for the table to ask
 const HELP = {
-  "Strike": "It hits every other player at once. Play it with other Iron cards.",
+  "Strike": "It hits every other player at once. Play it with other Helmet cards.",
   "Shield": "One Shield blocks every Strike that turn, however many there are. Only the Assassin gets past it.",
-  "Gather": "Play it with other Gold cards.",
+  "Gather": "Play it with other Chest cards.",
   "Assassin": "It takes a heart from every other player, Shield or not. The 2 gold is yours either way.",
   "Battle Standard": "It blocks Strikes like any Shield, and adds 1 damage to every Strike you play with it.",
-  "Plunder": "2 gold for the Gather, and 1 more with a Strike in the same play.",
+  "Plunder": "2 gold for the Gather, and 1 more if played with a Strike.",
   "The Conqueror's Throne": "It deals no damage itself: play it with two Strikes, or with a Strike and a Battle Standard. Both damage must reach the same player this turn.",
-  "Levy": "Any other Stone card in the same play earns the 2 gold.",
-  "The Stone Throne": "Hearts are compared after this turn's damage and heals.",
-  "Infirmary": "It blocks Strikes and gives you 2 hearts. If a card is left in your hand, you must discard one.",
-  "Harvest": "2 gold for the Gather, and 1 heart if a Strike or another Gather is in the same play.",
-  "Hired Blades": "The other Strike must be in the same play. The only Gold Strike is Hired Blades, so play two: each deals 10 damage.",
+  "Levy": "You gain the 2 gold if it’s played with any other Castle card.",
+  "The Castle Throne": "Hearts are compared after this turn's damage and heals.",
+  "Infirmary": "It blocks Strikes and gives you 2 hearts, then it leaves the game.",
+  "Harvest": "2 gold for the Gather, and 1 heart if played with a Strike or another Gather.",
+  "Hired Blades": "It needs another Strike played with it. The only Chest Strike is Hired Blades, so play two: each deals 10 damage.",
   "Toll Gate": "It blocks Strikes and gives you 3 gold. If a card is left in your hand, you must discard one.",
-  "The Golden Throne": "Your gold is counted at the end of the turn, after costs are paid and gold is gained.",
-  "War Loan": "2 gold for the Gather, and 3 more with another Gather in the same play.",
+  "The Chest Throne": "Your gold is counted at the end of the turn, after costs are paid and gold is gained.",
+  "War Loan": "2 gold for the Gather, and 3 more if played with another Gather.",
 };
 
 function inspect(name, app) {
@@ -87,8 +87,8 @@ export function rulesHtml() {
     <p>Each faction deck hides one Throne. Play it and meet its goal at the end of that same turn, and you win.</p>
     <ul class="cx-thrones">
       ${throne("The Conqueror's Throne", `Deal ${ET.WARLORD_DMG} damage to one player this turn. Blocked Strikes deal none. If that player heals, the damage still counts.`)}
-      ${throne("The Stone Throne", `Have ${ET.STONE_LEAD} more hearts than each other player. Hearts are compared after damage and heals.`)}
-      ${throne("The Golden Throne", `Have ${ET.COIN_GOAL} or more gold, after paying costs and gaining gold.`)}
+      ${throne("The Castle Throne", `Have ${ET.STONE_LEAD} more hearts than each other player. Hearts are compared after damage and heals.`)}
+      ${throne("The Chest Throne", `Have ${ET.COIN_GOAL} or more gold, after paying costs and gaining gold.`)}
     </ul>
     <h3>Ties</h3>
     <p>If two players win on the same turn, or the last players fall together: Most gold wins. If their gold is equal too, they share the win.</p>
@@ -98,13 +98,13 @@ export function rulesHtml() {
       ${detail("One Shield is enough.", "It blocks every Strike that turn. Only the Assassin can't be blocked.")}
       ${detail("Hearts change all at once.", "A heal can save you from a Strike that would have taken your last heart.")}
       ${detail("Pay first.", "Gold you gain this turn can't pay for the cards you play this turn.")}
-      ${detail("“With another card”", "always means a card in the same play.")}
+      ${detail("“If played with”", "means a card you play in the same turn.")}
       ${detail("Battle Standard", "adds 1 damage to each of your Strikes in that play.")}
-      ${detail("Hired Blades", "needs another Strike in the same play, or it deals no damage. Two of them deal 10 each.")}
-      ${detail("Harvest", "heals only with a Strike or another Gather in the same play.")}
-      ${detail("War Loan", "gives its extra gold only with another Gather in the same play.")}
-      ${detail("Toll Gate and Infirmary", "make you discard a card if any are left in your hand. With none left, nothing is lost.")}
-      ${detail("Starting cards have factions.", "Strike is Iron, Shield is Stone, Gather is Gold.")}
+      ${detail("Hired Blades", "deals no damage unless it’s played with another Strike. Two of them deal 10 each.")}
+      ${detail("Harvest", "heals only if played with a Strike or another Gather.")}
+      ${detail("War Loan", "gives its extra gold only if played with another Gather.")}
+      ${detail("Toll Gate", "makes you discard a card if any are left in your hand. With none left, nothing is lost.")}
+      ${detail("Starting cards have factions.", "Strike is Helmet, Shield is Castle, Gather is Chest.")}
       ${detail("“Remove from the game”", "means the card doesn't go to your discard pile. You won't draw it again.")}
       ${detail("Thrones that miss", "go to your discard pile, and come round again.")}
     </ul>

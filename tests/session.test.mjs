@@ -61,7 +61,7 @@ test("LocalSession: leaving stops the game for good", async () => {
   const s = local(5); const seen = []; s.on(e => { seen.push(e.type); if (e.type === "reveal") s.leave(); if (e.type === "choose") setImmediate(() => s.submitPlay({ idxs: [2], picks: {} })); });
   await s.start(); same(seen, ["start", "choose", "reveal"]); assert.equal(s.submitPlay({ idxs: [0] }), false);
 });
-test("an answer that wasn't asked for is ignored", () => { const s = local(1); assert.equal(s.submitPlay({ idxs: [0] }), false); s.waitFor("play"); assert.equal(s.submitBuy("Iron"), false); assert.equal(s.submitPlay({ idxs: [0] }), true); assert.equal(s.submitPlay({ idxs: [0] }), false); });
+test("an answer that wasn't asked for is ignored", () => { const s = local(1); assert.equal(s.submitPlay({ idxs: [0] }), false); s.waitFor("play"); assert.equal(s.submitBuy("Helmet"), false); assert.equal(s.submitPlay({ idxs: [0] }), true); assert.equal(s.submitPlay({ idxs: [0] }), false); });
 
 const seats = (people, bots) => [...Array.from({ length: people }, (_, i) => ({ human: true, name: "P" + i, crest: "stag" })), ...RIVALS.slice(0, bots).map((rosterId, i) => ({ human: false, rosterId, level: ["squire", "king"][i % 2] }))].sort((a, b) => (a.name || a.rosterId).length - (b.name || b.rosterId).length);
 
@@ -107,12 +107,12 @@ test("pass and play: a save from any person's turn starts that round over", asyn
   }
 });
 test("pass and play: two people after the last card of a deck", async () => {
-  const s = new HotseatSession({ lords: seats(2, 0), seed: 3 }); s.g.decks.Gold = ["War Loan"]; let got = null;
+  const s = new HotseatSession({ lords: seats(2, 0), seed: 3 }); s.g.decks.Chest = ["War Loan"]; let got = null;
   s.on(e => {
     if (e.type === "choose") setImmediate(() => s.submitPlay({ idxs: [2], picks: {} }));
-    if (e.type === "buy") setImmediate(() => s.submitBuy("Gold"));
+    if (e.type === "buy") setImmediate(() => s.submitBuy("Chest"));
     if (e.type === "bought") { got = e; s.leave(); }
   });
   await s.start();
-  same(got.log.map(b => [b.id, b.card]), [[0, "War Loan"]]); same(got.missed, [{ id: 1, name: "P1", fac: "Gold" }]); same(s.g.players.map(p => p.g), [3, 5]);
+  same(got.log.map(b => [b.id, b.card]), [[0, "War Loan"]]); same(got.missed, [{ id: 1, name: "P1", fac: "Chest" }]); same(s.g.players.map(p => p.g), [3, 5]);
 });

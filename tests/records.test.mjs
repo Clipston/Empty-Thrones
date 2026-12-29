@@ -31,14 +31,14 @@ test("eighteen deeds, each with a name and a condition", () => { assert.equal(DE
 
 test("each Throne", async () => {
   wipe(); assert.deepEqual(await go([{ hand: ["Strike", "Battle Standard", "The Conqueror's Throne"] }, { hand: ["Gather"], h: 9 }], [all, [0]]), ["first", "iron"]);
-  wipe(); assert.deepEqual(await go([{ hand: ["The Stone Throne"], h: 9 }, { hand: ["Gather"] }], [[0], [0]]), ["first", "stone"]);
-  wipe(); assert.deepEqual(await go([{ hand: ["The Golden Throne"], g: 15 }, { hand: ["Gather"] }], [[0], [0]]), ["first", "gold"]);
-  const r = load(); assert.equal(r.ways.gold, 1); assert.equal(r.history[0].way, "gold"); assert.equal(r.best.gold, 15); assert.deepEqual(r.leans.Gold, { played: 1, won: 1 });
+  wipe(); assert.deepEqual(await go([{ hand: ["The Castle Throne"], h: 9 }, { hand: ["Gather"] }], [[0], [0]]), ["first", "stone"]);
+  wipe(); assert.deepEqual(await go([{ hand: ["The Chest Throne"], g: 15 }, { hand: ["Gather"] }], [[0], [0]]), ["first", "gold"]);
+  const r = load(); assert.equal(r.ways.gold, 1); assert.equal(r.history[0].way, "gold"); assert.equal(r.best.gold, 15); assert.deepEqual(r.leans.Chest, { played: 1, won: 1 });
 });
 test("last lord standing, one heart left, nothing bought", async () => {
   wipe(); assert.deepEqual(await go([{ hand: ["Strike"], h: 1 }, { hand: ["Gather"], h: 1 }], [[0], [0]]), ["first", "last", "thread", "bare"]);
   assert.deepEqual(load().leans.None, { played: 1, won: 1 });
-  wipe(); assert.ok(!(await go([{ hand: ["Strike"], h: 2, fac: "Iron" }, { hand: ["Gather"], h: 1 }], [[0], [0]])).includes("bare"), "a bought card that has left the game still counts as bought");
+  wipe(); assert.ok(!(await go([{ hand: ["Strike"], h: 2, fac: "Helmet" }, { hand: ["Gather"], h: 1 }], [[0], [0]])).includes("bare"), "a bought card that has left the game still counts as bought");
 });
 test("paired Hired Blades knock out three lords", async () => {
   wipe(); const three = [1, 2, 3].map(() => ({ hand: ["Gather"] }));
@@ -46,7 +46,7 @@ test("paired Hired Blades knock out three lords", async () => {
   assert.ok(d.includes("blades") && d.includes("three")); assert.equal(load().kos, 3); assert.deepEqual(load().best.hit, { n: 10, card: "Hired Blades" });
 });
 test("one Hired Blades alone does nothing for the deed", async () => {
-  wipe(); const s = new Table([{ hand: ["Hired Blades"] }, { hand: ["The Stone Throne"], h: 9 }]); watch(s, app); await s.round([[0], [0]]); assert.ok(!load().deeds.blades);
+  wipe(); const s = new Table([{ hand: ["Hired Blades"] }, { hand: ["The Castle Throne"], h: 9 }]); watch(s, app); await s.round([[0], [0]]); assert.ok(!load().deeds.blades);
 });
 test("knockouts in different rounds add up, and only yours count", async () => {
   wipe(); const s = new Table([{ hand: ["Assassin", "Strike", "Strike"], g: 9, h: 9 }, { hand: ["Shield"], h: 1 }, { hand: ["Shield", "Gather"], h: 2 }, { hand: ["Shield", "Shield", "Gather"], h: 2 }]); watch(s, app);
@@ -58,7 +58,7 @@ test("knockouts in different rounds add up, and only yours count", async () => {
 });
 test("three Strikes blocked in one round", async () => {
   wipe(); const r = { hand: ["Strike"], h: 9 };
-  const d = await go([{ hand: ["The Golden Throne"], g: 15 }, r, r, r], [[0], [0], [0], [0]]); assert.ok(d.includes("shields"));
+  const d = await go([{ hand: ["The Chest Throne"], g: 15 }, r, r, r], [[0], [0], [0], [0]]); assert.ok(d.includes("shields"));
 });
 test("healed back from a last heart", async () => {
   wipe(); // Infirmary against an Assassin: one heart lost, two won back
@@ -68,7 +68,7 @@ test("healed back from a last heart", async () => {
 });
 test("20 gold; a full table; king level; the Regent", async () => {
   wipe(); const rest = [1, 2, 3, 4, 5].map(i => ({ hand: ["Gather"], id: i === 5 ? "regent" : "x" }));
-  const d = await go([{ hand: ["The Golden Throne", "Toll Gate"], g: 17 }, ...rest], [[0, 1], [0], [0], [0], [0], [0]], { level: "king", mode: "campaign" });
+  const d = await go([{ hand: ["The Chest Throne", "Toll Gate"], g: 17 }, ...rest], [[0, 1], [0], [0], [0], [0], [0]], { level: "king", mode: "campaign" });
   assert.deepEqual(d, ["first", "gold", "coffers", "six", "king", "campaign"]); assert.equal(load().games["campaign/king"].won, 1);
 });
 test("a shared win", async () => {
@@ -102,8 +102,8 @@ test("a resumed game keeps what was seen before the reload, and doesn't count a 
   await b.round([[0], [], [0]]); assert.equal(load().kos, 2);
 });
 test("broken or older saves read as empty, piece by piece", () => {
-  for (const bad of [null, 7, "x", [], { games: 3, history: "no", deeds: [], best: null }, { v: 99, history: [null, { rivals: 1 }], leans: { Iron: "a" }, streak: { now: "2", best: NaN } }]) {
-    store.set("records", bad); const r = load(); assert.deepEqual(r.history, []); assert.equal(r.streak.best, 0); assert.deepEqual(r.leans.Iron, { played: 0, won: 0 }); assert.deepEqual(r.deeds, {});
+  for (const bad of [null, 7, "x", [], { games: 3, history: "no", deeds: [], best: null }, { v: 99, history: [null, { rivals: 1 }], leans: { Helmet: "a" }, streak: { now: "2", best: NaN } }]) {
+    store.set("records", bad); const r = load(); assert.deepEqual(r.history, []); assert.equal(r.streak.best, 0); assert.deepEqual(r.leans.Helmet, { played: 0, won: 0 }); assert.deepEqual(r.deeds, {});
   }
   store.set("records", { kos: 4, deeds: { first: "2026-01-02", gone: "x" } }); assert.equal(load().kos, 4); assert.deepEqual(load().deeds, { first: "2026-01-02" });
 });

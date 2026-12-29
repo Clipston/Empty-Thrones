@@ -120,18 +120,21 @@ test("Harvest: 2 gold; 1 heart with a Strike or another Gather", () => {
   same(at("Harvest", "Harvest", "Levy"), [5, 8]);
 });
 
-test("Infirmary: 2 hearts, a Shield, a discard you choose, then it leaves the game", () => {
-  const key = ET.discardKey("Infirmary");
-  const g = round({ play: ["Infirmary"], keep: ["Strike", "Gather"], picks: { [key]: [1] } }, { play: ["Strike"] });
-  eq(g.players[0].h, 5, "there's no cap on hearts"); same(g.players[0].hand, ["Strike"]); same(g.players[0].disc, ["Gather"]); same(g.gone, ["Infirmary"]);
-  same(events(g, "discard"), [{ type: "discard", seat: 0, card: "Gather", by: "Infirmary" }]);
+test("Infirmary: 2 hearts, a Shield, no discard, then it leaves the game", () => {
+  const g = round({ play: ["Infirmary"], keep: ["Strike", "Gather"], picks: { "Infirmary#discard": [1] } }, { play: ["Strike"] });
+  eq(g.players[0].h, 5, "there's no cap on hearts"); same(g.players[0].hand, ["Strike", "Gather"]); same(g.players[0].disc, []); same(g.gone, ["Infirmary"]);
+  same(events(g, "discard"), []);
 });
-test("Infirmary: with nothing left in hand there's no discard", () => {
-  const g = round({ play: ["Infirmary"] }, {}); same([g.players[0].h, g.players[0].disc, events(g, "discard")], [5, [], []]);
+test("two Infirmaries: 4 hearts, and the hand stays whole", () => {
+  const g = round({ play: ["Infirmary", "Infirmary"], keep: ["Strike", "Gather", "Shield"] }, {});
+  eq(g.players[0].h, 7); same(g.players[0].hand, ["Strike", "Gather", "Shield"]); same(g.gone, ["Infirmary", "Infirmary"]);
 });
-test("two Infirmaries: 4 hearts and two different discards", () => {
-  const g = round({ play: ["Infirmary", "Infirmary"], keep: ["Strike", "Gather", "Shield"], picks: { "Infirmary#discard": [2], "Infirmary#discard#2": [0] } }, {});
-  eq(g.players[0].h, 7); same(g.players[0].hand, ["Gather"]); same(g.players[0].disc, ["Shield", "Strike"]); same(g.gone, ["Infirmary", "Infirmary"]);
+test("the words on the cards: If played with, and the faction names", () => {
+  const t = c => ET.INFO[c].text;
+  eq(t("Plunder"), "If played with a Strike: Gain 1 additional gold."); eq(t("Levy"), "If played with another card: Gain 2 additional gold.");
+  eq(t("Harvest"), "If played with a Strike or another Gather: Gain 1 heart."); eq(t("War Loan"), "If played with another Gather: Gain 3 additional gold.");
+  eq(t("Hired Blades"), "If played with another Strike: +9 additional damage. If played without another Strike: No damage."); eq(t("Infirmary"), "Gain 2 hearts.");
+  same(ET.FACTIONS, ["Helmet", "Castle", "Chest"]); for (const c in ET.INFO) assert.ok(!/^With|\b(Iron|Stone)\b/.test(t(c) + c), c);
 });
 
 test("Toll Gate: a Shield, 3 gold, and a discard that isn't optional", () => {
@@ -174,23 +177,23 @@ test("The Conqueror's Throne just missed: 1 damage each to two players, or 2 blo
 test("The Conqueror's Throne: damage counts even if the player heals it back", () => {
   won(round({ play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 3, play: ["Infirmary"] }), [0], "The Conqueror's Throne");
 });
-test("The Stone Throne: 3 more hearts than each other player, at the end of the turn", () => {
-  won(round({ h: 5, play: ["The Stone Throne"] }, { h: 3 }), [0], "The Stone Throne");   // its own Strike makes the third
-  won(round({ h: 4, play: ["The Stone Throne", "Infirmary"] }, { h: 3, play: ["Shield"] }, { h: 3, play: ["Strike"] }), [0], "The Stone Throne");
-  goesOn(round({ h: 5, play: ["The Stone Throne"] }, { h: 3, play: ["Shield"] }));
-  goesOn(round({ h: 5, play: ["The Stone Throne"] }, { h: 2 }, { h: 3, play: ["Shield"] }));
-  goesOn(round({ h: 5, play: ["The Stone Throne"] }, { h: 3, play: ["Strike"] }));
-  won(round({ h: 3, play: ["The Stone Throne", "Infirmary"] }, { h: 9, out: true }, { h: 3 }), [0], "The Stone Throne");   // a lord who's out isn't counted
+test("The Castle Throne: 3 more hearts than each other player, at the end of the turn", () => {
+  won(round({ h: 5, play: ["The Castle Throne"] }, { h: 3 }), [0], "The Castle Throne");   // its own Strike makes the third
+  won(round({ h: 4, play: ["The Castle Throne", "Infirmary"] }, { h: 3, play: ["Shield"] }, { h: 3, play: ["Strike"] }), [0], "The Castle Throne");
+  goesOn(round({ h: 5, play: ["The Castle Throne"] }, { h: 3, play: ["Shield"] }));
+  goesOn(round({ h: 5, play: ["The Castle Throne"] }, { h: 2 }, { h: 3, play: ["Shield"] }));
+  goesOn(round({ h: 5, play: ["The Castle Throne"] }, { h: 3, play: ["Strike"] }));
+  won(round({ h: 3, play: ["The Castle Throne", "Infirmary"] }, { h: 9, out: true }, { h: 3 }), [0], "The Castle Throne");   // a lord who's out isn't counted
 });
-test("The Golden Throne: 15 gold at the end of the turn wins, 14 doesn't", () => {
-  won(round({ g: 15, play: ["The Golden Throne"] }, {}), [0], "The Golden Throne");
-  goesOn(round({ g: 14, play: ["The Golden Throne"] }, {}));
-  won(round({ g: 13, play: ["The Golden Throne", "Gather"] }, {}), [0], "The Golden Throne");
-  goesOn(round({ g: 14, play: ["The Golden Throne", "Hired Blades"] }, {}));
-  goesOn(round({ g: 20, play: ["Gather"], keep: ["The Golden Throne"] }, {}));   // it has to be played
+test("The Chest Throne: 15 gold at the end of the turn wins, 14 doesn't", () => {
+  won(round({ g: 15, play: ["The Chest Throne"] }, {}), [0], "The Chest Throne");
+  goesOn(round({ g: 14, play: ["The Chest Throne"] }, {}));
+  won(round({ g: 13, play: ["The Chest Throne", "Gather"] }, {}), [0], "The Chest Throne");
+  goesOn(round({ g: 14, play: ["The Chest Throne", "Hired Blades"] }, {}));
+  goesOn(round({ g: 20, play: ["Gather"], keep: ["The Chest Throne"] }, {}));   // it has to be played
 });
 test("a lord knocked out this turn can't win with a Throne", () => {
-  const g = round({ g: 20, h: 1, play: ["The Golden Throne"] }, { play: ["Assassin"] }, { play: ["Shield"] });
+  const g = round({ g: 20, h: 1, play: ["The Chest Throne"] }, { play: ["Assassin"] }, { play: ["Shield"] });
   eq(g.players[0].alive, false); goesOn(g);
 });
 
@@ -212,32 +215,32 @@ test("when the last lords fall together, the most gold wins; the same gold share
   g = round({ h: 1, g: 9, play: ["Strike"] }, { out: true, g: 50 }, { h: 1, g: 4, play: ["Strike"] }); won(g, [0], null);   // only those who fell now
 });
 test("two Throne winners: more gold wins, equal gold shares the win", () => {
-  let g = round({ g: 15, play: ["The Golden Throne"] }, { g: 5, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 });
-  won(g, [0], "The Golden Throne");
-  g = round({ g: 15, play: ["The Golden Throne"] }, { g: 16, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 });   // ends on 18
+  let g = round({ g: 15, play: ["The Chest Throne"] }, { g: 5, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 });
+  won(g, [0], "The Chest Throne");
+  g = round({ g: 15, play: ["The Chest Throne"] }, { g: 16, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 });   // ends on 18
   won(g, [1], "The Conqueror's Throne"); eq(g.winner.tie, false);
-  g = round({ g: 15, play: ["The Golden Throne"] }, { g: 13, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 });   // 13 - 2 + 2 + 2
-  won(g, [0, 1], "The Golden Throne"); eq(g.winner.tie, true); same(events(g, "win")[0].seats, [0, 1]);
+  g = round({ g: 15, play: ["The Chest Throne"] }, { g: 13, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 });   // 13 - 2 + 2 + 2
+  won(g, [0, 1], "The Chest Throne"); eq(g.winner.tie, true); same(events(g, "win")[0].seats, [0, 1]);
 });
 
 const buying = (...lords) => round(...lords.map(l => ({ play: ["Shield"], ...l })));
 test("buying: 2 gold for the top card of a face-down deck, into your hand, once a round", () => {
-  const g = buying({ g: 5, keep: ["Strike", "Gather"] }, { g: 5 }), top = g.decks.Stone[0], p = g.players[0];
+  const g = buying({ g: 5, keep: ["Strike", "Gather"] }, { g: 5 }), top = g.decks.Castle[0], p = g.players[0];
   assert.ok(ET.canBuy(g, p)); eq(ET.canBuy(g, g.players[1]), false, "one lord at a time inside the engine");
-  eq(ET.buy(g, p, "Stone"), top); same([p.g, p.hand, g.decks.Stone.length], [3, ["Strike", "Gather", top], 12]);
-  eq(ET.buy(g, p, "Stone"), null, "only one"); eq(p.g, 3);
-  same(g.buyLog, [{ name: "Ada", id: 0, fac: "Stone", card: top, paid: 2 }]);
+  eq(ET.buy(g, p, "Castle"), top); same([p.g, p.hand, g.decks.Castle.length], [3, ["Strike", "Gather", top], 12]);
+  eq(ET.buy(g, p, "Castle"), null, "only one"); eq(p.g, 3);
+  same(g.buyLog, [{ name: "Ada", id: 0, fac: "Castle", card: top, paid: 2 }]);
 });
 test("buying: not with less than 2 gold, and not from an empty deck", () => {
   eq(ET.canBuy(...(g => [g, g.players[0]])(buying({ g: 1 }, {}))), false);
-  const g = buying({ g: 5 }, {}); g.decks.Gold = [];
-  assert.ok(!ET.canBuy(g, g.players[0], "Gold") && ET.canBuy(g, g.players[0], "Iron")); eq(ET.buy(g, g.players[0], "Gold"), null); eq(g.players[0].g, 5);
-  g.decks.Iron = []; g.decks.Stone = []; eq(ET.canBuy(g, g.players[0]), false);
+  const g = buying({ g: 5 }, {}); g.decks.Chest = [];
+  assert.ok(!ET.canBuy(g, g.players[0], "Chest") && ET.canBuy(g, g.players[0], "Helmet")); eq(ET.buy(g, g.players[0], "Chest"), null); eq(g.players[0].g, 5);
+  g.decks.Helmet = []; g.decks.Castle = []; eq(ET.canBuy(g, g.players[0]), false);
 });
 test("buying together: everyone who wants a card gets one; passing costs nothing", () => {
   const g = buying({ g: 5 }, { g: 5 }, { g: 1 }); g.players.forEach(p => { p.human = true; });
-  const [first, second] = g.decks.Iron;
-  ET.buyAll(g, p => "Iron"); same(g.buyLog.map(b => [b.id, b.card]), [[0, first], [1, second]]); same(gold(g), [3, 3, 1]); eq(g.phase, "buy", "the round ends when the session says so");
+  const [first, second] = g.decks.Helmet;
+  ET.buyAll(g, p => "Helmet"); same(g.buyLog.map(b => [b.id, b.card]), [[0, first], [1, second]]); same(gold(g), [3, 3, 1]); eq(g.phase, "buy", "the round ends when the session says so");
   const h = buying({ g: 5 }, { g: 5 }); h.players.forEach(p => { p.human = true; }); ET.buyAll(h, () => null); same([h.buyLog, gold(h)], [[], [5, 5]]);
 });
 test("drawing: up to 3 cards at the end of the round, from the top of your deck", () => {

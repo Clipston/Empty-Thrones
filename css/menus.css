@@ -25,7 +25,7 @@
 .mn-face::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 12px rgba(0,0,0,.6);pointer-events:none}
 .mn-face svg,.mn-face img{display:block;width:100%;height:100%}
 .mn-face b{font:400 28px/1 var(--display);color:var(--brass-hi)}
-.mn-face.f-Iron{--ring:#c0703c}.mn-face.f-Stone{--ring:#8b6bbd}.mn-face.f-Gold{--ring:#4c9a6e}.mn-face.f-none{--ring:var(--brass)}
+.mn-face.f-Helmet{--ring:#c0703c}.mn-face.f-Castle{--ring:#8b6bbd}.mn-face.f-Chest{--ring:#4c9a6e}.mn-face.f-none{--ring:var(--brass)}
 
 .mn-head{display:flex;align-items:center;gap:14px;width:100%;max-width:1180px;margin:0 auto}
 .mn-head h1{font-size:30px;color:var(--brass-hi);text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.9)}
