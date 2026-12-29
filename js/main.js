@@ -78,7 +78,7 @@ async function boot(data) {
   const still = () => document.documentElement.classList.toggle("still", app.reduced()); still(); settings.on(still);
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.app = app;   // for tests
   // progress kept elsewhere is worth a short wait; if it comes later, it shows on the title then
-  const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 3000, false))]);
+  const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 1200, false))]);
   await app.go("title");
   if (!early) backup.ready.then(took => { if (took && app.screen === "title" && !app._close) app.go("title"); });
   app.parts.cards.preload?.();
