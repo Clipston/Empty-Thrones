@@ -1,0 +1,11 @@
+{
+    "type": "module",
+    "name": "empty-thrones",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Empty Thrones: the video game",
+    "scripts": {
+        "start": "python3 -m http.server 8080",
+        "test": "node --test tests/"
+    }
+}

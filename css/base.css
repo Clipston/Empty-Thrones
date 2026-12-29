@@ -1,0 +1,44 @@
+/* One look, day or night: a torch-lit hall, iron frames, brass, parchment. Colours are taken from the printed cards. */
+:root{
+  --hall:#14100d;--hall-2:#1f1813;--iron:#2b2a29;--iron-hi:#5a5753;--iron-lo:#121110;
+  --brass:#c9a24b;--brass-hi:#f0d68a;--brass-lo:#6b4f1d;
+  --parch:#e2d0b0;--parch-2:#cbb48e;--ink:#241709;--ink-2:#5b452c;
+  --text:#f2e6cd;--text-2:#c4b190;
+  --f-iron:#9a5228;--f-iron-d:#4a2410;--f-stone:#5d4183;--f-stone-d:#2b1c42;--f-gold:#2c6b49;--f-gold-d:#10311f;
+  --strike:#c8372d;--shield:#4f7fc0;--gather:#e2ac3a;--heal:#7ec27a;
+  --display:"IM Fell English SC","Crimson Text",Georgia,serif;
+  --body:"Crimson Text",Georgia,"Times New Roman",serif;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--hall);color:var(--text);color-scheme:dark}
+body{font:600 18px/1.4 var(--body);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--brass-hi);outline-offset:3px}
+[hidden]{display:none!important}
+#scene,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#scene{z-index:0}#fx{z-index:60;pointer-events:none}
+#stage{position:fixed;inset:0;z-index:10}
+.screen{position:absolute;inset:0;overflow:hidden auto;padding:calc(12px + var(--safe-t)) 16px calc(12px + var(--safe-b));animation:screen-in .35s var(--ease)}
+@keyframes screen-in{from{opacity:0}to{opacity:1}}
+/* the shared pieces: a brass-edged button, an iron-framed panel, a parchment sheet */
+.btn{position:relative;min-height:48px;padding:10px 22px;border:0;border-radius:8px;font:400 21px/1.1 var(--display);color:var(--brass-hi);
+  background:linear-gradient(#3a342d,#1f1b17);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--brass-lo),inset 0 3px 0 2px rgba(255,255,255,.06),0 3px 0 #0b0908,0 6px 14px rgba(0,0,0,.5);transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.18)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--brass-lo),0 0 0 #0b0908}
+.btn.primary{color:#241603;background:linear-gradient(#f0d07e,#b98a2f 60%,#8d6420);box-shadow:inset 0 0 0 1px #4a340e,inset 0 2px 0 1px rgba(255,255,255,.45),0 3px 0 #3f2c0b,0 6px 16px rgba(0,0,0,.55)}
+.btn.danger{color:#ffe3dc;background:linear-gradient(#a83a2b,#5d1810)}
+.btn.quiet{background:none;box-shadow:none;color:var(--text-2)}
+.btn[disabled]{opacity:.45;filter:saturate(.3);pointer-events:none}
+.panel{border-radius:12px;background:linear-gradient(#2a2420,#1a1512);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px var(--iron),inset 0 0 0 4px var(--brass-lo),0 12px 40px rgba(0,0,0,.6);padding:18px}
+.sheet{color:var(--ink);background:radial-gradient(120% 100% at 50% 40%,#eadbbd,#d3bd97 70%,#b2976c);border-radius:8px;box-shadow:inset 0 0 0 1px #6d5230,inset 0 0 40px rgba(90,55,20,.35),0 12px 40px rgba(0,0,0,.6);padding:18px}
+.sheet h2,.sheet h3{color:#3a2210}
+#modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));background:rgba(8,5,3,.72);animation:screen-in .2s}
+#modal>.box{width:min(560px,100%);max-height:100%;overflow:auto}
+#toasts{position:fixed;z-index:90;left:0;right:0;top:calc(14px + var(--safe-t));display:grid;justify-items:center;gap:8px;pointer-events:none}
+.toast{padding:10px 18px;border-radius:8px;background:#1c1612;color:var(--text);box-shadow:inset 0 0 0 1px var(--brass-lo),0 8px 24px rgba(0,0,0,.6);animation:toast 3.2s forwards}
+@keyframes toast{0%{opacity:0;transform:translateY(-14px)}8%,85%{opacity:1;transform:none}100%{opacity:0}}
+.still *,.still *::before,.still *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

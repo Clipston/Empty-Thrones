@@ -1,0 +1,60 @@
+/* the pages before and after the lessons */
+.screen.tutorial{display:grid;place-items:center}
+.tut-sheet{width:min(560px,100%);display:grid;gap:14px;text-align:center;padding:22px 20px}
+.tut-sheet h1{font-size:clamp(32px,9vw,46px);color:#3a2210}
+.tut-sheet p{margin:0;font-size:20px;text-wrap:pretty}
+.tut-face{flex:none;border-radius:50%;overflow:hidden;background:#2b1c42;box-shadow:0 0 0 2px var(--brass-lo),0 0 0 3px #000}
+.tut-face svg{display:block;width:100%;height:100%}
+.tut-sheet .tut-face{width:132px;aspect-ratio:1;margin:0 auto}
+.tut-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.tut-row .btn{flex:1 1 120px}
+.tut-row .primary{flex-basis:100%}
+.tut-head{display:flex;gap:14px;align-items:center;text-align:left}
+.tut-head>div:last-child{flex:1}
+.tut-head h1{font-size:clamp(28px,8vw,40px);margin-bottom:4px}
+.tut-head p{font-size:18px;line-height:1.25}
+.tut-sheet .tut-head .tut-face{width:84px;margin:0}
+.tut-thrones{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left}
+.tut-thrones li{display:flex;gap:12px;align-items:center}
+.tut-thrones img{flex:none;width:54px;height:auto;border-radius:5px;box-shadow:0 3px 8px rgba(40,20,5,.5)}
+.tut-thrones h3{font-size:22px}
+.tut-thrones p,.tut-sheet .tut-tie{font-size:18px;line-height:1.25}
+@media (max-height:680px) and (max-width:600px){.screen.tutorial{padding:8px}.tut-sheet{padding:14px;gap:10px}.tut-sheet .tut-face{width:104px}.tut-sheet .tut-head .tut-face{width:68px}.tut-thrones img{width:46px}}
+@media (max-height:500px){
+  .screen.tutorial{padding-block:8px}
+  .tut-sheet{width:min(760px,100%);padding:14px 18px;gap:10px}
+  .tut-row .primary{flex-basis:120px}
+  .tut-sheet .tut-head .tut-face{width:64px}
+  .tut-head h1{font-size:30px}
+  .tut-thrones{grid-template-columns:repeat(3,1fr)}
+  .tut-thrones li{align-items:flex-start;gap:9px}
+  .tut-thrones h3{font-size:19px}
+  .tut-thrones p,.tut-sheet .tut-tie{font-size:17px}
+}
+
+/* Lady Morwen's words and the light on what she means */
+.coach{position:fixed;inset:0;z-index:55;pointer-events:none}
+.coach.telling,.coach.holding{pointer-events:auto}
+.coach.holding>*{display:none}
+.coach svg{position:absolute;inset:0;width:100%;height:100%}
+.coach .tut-face svg{position:static}
+.coach-dim{fill:rgba(8,5,3,.62)}
+.coach.asking .coach-dim{fill:rgba(8,5,3,.42)}
+.coach.nospot .coach-dim{fill:rgba(8,5,3,.3)}
+.coach-ring{fill:none;stroke:var(--brass-hi);stroke-width:3;animation:coach-ring 1.4s ease-in-out infinite alternate}
+@keyframes coach-ring{from{stroke-opacity:1}to{stroke-opacity:.45}}
+.coach-say{position:fixed;left:0;top:0;pointer-events:auto;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:10px 12px 10px 10px;border-radius:10px;color:var(--ink);
+  background:radial-gradient(120% 100% at 50% 40%,#efe2c6,#d9c49f 75%,#bda276);box-shadow:inset 0 0 0 1px #6d5230,0 10px 30px rgba(0,0,0,.65)}
+.coach-say .tut-face{width:60px;height:60px;align-self:start;grid-row:1/3}
+.coach-text{margin:0;font-size:19px;line-height:1.25;text-wrap:pretty;grid-column:2}
+.coach-row{grid-column:2;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.coach-skip{min-height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--ink-2);font:600 17px/1 var(--body);text-decoration:underline;text-underline-offset:3px}
+.slim .coach-text{grid-column:1/-1}
+.slim .tut-face{width:44px;height:44px;grid-row:2}
+.slim .coach-skip span{display:none}
+.slim .coach-next{padding-inline:18px}
+.coach-next{min-height:44px;padding:8px 24px;font-size:20px;margin-left:auto}
+.coach-say.nudge{animation:coach-nudge .4s}
+@keyframes coach-nudge{0%,100%{margin-left:0}25%{margin-left:-7px}75%{margin-left:7px}}
+.tut-tip{z-index:56;grid-template-columns:1fr;padding-left:14px}
+.tut-tip>*{grid-column:1}

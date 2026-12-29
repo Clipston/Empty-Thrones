@@ -1,0 +1,117 @@
+/* The codex: a leather-bound book of cards and rules. Everything is prefixed cx-. */
+.screen.codex{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;overflow:hidden;padding:calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b))}
+/* cut out of the printed cards */
+.cx-med{--s:64px;flex:none;display:inline-block;width:var(--s);height:var(--s);border-radius:50%;background-repeat:no-repeat;box-shadow:0 2px 6px rgba(30,15,4,.45)}
+.cx-med.strike,.cx-med.shield,.cx-med.gather{background-size:calc(var(--s)*2.44) auto;background-position:calc(var(--s)*-.72) calc(var(--s)*-1.1)}
+.cx-med.strike{background-image:url(../cards/strike.webp)}.cx-med.shield{background-image:url(../cards/shield.webp)}.cx-med.gather{background-image:url(../cards/gather.webp)}
+.cx-med.iron,.cx-med.stone,.cx-med.gold{background-size:calc(var(--s)*2.32) auto;background-position:calc(var(--s)*-.66) calc(var(--s)*-.89)}
+.cx-med.iron{background-image:url(../cards/back-iron.webp)}.cx-med.stone{background-image:url(../cards/back-stone.webp)}.cx-med.gold{background-image:url(../cards/back-gold.webp)}
+
+.cx-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;max-width:1220px;margin:0 auto}
+.cx-top h1{flex:1;font-size:32px;color:var(--brass-hi);text-shadow:0 2px 8px #000}
+.cx-back{display:flex;align-items:center;gap:6px;min-width:48px;padding:10px 14px}
+.cx-tabs{display:flex;padding:3px;border-radius:9px;background:#0f0c0a;box-shadow:inset 0 0 0 1px var(--brass-lo)}
+.cx-tabs button,.cx-filter button{min-height:44px;border:0;border-radius:7px;background:none;color:var(--text-2);font-size:19px;line-height:1;padding:0 16px}
+.cx-tabs button[aria-selected=true]{color:#241603;background:linear-gradient(#f0d07e,#b98a2f)}
+.cx-filter{display:flex;gap:6px;width:100%}
+.cx-filter button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;background:rgba(15,12,10,.78);box-shadow:inset 0 0 0 1px var(--brass-lo);font-size:18px}
+.cx-filter button[data-move=""]{flex:.6}
+.cx-filter button[aria-pressed=true]{color:var(--brass-hi);background:#3a2c16;box-shadow:inset 0 0 0 2px var(--brass)}
+
+/* the book: leather boards, then a stack of page edges, then the page */
+.cx-book{position:relative;width:100%;max-width:1220px;margin:0 auto;padding:9px;border-radius:12px;background:linear-gradient(135deg,#5a2f1b,#371a0e 60%,#2a130a);box-shadow:inset 0 0 0 1px #160a05,inset 0 0 0 2px #7d4a2a,0 14px 40px rgba(0,0,0,.65)}
+.cx-book::before{content:"";position:absolute;inset:6px;border-radius:7px;background:repeating-linear-gradient(90deg,#cbb48e 0 1px,#a88b60 1px 2px)}
+.cx-page{position:relative;height:100%;overflow:hidden auto;overscroll-behavior:contain;border-radius:4px;color:var(--ink);outline:0;scrollbar-color:#8a6a40 transparent;
+  background:radial-gradient(140% 90% at 50% 30%,rgba(255,247,224,.55),transparent 70%),linear-gradient(90deg,rgba(90,55,20,.28),transparent 26px,transparent calc(100% - 26px),rgba(90,55,20,.28)),var(--parch)}
+.cx-page.turn>*{animation:cx-turn .32s var(--ease)}
+@keyframes cx-turn{from{opacity:0;transform:translateX(14px)}}
+
+.cx-chapter{--tint:#5b452c;--cw:min(60vw,236px);padding:20px 0 24px}
+.cx-chapter.iron{--tint:var(--f-iron)}.cx-chapter.stone{--tint:var(--f-stone)}.cx-chapter.gold{--tint:var(--f-gold)}
+.cx-chapter+.cx-chapter{border-top:1px solid rgba(91,69,44,.45);box-shadow:0 -4px 0 -3px rgba(91,69,44,.35)}
+.cx-chapter>header{display:flex;gap:14px;align-items:center;padding:0 18px}
+.cx-chapter h2{font-size:34px;color:color-mix(in srgb,var(--tint) 78%,#1b0d03)}
+.cx-chapter p{margin:3px 0 0;font-size:18px;line-height:1.28}
+.cx-chapter .cx-also{color:var(--ink-2);font-size:16px}
+.cx-trio{flex:none;position:relative;width:72px;height:66px}
+.cx-trio .cx-med{--s:38px;position:absolute;left:17px;top:0}.cx-trio .cx-med:nth-child(2){left:0;top:28px}.cx-trio .cx-med:nth-child(3){left:34px;top:28px}
+.cx-shelf{display:flex;gap:16px;overflow:auto hidden;padding:18px 18px 8px;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-width:none;overscroll-behavior-x:contain}
+.cx-shelf::-webkit-scrollbar{display:none}
+.cx-shelf.drag{scroll-snap-type:none;cursor:grabbing}.cx-shelf.drag .cx-card{pointer-events:none}
+.cx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:20px 14px;padding:18px}
+.cx-card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;flex:none;width:var(--cw);padding:0;border:0;background:none;color:var(--ink);text-align:center;scroll-snap-align:start;border-radius:12px}
+.cx-grid .cx-card{width:100%}
+.cx-face{display:block;border-radius:4.5%/3%;box-shadow:0 1px 2px rgba(30,15,4,.6),0 8px 18px rgba(50,28,8,.45);transition:transform .2s var(--ease),box-shadow .2s}
+.cx-face img{display:block;width:100%;height:auto;border-radius:inherit}
+.cx-card:hover .cx-face{transform:translateY(-5px);box-shadow:0 1px 2px rgba(30,15,4,.6),0 16px 26px rgba(50,28,8,.5)}
+.cx-card:active .cx-face{transform:scale(.98)}
+.cx-card:focus-visible{outline-color:#5d1810}
+.cx-name{display:block;margin-top:11px;font:400 23px/1.05 var(--display);color:#3a2210}
+.cx-fine{display:block;margin-top:2px;font-size:16px;line-height:1.25;color:var(--ink-2)}
+
+/* rules: one column on a phone, facing pages when there's room */
+.cx-rules{container-type:inline-size;color:var(--ink)}
+.cx-cols{padding:20px 18px 28px}
+.cx-leaf h2{margin:26px 0 8px;font-size:30px;color:#6b2a14}
+.cx-leaf:first-child>:first-child{margin-top:0}
+.cx-leaf h3{font-size:24px;color:#3a2210}.cx-leaf h4{margin:0;font:400 21px/1.1 var(--display);color:#3a2210}
+.cx-leaf p{margin:5px 0 0;font-size:18.5px;line-height:1.36}
+.cx-leaf>h3{margin-top:20px}
+.cx-leaf ul{list-style:none;margin:0;padding:0}
+.cx-goal{padding:14px 16px;border-radius:6px;background:rgba(107,42,20,.1);box-shadow:inset 0 0 0 1px rgba(107,42,20,.35)}
+.cx-goal p{font-size:21px;line-height:1.25}
+.cx-begin{margin-top:18px}
+.cx-step{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:12px 0;border-top:1px solid rgba(91,69,44,.35)}
+.cx-num{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font:700 21px/1 var(--body);font-variant-numeric:lining-nums;color:#ffeccb;background:radial-gradient(circle at 35% 28%,#c0452f,#8a2415 60%,#651509);box-shadow:inset 0 0 0 3px rgba(70,10,4,.35),0 2px 4px rgba(50,20,5,.5)}
+.cx-step h3{padding-top:6px}
+.cx-moves{display:grid;gap:10px;margin:12px 0 10px!important}
+.cx-moves li{display:flex;gap:12px;align-items:center}.cx-moves p{margin:0}
+.cx-thrones{display:grid;gap:14px;margin:14px 0 0!important}
+.cx-thrones li{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
+.cx-thrones img{display:block;width:100%;height:auto;border-radius:5px;box-shadow:0 4px 10px rgba(50,28,8,.5)}
+.cx-details li{padding:8px 0;font-size:18.5px;line-height:1.34;border-top:1px solid rgba(91,69,44,.3)}
+.cx-details li:first-child{border:0}
+@container (min-width:760px){
+  .cx-cols{display:grid;grid-template-columns:1fr 1fr;padding:26px 0 34px}
+  .cx-leaf{padding:0 34px}.cx-leaf:first-child{border-right:1px solid rgba(91,69,44,.4);box-shadow:16px 0 24px -20px rgba(60,32,8,.6)}
+  .cx-leaf>h2:first-child{margin-top:0}
+}
+/* over a game */
+.box.cx-modal-box{width:min(640px,100%);padding:0;display:flex;overflow:hidden}
+.cx-modal{display:flex;flex-direction:column;flex:1;min-height:0}
+.cx-modal>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-bottom:1px solid rgba(91,69,44,.5);box-shadow:0 4px 10px -6px rgba(60,32,8,.6)}
+.cx-modal>header h2{font-size:30px}
+.cx-modal>.cx-rules{flex:1;overflow:hidden auto;overscroll-behavior:contain;scrollbar-color:#8a6a40 transparent}
+.box.cx-look-box{width:min(620px,100%)}
+.cx-look{display:grid;justify-items:center;gap:16px;text-align:center}
+.cx-look img{width:min(250px,60vw);height:auto;border-radius:10px;box-shadow:0 10px 24px rgba(50,28,8,.55)}
+.cx-look h2{font-size:32px}.cx-look p{margin:8px 0 0}.cx-look .btn{margin-top:16px}
+
+@media (max-width:420px){.cx-filter{gap:5px}.cx-filter button{gap:4px;padding:0 3px;font-size:17px}.cx-filter .cx-med{--s:24px!important}}
+@media (max-width:759px){.cx-back{padding:10px 12px}.cx-back span{position:absolute;opacity:0;pointer-events:none}}
+@media (min-width:600px){.cx-look{grid-template-columns:240px 1fr;text-align:left;justify-items:start;align-items:center}.cx-look img{width:100%}}
+@media (min-width:760px){
+  .cx-top{flex-wrap:nowrap}.cx-filter{width:auto}.cx-filter button,.cx-filter button[data-move=""]{flex:none;padding:0 13px}
+  .cx-top h1{flex:0 1 auto;margin:0 6px}.cx-filter{margin-left:auto}
+  .cx-chapter{--cw:min(236px,max(168px,(100dvh - 230px)*.62))}
+  .cx-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:26px 22px;padding:20px 24px}
+}
+@media (min-width:1080px){
+  .cx-chapter:not(.all){display:grid;grid-template-columns:230px 1fr;gap:10px;padding:30px 20px 34px 34px}
+  .cx-chapter:not(.all)>header{flex-direction:column;align-items:flex-start;justify-content:center;padding:0;gap:16px}
+  .cx-chapter:not(.all) .cx-med{--s:104px}.cx-chapter:not(.all) h2{font-size:44px}
+  .cx-trio{width:140px;height:120px}.cx-chapter .cx-trio .cx-med{--s:66px;left:37px}.cx-chapter .cx-trio .cx-med:nth-child(2){left:0;top:54px}.cx-chapter .cx-trio .cx-med:nth-child(3){left:74px;top:54px}
+  .cx-shelf{gap:18px;padding:10px 14px 4px}.cx-card{flex:1 1 0;max-width:212px}
+  .cx-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));padding:24px 34px}.cx-grid .cx-card{max-width:240px;justify-self:center}
+  .cx-chapter.all>header{padding:10px 34px 0}
+}
+/* a phone on its side: the chapter's name beside its cards */
+@media (min-width:760px) and (max-height:520px){
+  .screen.codex{gap:6px;padding-top:calc(6px + var(--safe-t));padding-bottom:calc(6px + var(--safe-b))}
+  .cx-chapter:not(.all){--cw:150px;display:grid;grid-template-columns:186px 1fr;padding:0}
+  .cx-chapter:not(.all)>header{flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:10px 0 10px 18px}
+  .cx-chapter:not(.all) h2{font-size:30px}.cx-chapter:not(.all) p{font-size:16.5px;line-height:1.2}.cx-chapter:not(.all) .cx-also{font-size:15px}
+  .cx-chapter:not(.all)>header{justify-content:flex-start;padding-top:18px}.cx-chapter:not(.all) .cx-med{--s:56px}.cx-chapter:not(.all) .cx-trio .cx-med{--s:38px}
+  .cx-chapter:not(.all) .cx-name{font-size:19px;margin-top:8px;white-space:nowrap}.cx-chapter:not(.all) .cx-fine{margin:0;font-size:15px;line-height:1.15}
+  .cx-shelf{padding:12px 18px 12px 4px}
+}
