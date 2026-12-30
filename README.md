@@ -7,7 +7,7 @@ and the last lord standing wins, unless someone meets the goal of a Throne first
 
     npm start        # then open http://localhost:8080
 
-There is nothing to install or build: it is a static page (`index.html`, `js/`, `css/`, `cards/`), so any static host will do.
+There is nothing to install or build: it is a static page (`index.html`, `js/`, `css/`, `cards/`, `icons/`), so any static host will do.
 
 - **Learn to play**: a short lesson on the real table
 - **Campaign**: 13 battles through three halls, then the Regent
