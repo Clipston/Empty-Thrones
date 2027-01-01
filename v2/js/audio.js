@@ -4,7 +4,7 @@
 
 const PAD = 0.3, FADE = 1.2;
 // file -> [length of the loop, length of a bar], in seconds (written by tools/music/build.py --js)
-const LOOP = { "campaign-seat": [89.6, 3.2], "campaign-walk": [87, 2.9], "campaign-kitchen": [91.2, 1.9], "gold-calm": [70, 2.5], "gold-stir": [70, 2.5], "gold-storm": [70, 2.5], "iron-calm": [66, 1.65], "iron-stir": [66, 1.65], "iron-storm": [66, 1.65], "regent-calm": [68, 3.4], "regent-stir": [68, 3.4], "regent-storm": [68, 3.4], "stone-calm": [76, 3.8], "stone-stir": [76, 3.8], "stone-storm": [76, 3.8], "table-calm": [72, 3], "table-stir": [72, 3], "table-storm": [72, 3], title: [111, 3.7] };
+const LOOP = { "campaign-seat": [89.6, 3.2], "campaign-walk": [87, 2.9], "campaign-kitchen": [91.2, 1.9], "gold-calm": [70, 2.5], "gold-stir": [70, 2.5], "gold-storm": [70, 2.5], "iron-calm": [66, 1.65], "iron-stir": [66, 1.65], "iron-storm": [66, 1.65], "regent-calm": [68, 3.4], "regent-stir": [68, 3.4], "regent-storm": [68, 3.4], "stone-calm": [76, 3.8], "stone-stir": [76, 3.8], "stone-storm": [76, 3.8], "table-calm": [72, 3], "table-stir": [72, 3], "table-storm": [72, 3], title: [88.8, 3.7] };
 const AFTER = { at: 27.7, period: 28.8 };            // victory: the quiet bars it settles into, and their length
 const PICKUP = 1.2;                                 // the "win" sound is a fill that lands on the victory's first beat, this long after it starts
 const PLACES = { table: ["table", "iron", "stone", "gold", "regent"], campaign: ["seat", "walk", "kitchen"] };      // every hall has its own piece, and every campaign map; the first is where nothing else is said

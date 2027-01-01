@@ -4,7 +4,7 @@ The designer asked for music made after the film score of **Gladiator**, differe
 
 | where | piece | its world |
 |---|---|---|
-| title, menus | `title` | a duduk in an empty hall, then everybody, then the empty hall. D minor |
+| title, menus | `title` | two halves that hand over softly every 22 s: a duduk in an empty hall, then something heavy (low strings, horns, trombones, war drums); twice, the second time fuller. D minor |
 | the great table (quick games, online, pass and play) | `table` | slow and solemn; the beats fall into threes, so it can ride. D minor |
 | iron halls | `iron` | fire and soldiers: a battle waltz, anvils, low brass |
 | stone halls | `stone` | moonlight and fog: voices far off, a lament, a great slow march |

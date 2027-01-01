@@ -1,34 +1,48 @@
-"""THE EMPTY THRONE. The title. A duduk alone over one held note in a dark hall; then the cellos find the tune, a horn beside them; then everybody has it, brass and voices and the great drums; then the hall is empty again.
-D minor, a slow four that breathes. Two minutes, and its end is its beginning."""
+"""THE EMPTY THRONE. The title and its menus. Two halves that keep handing over to each other, six bars (22 seconds) at a time: a duduk alone in a dark hall, and the hall answering it: low strings, horns and trombones, voices, the great drums.
+D minor, a slow four that breathes. flute, heavy, flute (higher), heavy (everybody). Whoever leaves holds the last note while the next one comes in, and the end is the beginning."""
 from pen import *
 from strips import *
-BAR, N = 3.7, 30
-H1 = "Dm Dm Bb/D Dm Gm/D Dm Gm6/D A".split(); H2 = "Dm Bb F C Gm Dm/F Gm6 A".split(); H3 = "Dm Bb F C Bb C Dm,C Bb Gm A".split(); H4 = "Dm Dm Bb/D Asus4,A".split(); H = H1 + H2 + H3 + H4
-ALONE = bars("_ A4:3 | Bb4:.5 A4/:.5 G4 A4:2 | D5:2 C5:.5 Bb4:.5 A4 | A4:3 _ | Bb4:1.5 A4:.5 G4 D4 | F4:2 E4:.5 F4:.5 D4 | E4:1.5 F4:.5 G4 Bb4 | A4:3 _")
-FOUND = bars("D4:2 A3 D4 | F4:2.5 G4:.5 F4 | C4:3 F4 | G4:2 E4:2 | Bb4:2 A4 G4 | A4:2 F4 D4 | G4:1.5 F4:.5 E4 D4 | E4:2 C#4:2")
-ALL = bars("D5:2 A4 D5 | F5:2.5 G5:.5 F5 | A5:3 G5:.5 F5:.5 | G5:2 E5 C5 | D5:1.5 F5:.5 Bb5:2 | C6 Bb5 A5 G5 | A5:2 G5:2 | F5:3 E5:.5 D5:.5 | D5:2 Bb4 G4 | A4:2 C#5 E5")
-GONE = bars("D5:3 A4 | F4:2 G4 A4 | Bb4:1.5 A4:.5 F4:2 | E4:3 _")
+BAR, N = 3.7, 24
+F1, L1, F2, L2 = "Dm Dm Bb/D Dm Gm6/D A".split(), "Dm Bb F C Gm A".split(), "Dm Dm Bb/D Gm/D Dm Asus4,A".split(), "Dm Bb F C Gm A".split(); H = F1 + L1 + F2 + L2
+FLUTE1 = bars("_ A4:3 | Bb4:.5 A4/:.5 G4 A4:2 | D5:2 C5:.5 Bb4:.5 A4 | A4:3 _ | E4:1.5 F4:.5 G4 Bb4 | A4:4")
+HEAVY1 = bars("D4:2 A3 D4 | F4:2.5 G4:.5 F4 | C4:3 F4 | G4:2 E4:2 | Bb4:2.5 A4:.5 G4 | E4:2 C#4:2")
+FLUTE2 = bars("D5:3 A4 | F4:2 G4 A4 | Bb4:1.5 A4:.5 F4:2 | Bb4:1.5 A4:.5 G4 D4 | F4:2 E4:.5 F4:.5 D4 | E4:4")
+HEAVY2 = bars("D5:2 A4 D5 | F5:2.5 G5:.5 F5 | A5:3 G5:.5 F5:.5 | G5:2 E5 C5 | D5:2 Bb4 G4 | A4:2 C#5:2")
+A, B, C, D = 0, 24, 48, 72      # the beats the four parts begin at
 def down(ns, by=12): return [(a, d, m - by, k) for a, d, m, k in ns]
 def title():
-    t = Track("title", N, BAR, level=-17, ceiling=-1.5, feel=lambda b, q: 1.03 if b < 8 else 1. if b < 24 else 1.02 if b < 26 else 1.06); s = strings(t, level=-25)
-    wave = arc((0, .2), (28, .34), (32, .4), (60, .6), (64, .78), (88, .96), (100, .7), (104, .36), (120, .2))
-    pad([s["cellos"]], H, [45], wave, lo=41, hi=55); basses(s["basses"], H, wave, around=36); pad([s["violas"], s["violas"]], H[2:], [53, 57], wave, bar0=2, lo=48, hi=67); pad([s["violins"], s["violins"]], H[8:26], [65, 69], wave, bar0=8, lo=57, hi=77)
-    d = t.part("duduk", "duduk", level=-20, pan=-.05, hall=-3, hum=18); sing(d, [(a, l, m, {**k, **({"orn": 2} if a in (1, 12, 28) else {})}) for a, l, m, k in line(ALONE)], arc((0, .5), (12, .68), (32, .55))); sing(d, line(GONE, 104), arc((104, .6), (120, .4)))
-    c = t.part("cellos sing", "cellos", 5, level=-18, pan=.2, hall=-5, air=2); F = line(FOUND, 32); sing(c, F, arc((32, .5), (50, .72), (64, .6))); sing(c, second(line(ALL, 64), H, 10, 17), .55)
-    h = t.part("horn", "horns", 2, dict(takes=2), level=-28, pan=-.3, hall=-1); sing(h, [(a, l, m - 12 if m > 64 else m, k) for a, l, m, k in second(F, H, 3, 9) if a >= 48], .5); A_ = line(ALL, 64)
-    vn = t.part("violins sing", "violins", 5, level=-17, pan=-.35, hall=-4, air=2); sing(vn, A_, arc((64, .72), (84, 1), (100, .8), (104, .5))); vo = t.part("violins below", "violins", 6, level=-22, pan=-.25, hall=-4); sing(vo, down(A_)[:-1] + [(a, l, m, k) for a, l, m, k in down(A_)[-1:]], .85)
-    br = t.part("horns all", "horns", 3, level=-20, pan=-.3, hall=-2, air=2); sing(br, down(A_), arc((64, .7), (84, .98), (104, .55))); tb = t.part("trombones", "trombones", 2, level=-23, pan=.3, hall=-3, air=2); pad([tb, tb, tb], H3, [50, 53, 57], arc((64, .5), (84, .85), (100, .6), (104, .3)), bar0=16, lo=45, hi=62); tu = t.part("tuba", "tuba", 2, level=-26, pan=.15, hall=-4); basses(tu, H3, .7, bar0=16, around=38)
-    v = t.part("voices far", "choir", 1, "mm", 8, level=-29, hall=2); pad([v, v], H1, [50, 57], arc((0, .25), (32, .5)), lo=45, hi=62, hold=8); v2 = t.part("voices", "choir", 2, "ah", 9, level=-26.5, hall=0); pad([v2, v2, v2, v2], H3, [57, 62, 65, 69], arc((64, .6), (88, .95), (104, .5)), bar0=16, lo=55, hi=79, hold=8); v3 = t.part("voices after", "choir", 3, "oo", 8, level=-29, hall=2); pad([v3, v3], H4, [57, 62], arc((104, .5), (120, .2)), bar0=26, lo=55, hi=70, hold=8)
+    t = Track("title", N, BAR, level=-17, ceiling=-1.5, feel=lambda b, q: 1.03 if b < 6 or 12 <= b < 17 else 1.05 if b in (11, 17, 23) else 1.); s = strings(t, level=-26)
+    wave = arc((0, .3), (16, .3), (24, .55), (32, .62), (42, .66), (48, .36), (64, .36), (72, .5), (80, .74), (88, .7), (96, .3))
+    pad([s["cellos"]], H, [45], wave, lo=41, hi=55); basses(s["basses"], H, wave, around=36); pad([s["violas"], s["violas"]], H, [53, 57], wave, lo=48, hi=67); pad([s["violins"], s["violins"]], H[6:], [62, 65], wave, bar0=6, lo=57, hi=74)
+    # the flute
+    d = t.part("duduk", "duduk", level=-19.5, pan=-.05, hall=-3, hum=18); sing(d, [(a, l, m, {**k, **({"orn": 2} if a in (1, 12) else {})}) for a, l, m, k in line(FLUTE1, A)], arc((0, .5), (12, .68), (20, .6), (24, .3)))
+    sing(d, [(a, l, m, {**k, **({"orn": 2} if a == C + 8 else {})}) for a, l, m, k in line(FLUTE2, C)], arc((48, .5), (52, .68), (64, .64), (72, .3)))
+    v = t.part("voices far", "choir", 1, "mm", 8, level=-30, hall=2); pad([v, v], F1, [50, 57], .35, lo=45, hi=62, hold=8); pad([v, v], F2, [50, 57], .5, bar0=12, lo=45, hi=62, hold=8)
+    ha = t.part("harp", "harp", 1, dict(takes=1, ring=.9), level=-28, pan=.45, hall=-4)
+    for b in range(12, 18): cs = halves(H[b]); [ha(b * 4 + j * 2 + i * .5, (2 if len(cs) > 1 else 4) - i * .5, x, .45 - .02 * i) for j, c in enumerate(cs) for i, x in enumerate([root(c, 38), *tones(c, 50, 5)][:4 if len(cs) > 1 else 6])]
+    # the heavy part: the tune an octave and two below the flute
+    T1, T2 = line(HEAVY1, B), line(HEAVY2, D); up = arc((24, .62), (36, .82), (44, .78), (48, .5), (72, .58), (82, .88), (88, .8), (96, .5))
+    c = t.part("cellos sing", "cellos", 5, level=-18, pan=.22, hall=-5, air=3); sing(c, down(T1) + [(C, 3, 50, {"slur": True})], up); sing(c, down(T2), up); c(0, 3, 50, .45, v1=.2)
+    lo = t.part("basses sing", "basses", 5, level=-25, pan=.28, hall=-6); sing(lo, down(T1, 24), up); sing(lo, down(T2, 36), up)
+    tb = t.part("trombones sing", "trombones", 2, level=-20.5, pan=.3, hall=-3, air=3); sing(tb, down(T1), arc((24, .5), (36, .72), (44, .68), (48, .4))); sing(tb, down(T2, 24), arc((72, .5), (82, .82), (90, .7), (96, .45)))
+    ho = t.part("horns sing", "horns", 3, level=-20.5, pan=-.3, hall=-2, air=3); sing(ho, [n for n in second(down(T1), H, 3, 9, 1) if n[0] >= B + 8], arc((32, .42), (40, .6), (48, .35))); sing(ho, down(T2), arc((72, .5), (82, .84), (90, .72), (96, .45)))
+    vn = t.part("violins sing", "violins", 5, level=-22, pan=-.35, hall=-4, air=2); sing(vn, T2, arc((72, .42), (82, .82), (90, .65), (96, .35)))
+    tu = t.part("tuba", "tuba", 2, level=-25, pan=.15, hall=-4); basses(tu, L1, arc((24, .5), (40, .7), (48, .4)), bar0=6, around=38, hold=4); basses(tu, L2, arc((72, .5), (86, .78), (96, .4)), bar0=18, around=38, hold=4)
+    v2 = t.part("voices", "choir", 2, "oh", 9, level=-27, hall=0); pad([v2, v2], L1, [50, 57], arc((24, .4), (40, .65), (48, .35)), bar0=6, lo=45, hi=62, hold=8); pad([v2, v2, v2], L2, [57, 62, 65], arc((72, .42), (84, .84), (96, .4)), bar0=18, lo=53, hi=74, hold=8)
+    sh = t.part("low strings short", "cellos spic", 3, level=-25, pan=.25, hall=-8)
+    for b in range(7, 11): ostinato(sh, b, H[b], "r' - r - r - 1 -", 45, .5)
+    for b in range(18, 23): ostinato(sh, b, H[b], "r' - r r r' - r 1", 45, arc((72, .45), (80, .66), (92, .6)))
+    # drums
     k = t.part("drums", "drums", 2, 3, level=-20.5, arena=-4, hall=None, low=26, eq=[(60, 3, 1), (3000, 4, .7)])
-    for b in (2, 4, 6): k(b * 4, 1, 0, .28, s="great")
-    for b in range(8, 16): k(b * 4, 1, 0, .4 + .02 * (b - 8), s="great"); b % 2 and k(b * 4 + 3.5, 1, 0, .3, s="war")
-    for b in range(16, 26): rhythm(k, b, .7 + .03 * min(b - 16, 8), great="9...............", war="......5.7.....56" if b % 4 != 3 else "......5.7.6.6788")
-    k(104, 1, 0, .7, s="great"); k(112, 1, 0, .25, s="great"); tp = t.part("timpani", "timpani", 1, dict(takes=1, ring=.6), level=-25, hall=-3, pan=.2)
-    for i in range(24): tp(62 + i / 12, .2, 45, .25 + .55 * i / 24)
-    for b in range(16, 26): tp(b * 4, 1.5, {38: 38, 46: 46, 41: 41, 36: 48, 43: 43, 45: 45}[root(halves(H[b])[0], 41)], .75)
-    m = t.part("metal", "drums", 3, level=-27, hall=-4); m(64, 1, 0, .8, s="swell long"); m(64, 1, 0, .75, s="clash"); m(80, 1, 0, .7, s="swell"); m(80, 1, 0, .7, s="cymbal"); m(104, 1, 0, .45, s="gong"); m(0, 1, 0, .25, s="gong")
-    ha = t.part("harp", "harp", 1, dict(takes=1, ring=.9), level=-27, pan=.45, hall=-4)
-    for b in [*range(8, 16), *range(26, 30)]: cs = halves(H[b]); [ha(b * 4 + i * .5, (2 if len(cs) > 1 else 4) - i * .5, x, .45 - .02 * i) for i, x in enumerate([root(cs[0], 38), *tones(cs[0], 50, 5)][:4 if len(cs) > 1 else 6])]; len(cs) > 1 and [ha(b * 4 + 2 + i * .5, 2 - i * .5, x, .36) for i, x in enumerate(tones(cs[1], 57, 4))]
-    for b in range(16, 26): [ha(b * 4 + i * .25, 2 - i * .25, x, .6) for i, x in enumerate(tones(halves(H[b])[0], 50, 8))]
+    for b in (2, 4, 13, 15): k(b * 4, 1, 0, .26, s="great")
+    k(20, 1, 0, .32, s="great"); k(22, 1, 0, .38, s="great"); k(68, 1, 0, .34, s="great"); k(70, 1, 0, .42, s="great")      # a heart that wakes before each heavy part
+    for b in range(6, 11): rhythm(k, b, .62 + .04 * (b - 6), great="9...............", war="......4.6......." if b % 2 == 0 else "......4.6...4.5.")
+    k(44, 1, 0, .6, s="great"); k(48, 1, 0, .4, s="great")
+    for b in range(18, 23): rhythm(k, b, .62 + .08 * min(b - 18, 3), great="9...............", war="......5.7.....56" if b % 4 != 1 else "......5.7.6.6788")
+    k(92, 1, 0, .7, s="great"); k(0, 1, 0, .42, s="great")
+    tp = t.part("timpani", "timpani", 1, dict(takes=1, ring=.6), level=-26, hall=-3, pan=.2); TUNED = {38: 38, 46: 46, 41: 41, 36: 48, 43: 43, 45: 45}
+    for a, n, x in ((22, 24, .4), (70, 24, .55)): [tp(a + i / 12, .2, 45, .15 + (x - .15) * i / n) for i in range(n)]
+    for b in (*range(6, 12), *range(18, 24)): tp(b * 4, 1.5, TUNED[root(H[b], 41)], .55 if b < 12 else .6 if b < 20 else .7)
+    m = t.part("metal", "drums", 3, level=-29, hall=-4); m(B, 1, 0, .55, s="swell"); m(D, 1, 0, .6, s="swell long"); m(D + 8, 1, 0, .6, s="clash"); m(0, 1, 0, .3, s="gong"); m(B, 1, 0, .4, s="gong")
     return t
 def tracks(): return [title()]
