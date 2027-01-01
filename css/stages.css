@@ -21,13 +21,38 @@
 @media (max-height:480px){.cv-parts{padding:0 6px 6px}.cv-parts button{min-height:40px;font-size:16px}}
 
 /* ---- seat2: The Queue ---- */
+/* the boat rides at the quay, and the soup is hot. Everybody else stands still: it's a queue */
+[data-part=seat2] .q-boat{animation:q-swell 5.2s ease-in-out infinite}
+@keyframes q-swell{50%{transform:translateY(1.6px) rotate(.7deg)}}
+[data-part=seat2] .q-steam{animation:q-steam 4.4s ease-in-out infinite}
+@keyframes q-steam{50%{transform:translateY(-2.5px);opacity:.55}}
 
 /* ---- seat3: Forty-One Chairs ---- */
 
 /* ---- walk2: The Winter Road ---- */
+[data-part=walk2] .cp-map::after{box-shadow:inset 0 0 46px rgba(52,66,74,.55),inset 0 0 8px rgba(40,34,26,.7)}
+[data-part=walk2] .cp-roadbed{stroke:#fdfbf2;stroke-width:10;opacity:.85}
+[data-part=walk2] .cp-road{stroke:#6a5138}
+[data-part=walk2] .cp-road.gone{stroke:#9a2f22;stroke-width:2.8}
+/* on the back of the paper the road is only what shows through */
+[data-part=walk2] .wr-shut~.cp-road[data-road="5"]{opacity:.5}
+[data-part=walk2] .wr-shut~.cp-roadbed:nth-last-of-type(2){opacity:.35}
+/* a little snow, on a layer of its own so that the map isn't painted again */
+[data-part=walk2] .cp-map::before{content:"";position:absolute;z-index:1;inset:-260px 0 0;pointer-events:none;opacity:.65;animation:wr-snow 17s linear infinite;
+  background:radial-gradient(circle at 40px 60px,#fff 1.6px,transparent 2.3px),radial-gradient(circle at 190px 150px,#fff 2px,transparent 2.7px),radial-gradient(circle at 110px 220px,#fff 1.3px,transparent 2px);background-size:240px 260px}
+@keyframes wr-snow{to{transform:translate3d(0,260px,0)}}
+.still [data-part=walk2] .cp-map::before,.still[data-part=walk2] .cp-map::before{animation:none}
+@media (prefers-reduced-motion:reduce){[data-part=walk2] .cp-map::before{animation:none}}
 
 /* ---- walk3: Midsummer ---- */
+[data-part=walk3] .ms-fire{transform-box:fill-box;transform-origin:50% 100%;animation:ms-fire 2.6s ease-in-out infinite}
+[data-part=walk3] .ms-fire+*~.ms-fire{animation-duration:1.9s}
+@keyframes ms-fire{50%{transform:scaleY(1.035) skewX(-1deg)}}
 
 /* ---- kitchen2: Where's Pim? ---- */
+/* the bell with no label */
+[data-part=kitchen2] .kb-ring{transform-box:fill-box;transform-origin:50% 0}
+[data-part=kitchen2] .kb-ring.on{animation:kb-ring 9s ease-in-out infinite}
+@keyframes kb-ring{0%,7%,100%{transform:rotate(0)}1%{transform:rotate(-24deg)}2.200%{transform:rotate(18deg)}3.400%{transform:rotate(-12deg)}4.600%{transform:rotate(7deg)}5.800%{transform:rotate(-3deg)}}
 
 /* ---- kitchen3: Breakfast ---- */
