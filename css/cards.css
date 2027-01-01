@@ -59,6 +59,9 @@ button.card:not([aria-disabled=true]):active .card-obj{--grow:.975;transition-du
 .card-cap b{display:block;font:400 17px/1.05 var(--display);color:var(--brass-hi)}
 .card-cap-text{display:block;margin-top:2px;font:600 15px/1.06 var(--body);color:var(--text)}
 .card-cap-text i{color:var(--text-2);font-style:normal}
+.thought{display:block}.thought>span{display:inline-block;max-width:100%;text-wrap:balance}
+.fan-read .thought{display:inline}.fan-read i.thought{color:inherit}
+.card-cap-text .thought+.thought{margin-top:2px}
 .card-back .card-cap{margin-top:calc(9px + var(--pile,0)*2.6px)}
 .card-s .card-cap b{font-size:15px}
 

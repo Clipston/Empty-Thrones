@@ -5,8 +5,9 @@ A static page with native ES modules. No build step, no dependencies, no network
 
 **The rules belong to the designer.** `js/engine.js` is the playtest's engine (v131), checked against the original in
 `tests/fixtures/playtest-engine.cjs`. Never change a rule, a cost, a card or a card's text to suit the game around it.
-Card faces are the designer's art in `cards/*.webp` (440×669) and are always shown as they are: no redrawing, no overlays that hide text.
-(That holds for the classic game. At the designer's wish the other versions, in `v2/`, set the same frame with larger, shorter words: `docs/V2.md`.)
+Card faces are the designer's art in `cards/*.webp` (440×669) and are always shown as they are, in every version: no redrawing, no overlays that hide text.
+Their words are set slightly larger than first drawn, by `tools/cards-print.py` from `tools/cards-print.json`, which also says where each line breaks.
+Words beside a card keep the same grouping (`thoughts()` in `js/cards.js`): each sentence on its own line, a condition together, then what it gives.
 
 ## Look
 A torch-lit throne hall at night: iron frames, brass edges, parchment, and the three factions' colours from the cards
@@ -34,6 +35,7 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/cards.js` `css/cards.css` | card elements | see below |
 | `js/portraits.js` | `portrait()`, `crest()` | drawn faces and crests |
 | `js/battle.js` `css/battle.css` | `screens.battle` | the table |
+| `js/places.js` | `places()` | where everything on the table goes, shared with the new versions' tables |
 | `js/reveal.js` | `playReveal(ctx)` | the reveal, step by step |
 | `js/menus.js` `css/menus.css` | `screens.title/setup/settings/results`, `openPause(app)` | |
 | `js/campaign.js` `js/barks.js` `css/campaign.css` | `screens.campaign`, `resume(app, save)`; `bark()` | |

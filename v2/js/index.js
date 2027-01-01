@@ -6,7 +6,7 @@ const sheet = n => new Promise(res => {
 });
 let audio = null;
 export async function version(id, app) {
-  const [table, cards, portraits, campaign, tutorial, codex, sound] = await Promise.all([load(`./tables/${id}.js`), load("./cards.js"), load("./portraits.js"), load("./campaign.js"), load("./tutorial.js"), load("./codex.js"), load("./audio.js"), ...["cards", "menus", "campaign", "table", id].map(sheet)]);
+  const [table, cards, portraits, campaign, tutorial, codex, sound] = await Promise.all([load(`./tables/${id}.js`), load("./cards.js"), load("./portraits.js"), load("./campaign.js"), load("./tutorial.js"), load("./codex.js"), load("./audio.js"), ...["menus", "campaign", "table", "board", id].map(sheet)]);
   if (!table.battle) return null;
   audio ||= sound.createAudio?.(app) || null;
   const parts = { cards }; for (const [k, m] of Object.entries({ portraits, campaign, tutorial, codex })) if (Object.keys(m).length) parts[k] = m;

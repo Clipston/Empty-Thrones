@@ -1,0 +1,17 @@
+{
+  "Strike": ["Starting card."],
+  "Shield": ["Starting card."],
+  "Gather": ["Starting card."],
+  "Assassin": ["Gain 2 additional gold.", "Players can't block this.", "After played:", "Remove from the game."],
+  "Battle Standard": ["Each of your Strikes deals", "+1 additional damage."],
+  "Plunder": ["If played with a Strike:", "Gain 1 additional gold."],
+  "The Conqueror's Throne": ["At end of turn: If you dealt", "2 damage to a player, you win."],
+  "Levy": ["If played with another card:", "Gain 2 additional gold."],
+  "The Castle Throne": ["At end of turn: If you have", "3 more hearts than each", "other player, you win."],
+  "Infirmary": ["Gain 2 hearts.", "After played:", "Remove from the game."],
+  "Harvest": ["If played with a Strike", "or another Gather:", "Gain 1 heart."],
+  "Hired Blades": ["If played with another Strike:", "+9 additional damage.", "If played without another Strike:", "No damage."],
+  "Toll Gate": ["Discard a card from your hand", "if you are able to.", "Gain 3 additional gold."],
+  "The Chest Throne": ["At end of turn: If you have", "15+ gold, you win."],
+  "War Loan": ["If played with another Gather:", "Gain 3 additional gold.", "After played:", "Remove from the game."]
+}

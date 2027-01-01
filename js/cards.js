@@ -41,6 +41,9 @@ const costWords = n => n ? `Costs ${n} gold to play` : "Free to play";
 const ownText = name => { const c = INFO[name]; return [c.text || BASE[c.move], c.oneUse && ONE_USE].filter(Boolean).join(" "); };
 // the full rules of a card: move rule, printed text, and whether it leaves the game
 export const cardText = name => { const c = INFO[name]; return [BASE[c.move], c.text, c.oneUse && ONE_USE].filter(Boolean).join(" "); };
+// A card's words, grouped as they are printed: every sentence on a line of its own, and where one must break, it breaks between
+// the condition and what it gives ("If played with a Strike: | Gain 1 additional gold."). Returns the lines, as elements.
+export const thoughts = text => text.split(/(?<=\.) (?=[A-Z+])/).map(line => { const s = tag(ONE_USE === line ? "i" : "span", "thought"); line.split(/(?<=:) /).forEach((part, k) => { const p = tag("span"); p.textContent = part; s.append(k ? " " : "", p); }); return s; });
 export const cardLabel = name => { const c = INFO[name]; return `${name}. ${c.fac} ${c.move}. ${costWords(c.pc)}. ${ownText(name)}`; };
 
 // how each card is used, and which cards of its faction it goes with
@@ -81,7 +84,7 @@ function capInto(el, name, text) {
   el.querySelector(".card-cap")?.remove();
   const cap = tag("span", "card-cap"); cap.setAttribute("aria-hidden", "true");
   const b = tag("b"); b.textContent = name; cap.append(b);
-  if (text) { const t = tag("span", "card-cap-text"); t.textContent = text.replace(ONE_USE, ""); if (text.includes(ONE_USE)) { const o = tag("i"); o.textContent = ONE_USE; t.append(o); } cap.append(t); }
+  if (text) { const t = tag("span", "card-cap-text"); t.append(...thoughts(text)); cap.append(t); }
   el.append(cap); return cap;
 }
 
@@ -225,7 +228,7 @@ function readOut(f) {
   const chosen = f.els.filter(e => e.classList.contains("selected")), el = f.els.includes(f.look) ? f.look : chosen.includes(f.on) ? f.on : chosen.at(-1);
   if (!el) return f.read.replaceChildren(Object.assign(tag("i"), { textContent: matchMedia("(hover:hover)").matches ? "Point at a card to read it." : "Tap a card to choose it. Hold it to read it." }));
   const name = el.dataset.card; f.read.replaceChildren(); if (!name) return;
-  const b = tag("b"); b.textContent = name; f.read.append(b, " " + ownText(name));
+  const b = tag("b"); b.textContent = name; f.read.append(b); for (const s of thoughts(ownText(name))) f.read.append(" ", s);
 }
 export const FAN = {
   // container: any positioned box; give it a height and the cards fit it, give it none and it takes what it needs.
@@ -269,7 +272,7 @@ function inspectBody(name, onPick) {
     <h2>${name}</h2>
     <p class="ci-kind"><span>${facIcon(c.fac)} ${c.fac}</span><span>${moveIcon(c.move)} ${c.move}</span>${cost}</p>
     <p class="ci-rule"><b>${c.move}</b> ${BASE[c.move]}</p>
-    ${c.text ? `<p class="ci-rule"><b>This card</b> ${c.text}</p>` : ""}${c.oneUse ? `<p class="ci-rule"><b>After played</b> Remove from the game.</p>` : ""}
+    ${c.text ? `<p class="ci-rule"><b>This card</b> ${thoughts(c.text).map(x => x.outerHTML).join("")}</p>` : ""}${c.oneUse ? `<p class="ci-rule"><b>After played</b> Remove from the game.</p>` : ""}
     <h3>How to use it</h3>${help.tips.map(t => `<p class="ci-tip">${t}</p>`).join("")}
     <h3>Goes well with</h3><p class="ci-note">Cards played together must be the same faction.</p><div class="ci-with"></div>
     <p class="ci-note">${c.start ? `Every lord starts with one. It counts as ${c.fac}.` : n === 1 ? `There is only one, in the ${c.fac} deck.` : `The ${c.fac} deck starts with ${n} of these.`}</p>
