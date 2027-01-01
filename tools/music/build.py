@@ -1,63 +1,54 @@
 """python build.py [names...]   renders the music to dev/audio/wav and v2/audio/*.mp3. See README.md."""
-import sys, os, json, hashlib, subprocess, time
-import numpy as np, soundfile as sf
+import os; os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import sys, hashlib, subprocess, time
 from concurrent.futures import ProcessPoolExecutor
-from synth import *; from mix import *; import score
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")); WAV = ROOT + "/dev/audio/wav"; OUT = ROOT + "/v2/audio"
-LEAD = .5      # seconds rendered before beat one (bows that speak early, a hand that rushes)
+from band import *; from mix import *; import score
+WAV = ROOT + "/dev/audio/wav"; OUT = ROOT + "/v2/audio"
+LEAD = .5      # seconds rendered before beat one (a hand that rushes)
 PAD = .3       # the file carries this much of the loop again on either side, so its edges and the encoder's padding never matter
-TARGET = {"title": -18.5, "table-base": -21, "table-pulse": -20.5, "table-peril": -20.5, "hall-iron": -24, "hall-stone": -24.5, "hall-gold": -24.5, "campaign": -18, "victory": -17, "defeat": -19}
-CEIL = {"table-base": -3, "table-pulse": -5, "table-peril": -4}; SHELF = {"title": 6.5, "table-base": 8, "table-pulse": 3, "table-peril": 5.5, "hall-iron": 7, "hall-stone": 5, "hall-gold": 2.5, "campaign": 5.5, "victory": 4.5, "defeat": 7.5}  # air, above 2.6 kHz
-KBPS = {"title": 112, "table-base": 112, "table-pulse": 96, "table-peril": 96, "hall-iron": 80, "hall-stone": 80, "hall-gold": 80, "campaign": 112, "victory": 96, "defeat": 80}
-
-def voice(kind, ev, length, track, name):
-    if kind in STR: return strings(ev, kind, length, seed=len(ev))
-    if kind == "recorder": return recorder(ev, length)
-    if kind == "gurdy": return gurdy(ev, length, buzz=[(track.sec(b) + LEAD, s) for b, s in getattr(track, "buzz", [])])
-    if kind == "drum": return drum(ev, length)
-    if kind == "anvil": return struck(ev, length, anvil)
-    if kind == "bronze": return struck(ev, length, bronze)
-    if kind == "zill": return struck(ev, length, zill)
-    if kind == "breath":
-        r = np.random.default_rng(4); y = np.zeros((int(length * SR), 2))
-        for e in ev:
-            n = int(e["d"] * SR); i = int(e["t"] * SR); u = np.linspace(0, 1, n); nz = r.normal(size=(n, 2)); env = u ** 1.8 * np.clip((1 - u) / .06, 0, 1)
-            y[i:i + n] += (np.stack([bp(nz[:, c], 500, 1500, 1) * (1 - u) + bp(nz[:, c], 1100, 3600, 1) * u for c in (0, 1)], 1) * env[:, None] * e["v"])[:max(0, len(y) - i)]
-        return y
-    return sampled(ev, kind, length)
-def render_part(a):
-    track, name, length = a; c = track.cfg[name]; ev = track.timed(name, LEAD); src = open(os.path.join(os.path.dirname(__file__), "synth.py")).read()
-    key = hashlib.md5(repr((ev, c["layers"], length, getattr(track, "buzz", 0) if any(l[0] == "gurdy" for l in c["layers"]) else 0, SF2, src)).encode()).hexdigest(); fn = CACHE + "/" + key + ".npy"
-    if os.path.exists(fn): return np.load(fn).astype(float)
-    y = 0
-    for kind, g in c["layers"]:
-        x = voice(kind, ev, length, track, name); y = y + x * db(g - 20 - lufs(x))
-    np.save(fn, y.astype(np.float32)); return y
+JOIN = 5       # the victory's quiet loop joins this far into its first round, where the last chord has died away
+TARGET = {"title": -16.5, "table-calm": -20.5, "table-stir": -21, "table-drive": -18.5, "table-blaze": -17, "hall-iron": -25, "hall-stone": -26, "hall-gold": -26.5, "campaign": -17.5, "victory": -14.5, "defeat": -19}
+CEIL = {"table-calm": -4, "table-stir": -5, "table-drive": -3, "table-blaze": -3}      # room for the others on top
+KBPS = {"title": 192, "campaign": 192, "table-calm": 192, "table-drive": 160, "table-blaze": 160, "table-stir": 160, "victory": 192, "defeat": 160}
+MASTER = {}
+def play(who, ev, length, beat):
+    k = who[0]
+    if k == "steel": return acoustic(ev, length, who[1])
+    if k == "rec": return consort(ev, length, who[1])
+    if k == "twelve": return twelve(ev, length, who[1])
+    if k == "bass": return bass(ev, length, 1, who[1], who[2])
+    if k == "kit": return kit(ev, length, who[1])
+    if k == "rhythm": return rhythm(ev, length, who[1], who[2])
+    if k == "lead": return lead(ev, length, who[1], who[2], beat)
 def strip(a):
-    track, name, _ = a; c = {k: v for k, v in track.cfg[name].items() if k not in ("layers", "hum", "push", "vhum", "through")}; dry, wet = channel(render_part(a), **c); return (dry + wet).astype(np.float32)
-def mixdown(track, pool):
-    length = track.period + LEAD + 4.5; names = list(track.parts); rep = list(zip(names, pool.map(strip, [(track, n, length) for n in names]))); total = sum(v.astype(float) for _, v in rep)
-    return total, rep
-def produce(track, pool):
-    x, rep = mixdown(track, pool); L = int(LEAD * SR)
-    if track.loop:
-        y = wrap(x[L:], track.period); y[-L:] += x[:L]; y = master(y, TARGET[track.name], shelf=SHELF[track.name], ceiling=CEIL.get(track.name, -1.6)); P = len(y); k = int(PAD * SR); out = np.concatenate([y[-k:], y, y[:k]]); meta = dict(start=PAD, period=track.period)
-    elif track.name == "victory": # the fanfare, then the quiet bars; the loop joins 5 s into them, where the fanfare has died away
-        q, rq = mixdown(score.after(), pool); q = q[L:]; P = score.after().period; a, p, j = int((PAD + track.period) * SR), int(P * SR), int(5 * SR); y = np.zeros((a + p + j + int(PAD * SR), 2))
-        f = x[L - int(PAD * SR):]; y[:len(f)] += f[:len(y)]
-        for o in (a, a + p): k = min(len(q), len(y) - o); y[o:o + k] += q[:k]
-        out = master(y, TARGET["victory"], loop=False, shelf=SHELF["victory"]); meta = dict(start=PAD, loop=PAD + track.period + 5, period=P); rep += rq
-    else: y = master(x[L - int(PAD * SR):], TARGET[track.name], loop=False, shelf=SHELF[track.name]); out = y; meta = dict(start=PAD)
-    return out, meta, rep
-def encode(x, name, kbps):
-    os.makedirs(WAV, exist_ok=True); os.makedirs(OUT, exist_ok=True); w = f"{WAV}/{name}.wav"; sf.write(w, x, SR, subtype="PCM_24")
-    subprocess.run(["lame", "--quiet", "--cbr", "-b", str(kbps), "-q", "0", "--resample", "44.1", "-m", "j", "--lowpass", "17" if kbps >= 112 else "16" if kbps >= 96 else "14", "--tt", name, w, f"{OUT}/{name}.mp3"], check=True)
-    return os.path.getsize(f"{OUT}/{name}.mp3")
+    """one part, played and put through its channel; kept until the notes, the player or the channel change"""
+    track, name, length = a; c = track.cfg[name]; ev = track.timed(name, LEAD); here = os.path.dirname(os.path.abspath(__file__)); src = open(here + "/band.py").read() + open(here + "/mix.py").read().split("def wrap")[0]
+    key = hashlib.md5(repr((ev, c, length, track.sec(.5), src)).encode()).hexdigest(); fn = f"{CACHE}/{key}.npy"
+    if os.path.exists(fn): return np.load(fn)
+    x = play(c["who"], ev, length, track.sec(.5)); y = (drums(x, **c["strip"]) if c["who"][0] == "kit" else channel(x, **c["strip"])).astype(np.float32); np.save(fn, y); return y
+SPILL = 5      # seconds kept after the last bar, for what still rings
+def parts(track): return [(track, n, track.period + LEAD + SPILL) for n in track.parts]
+def mixdown(track):
+    y = 0
+    for a in parts(track): y = y + strip(a)      # single precision: 24 bits is what the file keeps
+    return y
+def produce(track):
+    x = mixdown(track); L = int(LEAD * SR); k = int(PAD * SR); how = dict(ceiling=CEIL.get(track.name, -1.5), **MASTER.get(track.name, {}))
+    if track.loop: y = wrap(x[L:], track.period); y[-L:] += x[:L]; y = master(y, TARGET[track.name], **how); return np.concatenate([y[-k:], y, y[:k]]), f"loop {track.period:.1f}"
+    if track.name == "victory":      # the last climb, then the quiet bars, which go round
+        t = score.after(); q = mixdown(t); q = q[L:]; a, p, j = int((PAD + track.period) * SR), int(t.period * SR), JOIN * SR; y = np.zeros((a + p + j + k, 2)); f = x[L - k:]; y[:len(f)] += f[:len(y)]
+        for o in (a, a + p): n = min(len(q), len(y) - o); y[o:o + n] += q[:n]
+        return master(y, TARGET["victory"], loop=False, **how), f"AFTER at {PAD + track.period + JOIN:.2f}, period {t.period}"
+    return master(x[L - k:], TARGET[track.name], loop=False, **how), "once"
+def encode(x, name, kbps, dirs=(WAV, OUT), cut=None):
+    for d in dirs: os.makedirs(d, exist_ok=True)
+    w = f"{WAV}/{name}.wav"; sf.write(w, x, SR, subtype="PCM_24")
+    subprocess.run(["lame", "--quiet", "--cbr", "-b", str(kbps), "-q", "0", "--resample", "48", "-m", "j", "--lowpass", str(cut or (19 if kbps >= 192 else 17.5 if kbps >= 160 else 16)), "--tt", name, w, f"{OUT}/{name}.mp3"], check=True); return os.path.getsize(f"{OUT}/{name}.mp3")
+def finish(track): t0 = time.time(); x, how = produce(track); size = encode(x, track.name, KBPS.get(track.name, 128)); return f"{track.name:12s} {len(x)/SR:6.1f}s {size/1e6:.2f}MB  {lufs(x):.1f} LUFS  peak {true_peak(x):.1f} dB  {how}  ({time.time()-t0:.0f}s)"
+def warm(a): strip(a)
 if __name__ == "__main__":
-    want = sys.argv[1:]
-    with ProcessPoolExecutor(4) as pool:
-        for t in score.all_tracks():
-            if want and t.name not in want: continue
-            t0 = time.time(); x, meta, rep = produce(t, pool); size = encode(x, t.name, KBPS[t.name])
-            np.savez_compressed(f"{WAV}/{t.name}-parts.npz", **{n.replace(" ", "_"): (v[::4].mean(1)).astype(np.float32) for n, v in rep})
-            print(f"{t.name:12s} {len(x)/SR:6.1f}s {size/1e6:.2f}MB  {lufs(x):.1f} LUFS  peak {true_peak(x):.1f} dB  {meta}  ({time.time()-t0:.0f}s)", flush=True)
+    want = sys.argv[1:]; T = [t for t in score.all_tracks() if not want or t.name in want]; jobs = [a for t in T + ([score.after()] if any(t.name == "victory" for t in T) else []) for a in parts(t)]
+    with ProcessPoolExecutor(os.cpu_count()) as pool:
+        list(pool.map(warm, jobs))
+    with ProcessPoolExecutor(3) as pool:      # fresh ones: mastering wants the memory the players' recordings took
+        for line in pool.map(finish, T): print(line, flush=True)

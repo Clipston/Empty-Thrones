@@ -19,6 +19,7 @@ import { describe } from "../../js/battle.js";
 import { plan, goal } from "../../js/reveal.js";
 import { bark } from "../../js/barks.js";
 import { HotseatSession } from "../../js/hotseat.js";
+import { tension } from "./tension.js";
 import { cardEl, backEl, emblem, statIcon, holdToInspect, inspect, RATIO } from "./cards.js";
 
 const { INFO, FACTIONS } = ET;
@@ -80,8 +81,8 @@ export class Table {
   setPhase(p) { const was = this.phase; this.phase = p; this.root.dataset.phase = p; return this.v.phase?.(p, was); }
   async call(name, ...a) { if (this.dead) return; try { return await this.v[name]?.(...a); } catch (e) { console.error("table view:", name, e); } }
   setHearts(i, n) { const was = this.h[i] ?? n, by = was <= 0 && n <= 0 ? 0 : n - was;   // below nothing there is nothing more to count
-    this.h[i] = n; this.v.setHearts?.(i, Math.max(0, n), by); }
-  setGold(i, n) { const by = n - (this.gold[i] ?? n); this.gold[i] = n; this.v.setGold?.(i, Math.max(0, n), by); }
+    this.h[i] = n; this.v.setHearts?.(i, Math.max(0, n), by); if (this.phase === "reveal") this.music(); }
+  setGold(i, n) { const by = n - (this.gold[i] ?? n); this.gold[i] = n; this.v.setGold?.(i, Math.max(0, n), by); if (this.phase === "reveal") this.music(); }
   gain(i, n) { if (n && !this.dead) this.setGold(i, this.gold[i] + n); }
   status(i, s) { if (this.statusOf[i] === s) return; this.statusOf[i] = s; this.v.status?.(i, s); }
   quiet() { for (const p of this.g.players) this.status(p.id, ""); }
@@ -243,9 +244,8 @@ export class Table {
     for (const [who, what, chance] of [[row(x => x.out), "out", 1], [row(x => x.cards.some(c => INFO[c].throne)), "throne", .9], [ev.find(e => e.type === "hit" && e.to === me && !e.pierce && lord(e.from))?.from, "hit", .6], [row(x => x.taken && !x.out), "hurt", .5], [ev.find(e => e.type === "block" && e.from === me && lord(e.to))?.to, "block", .6], [row(x => x.g1 >= 10), "rich", .4]]) if (who != null) return this.bark(what, chance, who);
   }
   music() {
-    const live = this.g.players.filter(p => p.alive), h = live.map(p => p.h).sort((a, b) => b - a), p = this.me(), seen = c => live.some(q => q.disc.includes(c)), lead = h.length > 1 ? h[0] - h[1] : 0;
-    const x = Math.min(1, .12 + Math.min(.25, this.g.round * .025) + (p?.alive && p.h <= 1 ? .4 : 0) + (live.length === 2 && this.g.players.length > 2 ? .25 : 0) + (live.some(q => q.g >= (seen("The Chest Throne") ? 11 : 14)) ? .35 : 0) + (lead >= (seen("The Castle Throne") ? 2 : 3) ? .25 : 0));
-    const a = this.app.audio, m = this.session.battle?.mood || "table"; if (this.hall !== m) { this.hall = m; this.app.scene.set(m); a.hall?.(["iron", "stone", "gold"].includes(m) ? m : null); } a.music("table"); a.intensity?.(x);
+    const a = this.app.audio, m = this.session.battle?.mood || "table"; if (this.hall !== m) { this.hall = m; this.app.scene.set(m); a.hall?.(["iron", "stone", "gold"].includes(m) ? m : null); } a.music("table");
+    a.intensity?.(tension(this.g, this.seat, { secret: this.session.mode !== "hotseat", shown: p => ({ h: this.h[p.id], g: this.gold[p.id] }) }));   // on one device everyone hears it
   }
 
   // ---------- sheets ----------

@@ -3,20 +3,23 @@
 // anywhere inside that margin. Whatever padding an encoder or decoder adds only shifts where in the margin it joins.
 
 const PAD = 0.3, FADE = 1.2;
-// file -> length of the loop in seconds. Table: 48 bars of three; the halls are 24 bars and go round twice.
-const LOOP = { title: 94, campaign: 87, "table-base": 94, "table-pulse": 94, "table-peril": 94, "hall-iron": 47, "hall-stone": 47, "hall-gold": 47 };
-const AFTER = { at: 20.85, period: 18 };            // victory: the quiet bars it settles into, and their length
-const BAR = 94 / 48, HALLS = ["iron", "stone", "gold"];
+// file -> length of the loop in seconds. Table: 32 bars of four; the halls are 16 bars and go round twice.
+const LOOP = { title: 117.8, campaign: 97.2, "table-calm": 92.8, "table-stir": 92.8, "table-drive": 92.8, "table-blaze": 92.8, "hall-iron": 46.4, "hall-stone": 46.4, "hall-gold": 46.4 };
+const AFTER = { at: 27.87, period: 24 };            // victory: the quiet bars it settles into, and their length
+const PICKUP = 1.2;                                 // the "win" sound is a fill that lands on the victory's first beat, this long after it starts
+const BAR = 2.9, HALLS = ["iron", "stone", "gold"];
 const TRACKS = ["title", "table", "campaign", "victory", "defeat"];
 // the sprite opens with a tick at 0.1 s: finding it gives the decoder's offset. Then [start, length] for every variation (written by tools/music/sfx.py)
 const TICK = 0.1;
-const SPRITE = { tap: [[0.4, 0.1618], [0.632, 0.1632], [0.865, 0.1629], [1.098, 0.1509]], select: [[1.319, 0.1931], [1.582, 0.1912]], deselect: [[1.843, 0.2135], [2.126, 0.2056]], deal: [[2.402, 0.2671], [2.739, 0.2867], [3.096, 0.3079], [3.474, 0.281]], flip: [[3.825, 0.2954], [4.19, 0.3029], [4.563, 0.3159], [4.949, 0.3239]], strike: [[5.343, 1.2515], [6.664, 1.371], [8.105, 1.2861], [9.461, 1.2779]], pierce: [[10.809, 1.209], [12.088, 1.2937]], block: [[13.452, 1.3797], [14.902, 1.3697], [16.342, 1.3406]], coin: [[17.753, 0.3028], [18.126, 0.3075], [18.504, 0.3031], [18.877, 0.3117]], coins: [[19.259, 0.4938], [19.823, 0.5859], [20.479, 0.4804]], heal: [[21.029, 2.6227]], hurt: [[23.722, 1.2], [24.992, 1.1436], [26.206, 1.1072]], knockout: [[27.383, 2.3617]], burn: [[29.815, 1.2056], [31.091, 1.209]], buy: [[32.37, 0.4827], [32.923, 0.4916]], shuffle: [[33.485, 0.8203], [34.375, 0.8366]], throne: [[35.282, 3.7773]], win: [[39.129, 2.8122]], lose: [[42.011, 3.1447]], error: [[45.226, 0.2564]], turn: [[45.552, 1.7935], [47.416, 1.6049]], lock: [[49.091, 0.264], [49.425, 0.2664]], page: [[49.761, 0.4097], [50.241, 0.4494], [50.76, 0.4862]], achievement: [[51.316, 2.9519]], drum: [[54.338, 1.2865], [55.695, 1.2097], [56.975, 1.3056]] };
-const TUNED = new Set(["heal", "throne", "win", "lose", "turn", "achievement"]);      // these keep their pitch
-const DUCK = { throne: [0.35, 2.4], win: [0.4, 1.6], knockout: [0.45, 1.2], lose: [0.45, 1.6], achievement: [0.6, 1.3] };   // music level, for how long
+const SPRITE = { tap: [[0.4, 0.262], [0.732, 0.267], [1.069, 0.2562], [1.395, 0.2668]], select: [[1.732, 0.5211], [2.323, 0.5486]], deselect: [[2.942, 0.3346], [3.347, 0.342]], deal: [[3.759, 0.3577], [4.187, 0.3676], [4.625, 0.3823], [5.077, 0.3937]], flip: [[5.541, 0.3974], [6.008, 0.4026], [6.481, 0.4105], [6.962, 0.398]], strike: [[7.43, 1.8354], [9.335, 1.799], [11.204, 1.7524], [13.026, 1.9929]], pierce: [[15.089, 2.0413], [17.2, 1.7733]], block: [[19.043, 1.774], [20.887, 1.7669], [22.724, 1.774]], coin: [[24.568, 1.3], [25.938, 1.3], [27.308, 1.2757], [28.654, 1.278]], coins: [[30.002, 1.5922], [31.664, 1.6524], [33.386, 1.614]], heal: [[35.07, 3.2883]], hurt: [[38.428, 1.8], [40.298, 1.7723], [42.14, 1.8]], knockout: [[44.01, 3.6331]], burn: [[47.713, 1.8891], [49.672, 1.8906]], buy: [[51.633, 1.6], [53.303, 1.6]], shuffle: [[54.973, 0.9287], [55.972, 0.9416]], throne: [[56.984, 4.6255]], win: [[61.68, 3.6877]], lose: [[65.438, 4.1178]], error: [[69.626, 0.4234]], turn: [[70.119, 2.4429], [72.632, 2.5575]], lock: [[75.259, 1.2697], [76.599, 1.3112]], page: [[77.98, 0.4452], [78.495, 0.4984], [79.063, 0.5141]], achievement: [[79.647, 3.8502]], drum: [[83.567, 2.2899], [85.927, 2.1156], [88.113, 2.129]] };
+const TUNED = new Set(["select", "strike", "pierce", "block", "coin", "coins", "heal", "hurt", "knockout", "buy", "throne", "win", "lose", "turn", "lock", "achievement"]);      // these keep their pitch
+const DUCK = { throne: [0.3, 2.8], win: [0.3, 1.1], knockout: [0.4, 1.6], lose: [0.35, 1.8], achievement: [0.6, 1.5] };   // music level, for how long
 const VOICES = 18;
 
 const url = name => new URL(`../audio/${name}.mp3`, import.meta.url).href;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, +x || 0));
+// The stair: one guitar and recorders; then twelve-string and bass; then drums and strumming; then electric guitars and the solo. [tension where it starts to sound, where it is all there]
+const CLIMB = { stir: [0.06, 0.34], drive: [0.32, 0.6], blaze: [0.58, 0.9] }, SOON = 0.16;      // fetched this much before it is needed, let go this much after
 const ease = (x, a, b) => { const u = clamp((x - a) / (b - a)); return Math.sin(u * Math.PI / 2); };
 const curve = up => Float32Array.from({ length: 65 }, (_, i) => Math.sin((up ? i : 64 - i) / 64 * Math.PI / 2));
 /** the moment within 90 ms of `from` where the sound and the same sound one period later agree best, to the sample: the loop joins there */
@@ -52,7 +55,8 @@ export function createAudio(app) {
   // ---------- music ----------
   const glide = (param, v, at, tc) => { const t = Math.max(at, ctx.currentTime); param.cancelScheduledValues(t); param.setTargetAtTime(v, t, tc); };
   const heat = () => Math.max(level, lift);
-  const want = { base: x => 1 - 0.14 * x, pulse: x => ease(x, 0.1, 0.6), peril: x => ease(x, 0.42, 0.95), hall: () => 1 };
+  const want = { base: x => 1 - 0.5 * ease(x, 0.55, 1), hall: x => 1 - 0.5 * ease(x, 0.5, 0.9), ...Object.fromEntries(Object.entries(CLIMB).map(([k, [a, b]]) => [k, x => ease(x, a, b)])) };
+  const loudSfx = () => 1.2 * loudness(setting("sfx", 0.8)) * (now?.name === "table" ? 1 + 0.35 * ease(heat(), 0.3, 0.9) : 1);      // the sounds stay clear of a loud band
   const nextBar = m => { const t = ctx.currentTime, b = Math.ceil((t - m.t0) / BAR + 0.02); return Math.max(t, m.t0 + b * BAR); };
 
   function layer(m, key, name, v) { // a loop that joins the others exactly where they are
@@ -63,16 +67,18 @@ export function createAudio(app) {
   async function join(m, key, name) { // fetch a layer, then let it in on a bar line
     if (m.layers[key]?.name === name || m.coming[key] === name) return; m.coming[key] = name;
     try {
-      const b = await load(name); if (now !== m || !ready() || m.coming[key] !== name) return; m.bufs[name] = b;
+      const b = await load(name); if (now !== m || !ready() || m.coming[key] !== name) { if (!(name in (now?.bufs || {}))) buffers.delete(name); return; } m.bufs[name] = b;
       const old = m.layers[key]; if (old) { glide(old.g.gain, 0, nextBar(m), 0.5); old.src.stop(ctx.currentTime + BAR + 4); if (old.name !== name) { buffers.delete(old.name); delete m.bufs[old.name]; } }
       const l = layer(m, key, name, 0); glide(l.g.gain, want[key](heat()), nextBar(m), key === "hall" ? 0.9 : 0.6);
     } catch { /* that layer stays silent */ } finally { if (m.coming[key] === name) delete m.coming[key]; }
   }
+  function drop(m, key, at, tc) { const l = m.layers[key]; glide(l.g.gain, 0, at, tc); l.src.stop(at + 4); delete m.layers[key]; if (!Object.values(m.layers).some(o => o.name === l.name)) { delete m.bufs[l.name]; buffers.delete(l.name); } }
   function blend() { // who plays, for the tension there is
-    const m = now; if (!m || m.name !== "table" || !ready()) return; const x = heat(), at = nextBar(m);
-    if (x > 0.05) join(m, "pulse", "table-pulse"); if (x > 0.25) join(m, "peril", "table-peril");
-    for (const k in m.layers) if (k !== "hall") glide(m.layers[k].g.gain, want[k](x), at, 0.65);
-    if (hall) return void join(m, "hall", `hall-${hall}`); delete m.coming.hall; if (m.layers.hall) { const h = m.layers.hall; glide(h.g.gain, 0, at, 0.5); h.src.stop(at + 4); delete m.layers.hall; delete m.bufs[h.name]; buffers.delete(h.name); }
+    const m = now; if (ctx) glide(sfxBus.gain, loudSfx(), ctx.currentTime, 0.3); if (!m || m.name !== "table" || !ready()) return; const x = heat(), at = nextBar(m), up = x >= (m.x ?? 0); m.x = x;
+    if (x > 0.25) for (const n of ["victory", "defeat"]) file(n).catch(() => {});      // the end may be near: its music must be there on the beat
+    for (const k in CLIMB) { const need = CLIMB[k][0]; if (x > need - SOON) join(m, k, `table-${k}`); else { delete m.coming[k]; if (m.layers[k] && x < need - SOON * 1.5) drop(m, k, at, 1.4); } }      // a minute and a half of sound is large: a phone keeps what it plays
+    for (const k in m.layers) glide(m.layers[k].g.gain, want[k](x), at, up ? 0.5 : 1.4);      // quick to rise, slow to settle
+    if (hall) return void join(m, "hall", `hall-${hall}`); delete m.coming.hall; if (m.layers.hall) drop(m, "hall", at, 0.5);
   }
   function leave(m, sec) {
     if (!m) return; const t = ctx.currentTime;
@@ -85,10 +91,10 @@ export function createAudio(app) {
     if (!ready()) return; const name = setting("music", 0.5) > 0 ? wanted : null, mine = ++turn;
     if (now?.name === name) return blend();
     if (!name) { const m = now; now = null; return leave(m, FADE); }
-    const first = name === "table" ? "table-base" : name;
+    const first = name === "table" ? "table-calm" : name;
     let b; try { b = await load(first); } catch { return; }
     if (mine !== turn || !ready()) { if (wanted !== name && now?.name !== name) buffers.delete(first); return; }
-    const once = name === "victory" || name === "defeat", since = ctx.currentTime - heard.at, wait = (name === "victory" && heard.name === "win") || (name === "defeat" && heard.name === "lose") ? Math.max(0, 1.1 - since) : 0;
+    const once = name === "victory" || name === "defeat", since = ctx.currentTime - heard.at, wait = name === "victory" && heard.name === "win" ? Math.max(0, PICKUP - 0.05 - 0.08 - since) : name === "defeat" && heard.name === "lose" ? Math.max(0, 1.9 - since) : 0;      // the recording starts 0.05 s before its first beat
     const m = { name, in: ctx.createGain(), out: ctx.createGain(), t0: ctx.currentTime + 0.08 + wait, layers: {}, coming: {}, bufs: { [first]: b } }, old = now; m.in.connect(m.out).connect(duck);
     if (once || !old) { m.in.gain.setValueAtTime(0, ctx.currentTime); m.in.gain.setValueAtTime(0, m.t0); m.in.gain.linearRampToValueAtTime(1, m.t0 + (once ? 0.02 : 0.5)); }
     else m.in.gain.setValueCurveAtTime(curve(true), m.t0, FADE);
@@ -116,8 +122,8 @@ export function createAudio(app) {
     const t = ctx.currentTime, size = clamp(n, 1, 12), more = size - 1; if (t - (last["@" + name] ?? -1) < 0.03) return; last["@" + name] = t;
     const o = { rate: pitch }; let who = name;
     if (name === "coin" && size > 1) who = "coins";
-    if (who === "coins") { o.gain = 0.9 + 0.05 * Math.min(more, 6); for (let i = 0; i < Math.min(6, Math.round(more)); i++) one(sprite, "coin", t + 0.07 + i * (0.05 + Math.random() * 0.03), { rate: pitch * (1 + 0.06 * ((i * 2) % 5) / 2), gain: 0.55, pan: Math.random() * 0.8 - 0.4 }); }
-    if (["strike", "pierce", "hurt", "block", "burn", "drum"].includes(name)) { o.gain = Math.min(1.7, 0.92 + 0.13 * more); o.rate = pitch * (1 - 0.022 * Math.min(more, 5)); if (size >= 3 && name !== "drum" && name !== "burn") one(sprite, "drum", t + (name === "strike" ? 0.085 : 0.01), { rate: 0.94, gain: Math.min(0.9, 0.3 + 0.1 * more) }); }
+    if (who === "coins") { o.gain = 0.9 + 0.05 * Math.min(more, 6); for (let i = 0; i < Math.min(6, Math.round(more)); i++) one(sprite, "coin", t + 0.07 + i * (0.05 + Math.random() * 0.03), { rate: pitch * [1, 4 / 3, 3 / 2, 3 / 4][i % 4], gain: 0.55, pan: Math.random() * 0.8 - 0.4 }); }
+    if (["strike", "pierce", "hurt", "block", "burn", "drum"].includes(name)) { o.gain = Math.min(1.7, 0.92 + 0.13 * more); if (!TUNED.has(name)) o.rate = pitch * (1 - 0.022 * Math.min(more, 5)); if (size >= 3 && name !== "drum" && name !== "burn") one(sprite, "drum", t + (name === "strike" ? 0.085 : 0.01), { rate: 0.94, gain: Math.min(0.9, 0.3 + 0.1 * more) }); }
     one(sprite, who, t, o);
     const big = DUCK[name]; if (big) { glide(duck.gain, big[0], t, 0.05); duck.gain.setTargetAtTime(1, t + big[1], 0.5); }
     if (name === "win" || name === "lose") heard = { name, at: t };
@@ -128,7 +134,7 @@ export function createAudio(app) {
     try { ctx = new AC({ latencyHint: "interactive" }); } catch { try { ctx = new AC(); } catch { broken = true; return; } }
     try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch { /* iPhone only: leave the silent switch and other music alone */ }
     const safe = ctx.createDynamicsCompressor(); safe.threshold.value = -5; safe.knee.value = 4; safe.ratio.value = 12; safe.attack.value = 0.002; safe.release.value = 0.16; safe.connect(ctx.destination);
-    bus = ctx.createGain(); duck = ctx.createGain(); sfxBus = ctx.createGain(); duck.connect(bus).connect(safe); sfxBus.connect(safe); bus.gain.value = 1.3 * loudness(setting("music", 0.5)); sfxBus.gain.value = 1.2 * loudness(setting("sfx", 0.8));
+    bus = ctx.createGain(); duck = ctx.createGain(); sfxBus = ctx.createGain(); duck.connect(bus).connect(safe); sfxBus.connect(safe); bus.gain.value = 1.3 * loudness(setting("music", 0.5)); sfxBus.gain.value = loudSfx();
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);     // older iPhones want a sound inside the tap itself
   }
   const resume = () => { clearTimeout(asleep); if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume?.()?.catch?.(() => {}); };
@@ -144,7 +150,7 @@ export function createAudio(app) {
   globalThis.document?.addEventListener("visibilitychange", seen); globalThis.addEventListener?.("pagehide", quiet(() => ctx?.suspend?.()?.catch?.(() => {}))); globalThis.addEventListener?.("pageshow", seen);
   app?.settings?.on?.(quiet((k, v) => {
     if (!ctx || stopped) return;
-    if (k === "sfx") { glide(sfxBus.gain, 1.2 * loudness(v), ctx.currentTime, 0.03); if (v > 0 && !sprite) sounds().catch(() => {}); }
+    if (k === "sfx") { glide(sfxBus.gain, loudSfx(), ctx.currentTime, 0.03); if (v > 0 && !sprite) sounds().catch(() => {}); }
     if (k === "music") { glide(bus.gain, 1.3 * loudness(v), ctx.currentTime, 0.06); if ((v > 0 ? wanted : null) !== (now?.name ?? null)) follow(); }
   }));
 
@@ -154,9 +160,9 @@ export function createAudio(app) {
     music: quiet(t => {
       const name = t === "tension" ? "table" : t || null; if (name && !TRACKS.includes(name)) return;
       lift = t === "tension" ? 0.8 : 0; wanted = name;
-      if (stopped) return wake(); if (ctx) follow(); else if (name && !broken && setting("music", 0.5) > 0) file(name === "table" ? "table-base" : name).catch(() => {});      // fetched before the first touch, played after it
+      if (stopped) return wake(); if (ctx) follow(); else if (name && !broken && setting("music", 0.5) > 0) file(name === "table" ? "table-calm" : name).catch(() => {});      // fetched before the first touch, played after it
     }),
-    /** 0 calm … 1 deadly: layers come in on the next bar line, over about two seconds */
+    /** 0 calm … 1 deadly (v2/js/tension.js): the band comes in on the next bar line */
     intensity: quiet(x => { level = clamp(x); if (ctx) blend(); }),
     /** the hall's own instrument, over the table music */
     hall: quiet(h => { const k = HALLS.includes(h) ? h : null; if (k === hall) return; hall = k; if (ctx) blend(); }),
