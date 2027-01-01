@@ -1,5 +1,4 @@
-// Where everything on the table goes, for every size of screen: the one arrangement that the classic table (js/battle.js)
-// and the tables of the new versions (v2/js/board.js) share. Only sums: nothing here touches the page.
+// Where everything on the table goes, for every size of screen: js/board.js puts it there. Only sums: nothing here touches the page.
 const RATIO = 669 / 440, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // W, H the room · st, sb the unsafe edges above and below · rv the rivals' seats in order · seat yours, or -1 · watching you're out · noHand your hand is put away · plays you have a place for cards

@@ -1,5 +1,5 @@
-// What every version's table has in common: following the session, choosing, discarding, buying, the order of a reveal, and the end.
-// A version is a View (v2/js/tables/*.js): it draws and moves things, and calls back with taps. It never touches the rules.
+// The battle screen's course: following the session, choosing, discarding, buying, the order of a reveal, and the end.
+// The View (js/board.js) draws and moves things, and calls back with taps. It never touches the rules.
 //
 // mountTable(root, app, { session, onEnd }, View) makes `t` (this class) and `new View(t, root)`. What a View may do with `t`:
 //   t.g the state to draw · t.seat whose hand this is (-1: nobody's) · t.phase · t.rivals() seats in order · t.name(i) · t.face(i, mood, crop) · t.back(i) backdrop colour
@@ -14,12 +14,13 @@
 //   setHearts(i, n, by) · setGold(i, n, by) · mood(i, m) · status(i, "" | "thinking" | "ready")
 //   bought(log, mine) · deal(names, kept) new hand, the first `kept` were already held · speak(i, text) -> element or function that removes the bubble · layout() the screen changed size
 // Hooks the lesson and tests look for: [data-seat=i] with .hearts and .gold inside · .hand [data-card=Name] buttons with aria-pressed · [data-act=play] · [data-act=back] · [data-deck=Faction] · [data-act=nobuy]
-import ET from "../../js/engine.js";
-import { describe } from "../../js/battle.js";
-import { plan, goal } from "../../js/reveal.js";
-import { bark } from "../../js/barks.js";
-import { HotseatSession } from "../../js/hotseat.js";
+import ET from "./engine.js";
+import { describe } from "./describe.js";
+import { plan, goal } from "./reveal.js";
+import { bark } from "./barks.js";
+import { HotseatSession } from "./hotseat.js";
 import { tension } from "./tension.js";
+import { follow, meet, howWon } from "./tale.js";
 import { cardEl, backEl, emblem, statIcon, holdToInspect, inspect, RATIO } from "./cards.js";
 
 const { INFO, FACTIONS } = ET;
@@ -150,7 +151,7 @@ export class Table {
     await this.setPhase("reveal"); const from = performance.now(), tap = e => { if (performance.now() - from > 250 && !e.target.closest?.("#modal,[data-noskip]") && !["Tab", "Shift", "Escape"].includes(e.key)) this.skip(); }; addEventListener("pointerdown", tap, true); addEventListener("keydown", tap, true);
     try {
       await this.call("lay", p.rows); this.sfx("drum"); await this.sleep(300);
-      this.sfx("flip"); await this.call("turn", p.rows); if (p.thrones.length) { this.sfx("throne"); this.app.scene.pulse?.("throne"); }
+      this.sfx("flip"); await this.call("turn", p.rows); if (p.thrones.length) { this.sfx(this.fanfare(p.thrones, p.win)); this.app.scene.pulse?.("throne"); }
       for (const s of p.stuck) this.v.refuse?.(null, `${s.seat === this.seat ? "You" : this.name(s.seat)} can’t pay`);
       if (p.pay.length) { add(p.pay, "setGold", x => -x.n); }
       await Promise.all([p.pay.length && this.call("pay", p.pay), this.sleep(p.thrones.length ? 1000 : 600)]);
@@ -172,6 +173,8 @@ export class Table {
     if (this.dead) return; this.rounds.push({ round: reveal.round, rows: reveal.rows, buys: [] }); this.show(this.session.g); this.say(this.words(reveal)); if (this.g.phase === "over") return;
     this.hand = this.here ? this.me().hand.slice() : []; this.sel = new Set(); this.picks = []; this.setPhase(this.here ? "wait" : "watch"); this.v.cards("new"); if (!watching) this.remark(reveal);
   }
+  // a Throne sounds in full when it is first seen with a lord, and in a play that wins with it; any other time it has a smaller sound
+  fanfare(list, win) { const t = this.session.tale || follow(this.session); return list.map(x => meet(t, x.seat, x.card) || win?.card === x.card && win.seats.includes(x.seat)).some(Boolean) ? "throne" : "throneSoft"; }
   hits(g) { return g.targets.some(t => t.to === this.seat && t.n) ? 1 : 0; }
   // for a View's strike(): one blow lands. Numbers, sound and mood
   land(from, to, n, pierce) { const mine = to === this.seat; if (n) { this.setHearts(to, this.h[to] - n); this.v.mood?.(to, "hurt"); this.v.mood?.(from, "smug"); this.sfx(pierce ? "pierce" : "strike", { n }); if (mine) { this.sfx("hurt", { n }); this.app.haptic(n > 1 ? 70 : 35); } } else { this.sfx("block"); this.v.mood?.(to, "smug"); if (mine) this.app.haptic(12); } }
@@ -211,25 +214,32 @@ export class Table {
     if (this.ended) return; this.ended = true; this.closeOwn(); this.hush?.(); if (this.seat !== this.session.seat) this.rebuild(); const g = this.g = this.session.g, w = e.winner || g.winner, won = this.seat >= 0 && w.ids.includes(this.seat), glad = won || this.seat < 0, lords = w.ids;
     this.show(g); this.quiet(); for (const i of lords) this.v.mood?.(i, "smug"); await this.setPhase("over"); if (this.dead) return;
     this.app.scene.set(glad ? "victory" : "defeat"); this.app.audio.music(glad ? "victory" : "defeat"); this.sfx(glad ? "win" : "lose"); const head = won ? lords.length > 1 ? "You share the throne" : "The throne is yours" : lords.length > 1 ? "The throne is shared" : `${this.name(lords[0])} takes the throne`;
-    // a campaign has its own page for how it went, so the table only holds the moment
-    if (this.session.mode === "campaign" && this.onEnd) { this.say(head); if (won) try { this.app.fx.confetti(); } catch (e) {} await this.sleep(1500); if (!this.dead && !this.left_) { this.left_ = true; this.onEnd({ session: this.session, winner: w, won, tie: lords.length > 1 }); } return; }
-    const talker = won ? g.players.map(p => p.id).filter(i => i !== this.seat && !lords.includes(i) && this.meta(i).rosterId)[0] : lords.find(i => this.meta(i).rosterId), line = talker != null ? bark(this.meta(talker).rosterId, won ? "out" : "win") : null;
+    const campaign = this.session.mode === "campaign", how = howWon(w, this.seat, i => this.name(i));   // a campaign goes on to a page of its own, where the lords have their say
+    const talker = campaign ? null : won ? g.players.map(p => p.id).filter(i => i !== this.seat && !lords.includes(i) && this.meta(i).rosterId)[0] : lords.find(i => this.meta(i).rosterId), line = talker != null ? bark(this.meta(talker).rosterId, won ? "out" : "win") : null;
     let deeds = []; try { deeds = this.app.parts.records.lastDeeds() || []; } catch (e) {}
     const acts = this.nextSteps({ session: this.session, winner: w, won, tie: lords.length > 1 });
-    const d = el(`<div class="tb-end ${glad ? "won" : "lost"}" data-noskip><div class="tb-win n${Math.min(3, lords.length)}">${lords.slice(0, 3).map(i => `<div class="tb-bust" style="background:${this.back(i)}">${this.face(i, "smug", "bust")}</div>`).join("")}${w.card ? `<div class="tb-wincard"></div>` : ""}</div>
-      <div class="tb-fin"><h1>${esc(head)}</h1>${line ? `<p class="tb-quote">${talker === lords[0] ? "" : `<i class="tb-medal" style="background:${this.back(talker)}">${this.face(talker, won ? "hurt" : "smug")}</i>`}<span>${esc(line)}</span></p>` : ""}
-      <ul class="tb-rank">${[...g.players].sort((a, b) => lords.includes(b.id) - lords.includes(a.id) || b.alive - a.alive || b.h - a.h || b.g - a.g).map(p => `<li class="${p.alive ? "" : "out"}" aria-label="${esc(this.name(p.id))}: ${many(p.h, "heart")}, ${p.g} gold"><i class="tb-medal" style="background:${this.back(p.id)}">${this.face(p.id, p.alive ? "calm" : "out")}</i><span class="tb-h">${heartsHtml(p.h, 0)}</span><span class="tb-g">${goldHtml(p.g)}</span></li>`).join("")}</ul>
-      ${deeds.length ? `<p class="tb-deeds">${deeds.map(x => `<span>${this.app.parts.records.seal?.(x.id) || ""}${esc(x.name || "")}</span>`).join("")}</p>` : ""}<div class="tb-next"></div></div></div>`);
-    if (w.card) { const c = cardEl(w.card, { caption: true }); d.querySelector(".tb-wincard").append(c); }
+    const quote = line ? `<p class="tb-quote"><q>${esc(line)}</q>${lords.includes(talker) ? "" : ` <span>${esc(this.name(talker))}</span>`}</p>` : "";
+    const d = el(`<div class="tb-end ${glad ? "won" : "lost"}" data-noskip><header class="tb-top"><div class="tb-crowned">${lords.slice(0, 3).map(i => `<i class="tb-medal" style="background:${this.back(i)}">${this.face(i, "smug")}<span>${statIcon("crown")}</span></i>`).join("")}</div><h1>${esc(head)}</h1><p class="tb-how">${esc(how)}</p>${quote}</header>
+      ${this.session.mode === "tutorial" ? "" : this.summary(w)}
+      ${deeds.length ? `<p class="tb-deeds">${deeds.map(x => `<span>${this.app.parts.records.seal?.(x.id) || ""}${esc(x.name || "")}</span>`).join("")}</p>` : ""}<div class="tb-next"></div></div>`);
+    d.querySelector(".tb-rounds")?.addEventListener("click", () => this.log());
     acts.forEach(([label, fn], k) => { const b = el(`<button type="button" class="btn ${k ? "" : "primary"}">${esc(label)}</button>`); b.dataset.act = k ? "leave" : "continue"; b.onclick = () => { if (this.left_) return; this.left_ = true; this.sfx("tap"); fn(); }; d.querySelector(".tb-next").append(b); });
-    this.root.append(d); document.querySelector("#toasts")?.replaceChildren(); this.say(head); if (!this.modalUp()) d.querySelector(".btn").focus({ preventScroll: true }); if (won) try { this.app.fx.confetti(); } catch (e) {}
+    this.root.append(d); document.querySelector("#toasts")?.replaceChildren(); this.say(`${head}. ${how}`); if (!this.modalUp()) d.querySelector(".btn").focus({ preventScroll: true }); if (won) try { this.app.fx.confetti(); } catch (e) {}
+  }
+  // what everybody did: the winner first, then whoever lasted longest
+  summary(w) {
+    const g = this.g, t = this.session.tale || follow(this.session), who = i => i === this.seat ? "You" : this.name(i), L = i => t.lords[i], won = p => w.ids.includes(p.id);
+    const order = [...g.players].sort((a, b) => won(b) - won(a) || b.alive - a.alive || L(b.id).out - L(a.id).out || b.h - a.h || b.g - a.g), by = x => x.by.length === 1 ? `<span class="tb-by">, by ${x.by[0] === this.seat ? "you" : esc(this.name(x.by[0]))}</span>` : "";
+    return `<section class="tb-tale"><header><h2>After ${many(g.round, "round")}</h2><button type="button" class="tb-rounds">Round by round</button></header>
+      <table><thead><tr><th scope="col"><span class="tb-sr">Lord</span></th><th scope="col">Damage</th><th scope="col">Blocks</th><th scope="col">Earned</th><th scope="col">Bought</th></tr></thead><tbody>${order.map(p => { const x = L(p.id); return `
+        <tr class="${won(p) ? "won" : p.alive ? "" : "out"}"><th scope="row"><div><i class="tb-medal" style="background:${this.back(p.id)}">${this.face(p.id, won(p) ? "smug" : p.alive ? "calm" : "out")}</i><p><b>${esc(who(p.id))}</b><small>${p.alive || won(p) ? `<span class="tb-h" aria-label="${many(Math.max(0, p.h), "heart")}">${statIcon("heart")}${Math.max(0, p.h)}</span><span class="tb-g" aria-label="${p.g} gold">${statIcon("gold")}${p.g}</span>` : x.out ? `Out in round ${x.out}${by(x)}` : "Out"}</small></p></div></th><td>${x.damage}</td><td>${x.blocks}</td><td>${x.earned}</td><td>${x.bought}</td></tr>`; }).join("")}</tbody></table>${t.rounds < g.round ? `<p>Counted from round ${g.round - t.rounds + 1} on.</p>` : ""}</section>`;
   }
   nextSteps(r) {
     const { app, session: s } = this, leave = () => { s.leave?.(); app.session = null; }, title = ["Title", () => app.quit()];
     if (s.mode === "quick" && s.cfg) { const { seed, player, ...cfg } = s.cfg; return [["Play again", () => app.startLocal(cfg)], ["Other lords", () => { leave(); app.go("setup"); }], title]; }
     if (s.mode === "hotseat") { const { seed, ...cfg } = s.cfg; return [["Play again", () => app.play(new HotseatSession(cfg))], title]; }
     if (s.mode === "online") return [["Back to the table", () => { leave(); app.go("online"); }], title];
-    return [["Go on", () => this.onEnd?.(r)]];
+    return [["Go on", () => this.onEnd?.(r)]];   // the campaign, and the lesson
   }
 
   // ---------- what the lords say ----------

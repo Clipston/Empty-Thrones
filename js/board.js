@@ -1,12 +1,12 @@
-// The table of the new versions: the classic game's board (js/places.js says where things go, css/battle.css how they look), played by v2/js/table.js.
-// What the new versions add to it: what a choice adds or takes shown beside the real numbers, the redrawn lords and their moods, cards that act on each other
-// (clash.js), decks that hover with "Don't buy" right beside them. Each version (tables/*.js) is this board with touches of its own.
+// The table: js/places.js says where things go, css/battle.css and css/board.css how they look, and js/table.js plays it.
+// What a choice adds or takes shown beside the real numbers, the redrawn lords and their moods, cards that act on each other
+// (clash.js), decks that hover with "Don't buy" right beside them, and busts in arched niches that lean forward when their lord acts.
 import { el, esc, clamp, uniq, heartsHtml, goldHtml, stall, stallFit, stock, settled } from "./table.js";
 import { cardEl, backEl, emblem, flip, setCard, setCount, cardText, thoughts, statIcon, moveIcon, facIcon, FAN, RATIO } from "./cards.js";
 import { Clash } from "./clash.js";
-import { describe } from "../../js/battle.js";
-import { places } from "../../js/places.js";
-import ET from "../../js/engine.js";
+import { describe } from "./describe.js";
+import { places } from "./places.js";
+import ET from "./engine.js";
 
 const { INFO, FACTIONS } = ET, COMP = { locked: "B", reveal: "B", buy: "C", bought: "C", over: "D" };
 const svg = d => `<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">${d}</svg>`;
@@ -24,7 +24,7 @@ const rect = e => { const r = e?.getBoundingClientRect?.(); return r && r.width 
 const line = (title, text = "") => `${title ? `<h2>${esc(title)}</h2>` : ""}${text ? `<p>${esc(text)}</p>` : ""}`;
 
 export class Board {
-  constructor(t, root) { this.t = t; this.root = root; this.seats = {}; this.held = []; this.crop = "face"; this.kind = ""; this.clash = new Clash(this, this.art?.()); }
+  constructor(t, root) { this.t = t; this.root = root; this.seats = {}; this.held = []; this.crop = "bust"; this.kind = "ct"; this.clash = new Clash(this, this.art?.()); }
   // ---------- drawing ----------
   build() {
     const t = this.t; if (this.hand) FAN.release(this.hand); this.el?.remove(); this.seats = {}; this.held = []; this.hang = null; this.stay = ""; this.names_ = {};
@@ -112,7 +112,7 @@ export class Board {
   // ---------- words, and the main button ----------
   say(html, tone = "", passing) { const n = this.said = (this.said || 0) + 1; if (passing) this.t.later(passing, () => { if (this.said === n) this.say(...(this.stay || [""])); }); else this.stay = [html, tone]; this.sayEl.dataset.tone = tone; this.sayEl.classList.toggle("none", !html); if (this.sayIn.innerHTML === html) return; this.sayIn.innerHTML = html; this.fitSay(); }
   fitSay() { const e = this.sayEl; delete e.dataset.fit; if (!this.L) return; const room = this.L.say.h - (this.L.shape === "tall" ? 0 : 20); for (const f of [1, 2, 3]) { if (this.sayIn.offsetHeight <= room) return; e.dataset.fit = f; } }
-  // while choosing: what a play does, as the classic's tokens, and in words only what the numbers can't show
+  // while choosing: what a play does, as tokens, and in words only what the numbers can't show
   words(d = this.pre) {
     const t = this.t, p = t.phase, g = t.g; if (p === "watch") return this.say(t.here ? "" : line(t.seat >= 0 ? "You’re out" : "The game goes on")); if (p === "discard") return this.say(line(t.need > 1 ? `Choose ${t.need} cards to discard` : "Choose a card to discard"), "ask"); if (p !== "choose") return this.say("");
     if (t.stuck) return this.say(line("Nothing you can play"), "bad"); if (!d) return this.say(line("Choose a card", g.round < 3 ? "Cards of the same faction can be played together." : ""));
@@ -179,7 +179,7 @@ export class Board {
   heal(list) { return this.clash.heal(list); }
   drop(list) { return this.clash.toll(list); }
   unmet(list) { return this.clash.unmet(list); }
-  // coins from one place on the board to another, and a heart that breaks: each version has its own
+  // coins from one place on the board to another, and a heart that breaks
   coins(a, b, n) { return this.t.fx("coins", this.clash.page(a), this.clash.page(b), n); }
   struck(s, n) { this.t.fx("hearts", s.hearts, n); }
   // a loose card in the air, its middle at x, y
@@ -203,7 +203,7 @@ export class Board {
   // your new card: up from the deck, turned over for you, then into your hand
   async arrive(b, from) {
     const t = this.t, { W, H } = this.L, w = Math.min(W * .56, (H - 150) * .6 / RATIO, 260), h = w * RATIO, top = Math.max(16, (H - h - 96) / 2), c = backEl(b.fac), veil = el(`<div class="bt-veil"></div>`); this.el.append(veil); c.style.cssText = `--card-w:${w}px;left:${(W - w) / 2}px;top:${top}px`; this.fly.append(c);
-    if (from) await t.from(c, from, 420); if (t.dead) return; t.sfx(INFO[b.card].throne ? "throne" : "flip"); await flip(c, b.card, t.still || t.skipping ? 0 : 420 / t.rate()); if (t.dead) return; if (INFO[b.card].throne) t.fx("spark", c, "#f0d68a");
+    if (from) await t.from(c, from, 420); if (t.dead) return; t.sfx(INFO[b.card].throne ? t.fanfare([{ seat: t.seat, card: b.card }]) : "flip"); await flip(c, b.card, t.still || t.skipping ? 0 : 420 / t.rate()); if (t.dead) return; if (INFO[b.card].throne) t.fx("spark", c, "#f0d68a");
     const note = el(`<div class="bt-new"><b>${esc(b.card)}</b></div>`); note.append(...thoughts(cardText(b.card))); note.style.top = top + h + 10 + "px"; this.el.append(note);
     await new Promise(r => { const end = () => { clearTimeout(a); clearTimeout(z); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); r(); }, z = setTimeout(end, Math.max(900, 2400 / t.rate())), a = setTimeout(() => { addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 250); });
     note.remove(); veil.remove(); if (t.dead) return; const at = rect(c); t.hand = t.me().hand.slice(); this.cards("new"); c.remove(); const last = this.held[t.hand.lastIndexOf(b.card)]; if (last && at) { const e = last.el.querySelector(".card-obj"), to = rect(e); if (to) await t.anim(last.el, [{ transform: `translate(${at.left + at.width / 2 - to.left - to.width / 2}px,${at.top + at.height / 2 - to.top - to.height / 2}px) scale(${at.width / to.width})`, transformOrigin: "50% 40%" }, { transform: "none", transformOrigin: "50% 40%" }], 340); } t.sfx("deal");

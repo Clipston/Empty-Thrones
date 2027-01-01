@@ -144,8 +144,8 @@ export function record(session, app) {
   }
   store.set(KEY, all);
   const news = fresh.slice();
-  // one line for all of them, or they pile up over the campaign's scenes; the results page has its own list
-  if (news.length) { const names = news.map(d => d.name), last = names.pop(); app?.audio?.play?.("achievement"); if (app?.screen !== "results") app?.toast?.(names.length ? `Deeds done: ${names.join(", ")} and ${last}` : `Deed done: ${last}`); }
+  // one line for all of them, or they pile up; the end of the game has its own list
+  if (news.length) { const names = news.map(d => d.name), last = names.pop(); app?.audio?.play?.("achievement"); app?.toast?.(names.length ? `Deeds done: ${names.join(", ")} and ${last}` : `Deed done: ${last}`); }
   return news;
 }
 

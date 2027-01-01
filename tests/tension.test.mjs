@@ -2,11 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { tension } from "../v2/js/tension.js";
+import { tension } from "../js/tension.js";
 
 const lord = (o = {}) => ({ h: 3, g: 3, alive: true, hand: ["Strike", "Shield", "Gather"], deck: [], disc: [], ...o });
 const at = (players, round = 1, opts) => tension({ players, round }, 0, opts);
-const CALM = 0.06, STIR = 0.32, WAR = 0.58;      // where v2/js/audio.js begins the short strings, has most of them, and has the brass and war drums well in
+const CALM = 0.06, STIR = 0.32, WAR = 0.58;      // where js/audio.js begins the short strings, has most of them, and has the brass and war drums well in
 
 test("a fresh table is calm", () => { for (const n of [2, 3, 6]) assert.ok(at(Array.from({ length: n }, () => lord())) < CALM); });
 test("your last heart brings the war drums, and a rival's danger doesn't feel like yours", () => {
@@ -34,11 +34,11 @@ test("the numbers on screen count, not the ones still to be shown; and a spectat
   assert.doesNotThrow(() => tension({ round: 9, players: [lord({ alive: false, h: 0 }), lord()] }, 0));
 });
 test("every hall and every map has music of its own, every recording is there, and a hall's three layers are equally long", () => {
-  const src = readFileSync(new URL("../v2/js/audio.js", import.meta.url), "utf8"), js = n => JSON.parse(src.match(new RegExp(`const ${n} = (\\{.*?\\});`, "s"))[1].replace(/([{,]\s*)(\w+):/g, '$1"$2":')), LOOP = js("LOOP"), PLACES = js("PLACES");
-  const campaigns = readFileSync(new URL("../v2/js/campaign.js", import.meta.url), "utf8"), moods = new Set([...campaigns.matchAll(/mood: "(\w+)"/g)].map(m => m[1]));
+  const src = readFileSync(new URL("../js/audio.js", import.meta.url), "utf8"), js = n => JSON.parse(src.match(new RegExp(`const ${n} = (\\{.*?\\});`, "s"))[1].replace(/([{,]\s*)(\w+):/g, '$1"$2":')), LOOP = js("LOOP"), PLACES = js("PLACES");
+  const campaigns = readFileSync(new URL("../js/campaign.js", import.meta.url), "utf8"), moods = new Set([...campaigns.matchAll(/mood: "(\w+)"/g)].map(m => m[1]));
   for (const m of moods) assert.ok(PLACES.table.includes(m), m); for (const id of ["seat", "walk", "kitchen"]) assert.ok(PLACES.campaign.includes(id) && campaigns.includes(`id: "${id}"`), id);
   const files = ["title", ...PLACES.campaign.map(p => `campaign-${p}`), ...PLACES.table.flatMap(p => ["calm", "stir", "storm"].map(k => `${p}-${k}`))]; assert.deepEqual(Object.keys(LOOP).sort(), files.toSorted());
   for (const p of PLACES.table) for (const k of ["stir", "storm"]) assert.deepEqual(LOOP[`${p}-${k}`], LOOP[`${p}-calm`], p);
-  for (const n of [...files, "victory", "defeat", "sfx"]) assert.ok(existsSync(new URL(`../v2/audio/${n}.mp3`, import.meta.url)), n);
-  assert.deepEqual(readdirSync(new URL("../v2/audio/", import.meta.url)).filter(f => !f.startsWith("sfx")).map(f => f.replace(".mp3", "")).sort(), [...files, "victory", "defeat"].sort(), "nothing is shipped that is never played");
+  for (const n of [...files, "victory", "defeat", "sfx"]) assert.ok(existsSync(new URL(`../audio/${n}.mp3`, import.meta.url)), n);
+  assert.deepEqual(readdirSync(new URL("../audio/", import.meta.url)).filter(f => !f.startsWith("sfx")).map(f => f.replace(".mp3", "")).sort(), [...files, "victory", "defeat"].sort(), "nothing is shipped that is never played");
 });

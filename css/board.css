@@ -1,4 +1,4 @@
-/* The board of the new versions: css/battle.css draws the classic table, this adds what the new versions show on it (v2/js/board.js). */
+/* What the board (js/board.js) shows on the table of css/battle.css. */
 .bd-under{inset:0;pointer-events:none;z-index:0}
 .bd-pic{width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--back);box-shadow:0 0 0 1.5px #1a110a,0 0 0 3px var(--edge)}
 .bd .bt-face{width:calc(var(--f) - 6px);margin:3px}
@@ -9,7 +9,7 @@
 .bd-by.done{opacity:0;transform:translate(-14px,-50%) scale(.5)}
 @keyframes bd-by{from{opacity:0;transform:translate(10px,-50%) scale(.6)}}
 .bd .gold b{display:inline-block;font-variant-numeric:lining-nums tabular-nums}
-/* cards that act on each other (v2/js/clash.js). Sizes are shares of the card they belong to */
+/* cards that act on each other (js/clash.js). Sizes are shares of the card they belong to */
 .cl-sword,.cl-heart{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 5px 4px rgba(0,0,0,.6))}.cl-sword svg,.cl-heart svg{display:block;width:100%;height:100%;overflow:visible}
 .cl-hollow{position:absolute;z-index:2;left:31.5%;top:31%;width:37%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#5a1713,#2c0907 75%);box-shadow:inset 0 2px 7px rgba(0,0,0,.8);transition:opacity .24s}.cl-hollow[data-move=Shield]{background:radial-gradient(circle at 50% 42%,#26344f,#101828 75%)}.cl-hollow[data-move=Gather]{background:radial-gradient(circle at 50% 42%,#54442c,#241a0e 75%)}.cl-hollow.back{opacity:0}
 .cl-guard{position:absolute;z-index:4;left:24%;top:22%;width:52%;line-height:0;filter:drop-shadow(0 4px 5px rgba(0,0,0,.75))}.cl-guard svg{display:block;width:100%;height:auto;overflow:visible}.cl-guard .cl-nicks{position:absolute;inset:0;height:100%}
@@ -32,4 +32,8 @@
 .bd[data-shape=short] .hand{z-index:5}
 .bd .bt-say.none{opacity:0}
 .hand .card.wins .card-obj{box-shadow:0 0 0 3px #ffe7a6,0 0 30px 9px rgba(255,214,120,.8)!important}
-.bd:has(.bt-new) :is(.pl-n,.tb-say,.wr-say){opacity:0!important}
+.bd:has(.bt-new) :is(.pl-n,.tb-say){opacity:0!important}
+/* the lords: painted busts in their niches */
+.ct .bt-seat:not(.me) .bd-pic{border-radius:50% 50% 7px 7px/46% 46% 7px 7px;box-shadow:inset 0 8px 20px rgba(0,0,0,.4),0 0 0 1.5px #1a110a,0 0 0 3px var(--edge)}
+.ct .bt-seat:not(.me) .bd-pic svg{width:100%;height:auto;aspect-ratio:4/5}
+.ct .bt-face{transition:scale .3s var(--ease)}.ct .acting .bt-face{scale:1.14}

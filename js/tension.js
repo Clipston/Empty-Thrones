@@ -1,6 +1,6 @@
-// How tense the table is for one lord, 0 … 1: the music climbs with it (v2/js/audio.js). Three things count: your hearts running out, you close to winning, a rival close to winning.
+// How tense the table is for one lord, 0 … 1: the music climbs with it (js/audio.js). Three things count: your hearts running out, you close to winning, a rival close to winning.
 // Only what everyone can see, plus, unless `secret` is false, your own cards: music must never give away a card.
-import ET from "../../js/engine.js";
+import ET from "./engine.js";
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const HUNCH = .55;      // a goal is this alarming while its Throne hasn't been seen with that lord

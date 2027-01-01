@@ -1,9 +1,9 @@
-"""python build.py [names...]   renders the music to dev/audio/wav and v2/audio/*.mp3, and with --js writes how long each loop is into v2/js/audio.js. See README.md."""
+"""python build.py [names...]   renders the music to dev/audio/wav and audio/*.mp3, and with --js writes how long each loop is into js/audio.js. See README.md."""
 import os; os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import sys, re, glob, json, hashlib, subprocess, time, importlib
 from concurrent.futures import ProcessPoolExecutor
 from orchestra import *; from mix import *
-HERE = os.path.dirname(os.path.abspath(__file__)); WAV = ROOT + "/dev/audio/wav"; OUT = ROOT + "/v2/audio"; LENGTHS = ROOT + "/dev/audio/lengths.json"
+HERE = os.path.dirname(os.path.abspath(__file__)); WAV = ROOT + "/dev/audio/wav"; OUT = ROOT + "/audio"; LENGTHS = ROOT + "/dev/audio/lengths.json"
 LEAD = .5      # seconds rendered before beat one (a hand that rushes, a cymbal that swells into it)
 PAD = .3       # the file carries this much of the loop again on either side, so its edges and the encoder's padding never matter
 JOIN = 5       # the victory's quiet loop joins this far into its first round, where the last chord has died away
@@ -44,7 +44,7 @@ def finish(a):
     track, after = a; t0 = time.time(); x = produce(track, after); size = encode(x, track.name, 128 if track.name.endswith(("-stir", "-storm")) else 160); return f"{track.name:16s} {len(x)/SR:6.1f}s {size/1e6:.2f}MB  {lufs(x):.1f} LUFS  peak {true_peak(x):.1f} dB  ({time.time()-t0:.0f}s)"
 def write_js(T):
     """file -> [length of the loop, length of a bar]"""
-    js = ROOT + "/v2/js/audio.js"; s = open(js).read(); loops = ", ".join(f'{json.dumps(n) if "-" in n else n}: [{round(t.period, 4):g}, {t.bar:g}]' for n, t in T.items() if t.loop and n != "after"); s2 = re.sub(r"(const LOOP = )\{.*?\};", lambda m: m[1] + "{ " + loops + " };", s, count=1, flags=re.S)
+    js = ROOT + "/js/audio.js"; s = open(js).read(); loops = ", ".join(f'{json.dumps(n) if "-" in n else n}: [{round(t.period, 4):g}, {t.bar:g}]' for n, t in T.items() if t.loop and n != "after"); s2 = re.sub(r"(const LOOP = )\{.*?\};", lambda m: m[1] + "{ " + loops + " };", s, count=1, flags=re.S)
     if "victory" in T: s2 = re.sub(r"(const AFTER = )\{.*?\};", lambda m: f'{m[1]}{{ at: {round(PAD + T["victory"].period + JOIN, 4):g}, period: {round(T["after"].period, 4):g} }};', s2, count=1)
     if s2 != s: open(js, "w").write(s2)
 if __name__ == "__main__":

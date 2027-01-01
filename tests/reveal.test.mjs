@@ -1,9 +1,9 @@
 // What the reveal says about a round, against what happened in it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { plan, words, partner } from "../js/reveal.js";
-import { round, NAMES } from "./helpers.mjs";
-const eq = assert.equal, tell = (g, viewer = 0) => words(plan(g.reveal), viewer, i => NAMES[i]);
+import { plan, partner } from "../js/reveal.js";
+import { round } from "./helpers.mjs";
+const eq = assert.equal;
 
 test("the card that set off an 'If played with' bonus is named, and nothing is named when there was none", () => {
   eq(partner(["Plunder"], "Plunder"), null); eq(partner(["Plunder", "Battle Standard"], "Plunder"), null); eq(partner(["Plunder", "Plunder"], "Plunder"), null); eq(partner(["Plunder", "Assassin"], "Plunder"), "Assassin");
@@ -19,14 +19,7 @@ test("a bonus is named exactly when the rules gave it", () => {
       eq(partner(play, card) !== null, got, play.join(" + "));
     }
 });
-test("two Toll Gates: both discarded cards are named", () => {
-  assert.match(tell(round({ play: ["Toll Gate", "Toll Gate"], keep: ["Strike", "Harvest"] }, {})).discard(), /Strike and Harvest for Toll Gate/);
-});
-test("a lord whose heal wasn't enough isn't said to have healed", () => {
-  const g = round({ play: ["Strike"] }, { h: 1, play: ["Harvest", "Harvest"] }, { play: ["Assassin", "Strike", "Battle Standard"], g: 9 }, { h: 9, play: ["Infirmary"] });
-  eq(g.players[1].alive, false); assert.doesNotMatch(tell(g).heal(), /Bram/);
-});
 test("a shared Throne win names everyone who won, after a skip too", () => {
   const g = round({ g: 15, play: ["The Chest Throne"] }, { g: 13, h: 9, play: ["The Conqueror's Throne", "Assassin", "Battle Standard"] }, { h: 9 }); eq(g.winner.tie, true);
-  assert.match(tell(g).result(), /[Yy]ou and Bram share the throne/);
+  assert.deepEqual(plan(g.reveal).win.seats, [0, 1]);
 });

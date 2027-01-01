@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import ET from "../js/engine.js";
-import { describe } from "../js/battle.js";
+import { describe } from "../js/describe.js";
 import { table, lcg } from "./helpers.mjs";
 
 // faction, move, cost: as printed

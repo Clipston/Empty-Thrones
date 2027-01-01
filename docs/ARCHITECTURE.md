@@ -5,11 +5,12 @@ A static page with native ES modules. No build step, no dependencies, no network
 
 **The rules belong to the designer.** `js/engine.js` is the playtest's engine (v131), checked against the original in
 `tests/fixtures/playtest-engine.cjs`. Never change a rule, a cost, a card or a card's text to suit the game around it.
-Card faces are the designer's art in `cards/*.webp` (440×669) and are always shown as they are, in every version: no redrawing, no overlays that hide text.
+Card faces are the designer's art in `cards/*.webp` (440×669) and are always shown as they are: no redrawing, no overlays that hide text.
 Their words are set slightly larger than first drawn, by `tools/cards-print.py` from `tools/cards-print.json`, which also says where each line breaks.
 Words beside a card keep the same grouping (`thoughts()` in `js/cards.js`): each sentence on its own line, a condition together, then what it gives.
 
 ## Look
+What the designer asked for, and the touches on the table: `docs/LOOK.md`.
 A torch-lit throne hall at night: iron frames, brass edges, parchment, and the three factions' colours from the cards
 (Helmet copper, Castle violet, Chest green). One palette in day and night. Tokens and shared classes (`.btn`, `.panel`, `.sheet`) are in `css/base.css`.
 Names and titles use `--display` (IM Fell English SC), everything read in play uses `--body` (Crimson Text, the cards' own face).
@@ -31,20 +32,24 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/ai.js` | `install(ET)` | bots: levels and personas |
 | `js/scene.js` | `createScene(canvas, app)` | the hall behind everything |
 | `js/fx.js` | `createFx(canvas, app)` | particles and impacts over everything |
-| `js/audio.js` | `createAudio(app)` | music and sounds, all synthesised |
+| `js/audio.js` `js/tension.js` `audio/` | `createAudio(app)`, `tension()` | recorded music and sounds (made by `tools/music/`), and how tense the music is |
 | `js/cards.js` `css/cards.css` | card elements | see below |
 | `js/portraits.js` | `portrait()`, `crest()` | drawn faces and crests |
-| `js/battle.js` `css/battle.css` | `screens.battle` | the table |
-| `js/places.js` | `places()` | where everything on the table goes, shared with the new versions' tables |
-| `js/reveal.js` | `playReveal(ctx)` | the reveal, step by step |
-| `js/menus.js` `css/menus.css` | `screens.title/setup/settings/results`, `openPause(app)` | |
-| `js/campaign.js` `js/barks.js` `css/campaign.css` | `screens.campaign`, `resume(app, save)`; `bark()` | |
-| `js/tutorial.js` `css/tutorial.css` | `screens.tutorial` | |
+| `js/battle.js` | `screens.battle` | joins the two below |
+| `js/table.js` `css/table.css` | `mountTable()` | the course of a battle: choosing, buying, the order of a reveal, the end and its summary |
+| `js/board.js` `js/clash.js` `css/battle.css` `css/board.css` | `Board`, `Clash` | the table as it is drawn, and the cards acting on each other |
+| `js/describe.js` | `describe()` | what a choice does, in words |
+| `js/tale.js` | `follow(session)`, `meet()`, `howWon()` | what every lord did in a game |
+| `js/places.js` | `places()` | where everything on the table goes |
+| `js/reveal.js` | `plan()`, `goal()`, `partner()` | a round's events, sorted for showing |
+| `js/menus.js` `css/menus.css` | `screens.title/setup/settings`, `openPause(app)` | |
+| `js/campaign.js` `css/campaign.css` | `screens.campaign`, `resume(app, save)` | the three campaigns |
+| `js/seat.js` `js/story.js` `js/barks.js` | `BATTLES`, `setup()`; the campaigns' words; `bark()` | the thirteen battles of The Vacant Seat; what the lords say |
+| `js/tutorial.js` `js/lesson.js` `css/tutorial.css` | `screens.tutorial`; `TutorialSession`, `Coach` | the lesson's script, and what runs it |
 | `js/online.js` `css/online.css` | `screens.online`, `available()` | |
 | `js/hotseat.js` | `screens.hotseat`, `HotseatSession`, `resume(app, save)` | |
 | `js/codex.js` `css/codex.css` | `screens.codex`, `openRules(app)` | cards and rules |
 | `js/records.js` | `screens.records`, `record(session, app)` | tallies and deeds |
-| `v2/` | `version(id, app)` in `v2/js/index.js` | the other versions: parts and screens laid over these by `app.setVersion(id)`, see `docs/V2.md` |
 
 A screen is `(root, app, params) => cleanup?`. `root` is an empty `<section class="screen NAME">`. Scope CSS under `.NAME` (or a prefix) so parts don't collide.
 Each part must import without side effects on the page, and must survive any other part missing (`app.fx`, `app.scene`, `app.audio` are inert stand-ins when absent;
@@ -74,8 +79,8 @@ Subclasses use `waitFor(kind)` **before** emitting `choose`/`buy`.
 ## `app`
 `app.go(screen, params)` · `app.play(session, {onEnd})` · `app.startLocal({rivals, level, start, mode, battle}, {onEnd})` · `app.resume()` · `app.hasSave()` · `app.quit()` ·
 `app.toast(text)` · `await app.modal(htmlOrEl, {dismiss, cls})` → `data-close` value · `app.haptic(ms)` · `app.reduced()` · `app.settings.get/set/on/all` · `app.store.get/set`.
-Settings: `name, crest, music 0..1, sfx 0..1, speed (0.5 slow, 1, 2 fast), reduceMotion, haptics, confirmPlay`. Screens: `title setup settings results battle campaign tutorial online hotseat codex records`.
-`results` gets `{ session, winner, won, tie }` from the battle screen's `onEnd`. Levels: `squire` (easy), `knight` (normal), `king` (hard).
+Settings: `name, crest, music 0..1, sfx 0..1, speed (0.5 slow, 1, 2 fast), reduceMotion, haptics, confirmPlay`. Screens: `title setup settings battle campaign tutorial online hotseat codex records`.
+`onEnd` gets `{ session, winner, won, tie }` once the player leaves the end of a battle (the campaign and the lesson use it). Levels: `squire` (easy), `knight` (normal), `king` (hard).
 
 ### `app.scene` (canvas behind the UI)
 `set(mood, opts?)` with mood `title | table | iron | stone | gold | regent | victory | defeat | quiet`, cross-fading · `pulse(kind)` (`strike|shield|gold|throne`: the torches answer) · `pause(bool)`.
@@ -86,7 +91,7 @@ A point is `{x,y}` or an element (its centre).
 
 ### `app.audio`
 `unlock()` (on first tap; the module attaches its own listener) · `music(track|null)` with `title | table | tension | campaign | victory | defeat` · `play(name, {n?, pitch?})` with
-`tap select deselect deal flip strike pierce block coin coins heal hurt knockout burn buy shuffle throne win lose error turn lock page achievement`.
+`tap select deselect deal flip strike pierce block coin coins heal hurt knockout burn buy shuffle throne throneSoft win lose error turn lock page achievement`.
 
 ### `js/cards.js`
 `cardEl(name, {size, button, selected, disabled})` → element with `.card`, `data-card=name` (img + accessible label with name, move, cost and text) · `backEl(faction, {size})` · `flip(el, name, ms)` ·
@@ -94,12 +99,7 @@ A point is `{x,y}` or an element (its centre).
 Sizes come from CSS `--card-w`; aspect 440/669.
 
 ### `js/portraits.js`
-`portrait(rosterId, {mood})` → SVG string, square viewBox 0 0 200 200, `mood`: `calm | smug | hurt | angry | out`. `crest(name)` → SVG string, same viewBox. `face(meta, mood)` → whichever fits a session meta.
-
-### `js/reveal.js` `playReveal(ctx)`
-`ctx = { app, session, before, reveal, stage, speed }`. `stage` comes from the battle screen:
-`seatEl(i)`, `heartsEl(i)`, `goldEl(i)`, `deckEl(faction)`, `goneEl()`, `discEl(i)`, `centre()` (element), `setHearts(i,n)`, `setGold(i,n)`, `setMood(i, mood)`, `caption(text, tone?)`, `layCards(i, cards)` → Promise<card elements laid face down in that lord's play spot, back shown as a plain dark back so the faction stays hidden until the flip>, `clearPlays()`, `knockout(i)`.
-Reveal owns timing and order; battle owns layout. Target: 3 to 6 seconds a round at speed 1 with 4 lords; a tap anywhere skips to the end.
+`portrait(rosterId, {mood, crop: "face" | "bust"})` → SVG string, `mood`: `calm | smug | hurt | angry | out`. `crest(name)` → SVG string. `face(meta, mood)` → whichever fits a session meta.
 
 ### `js/barks.js`
 `bark(rosterId, occasion)` → a short line or null; occasions `intro hit hurt block rich throne out win taunt`. No repeats twice in a row.

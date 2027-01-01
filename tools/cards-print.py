@@ -14,7 +14,7 @@ INK = np.array((36, 21, 8))
 src, WORDS = sys.argv[1], json.load(open("tools/cards-print.json"))
 file = lambda n: re.sub(r"['\u2019]", "", n.lower()).replace(" ", "-") + ".webp"
 
-f = TTFont("v2/fonts/crimson-text-latin-700-normal.woff2"); f.flavor = None; buf = io.BytesIO(); f.save(buf)
+f = TTFont("fonts/crimson-text-latin-700-normal.woff2"); f.flavor = None; buf = io.BytesIO(); f.save(buf)
 font = lambda px: ImageFont.truetype(io.BytesIO(buf.getvalue()), px)
 def blur(a, r):
     k = np.exp(-np.arange(-3 * r, 3 * r + 1) ** 2 / (2 * r * r)); k /= k.sum()

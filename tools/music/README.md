@@ -22,12 +22,12 @@ The designer asked for music made after the film score of **Gladiator**, differe
 | `orchestra.py` | the players: bows that slide and lean, sections that are never quite together, the duduk, the voices, the drums |
 | `mix.py` | the rooms (a large church, an arena, a wooden chamber), channel strips, loudness |
 | `check.py` | semitone clashes held on a beat, and notes an instrument doesn't have |
-| `build.py` | renders `v2/audio/*.mp3`; `--js` writes the loops' lengths into `v2/js/audio.js` |
+| `build.py` | renders `audio/*.mp3`; `--js` writes the loops' lengths into `js/audio.js` |
 | `measure.py` | octave balance, stereo, loudness by part and section, whether every note sounds as written, and each hall at each tension |
-| `sfx.py` | renders `v2/audio/sfx.mp3` and writes its table into `v2/js/audio.js` |
+| `sfx.py` | renders `audio/sfx.mp3` and writes its table into `js/audio.js` |
 
 ## At the table
-Every hall's piece is three recordings of the same bars that fit on top of each other: `calm` (always), `stir` (short strings, hand drums), `storm` (brass, war drums, everybody). `v2/js/tension.js` says how tense the game is; `CLIMB` in `v2/js/audio.js` says who plays at what tension. They change on a bar line.
+Every hall's piece is three recordings of the same bars that fit on top of each other: `calm` (always), `stir` (short strings, hand drums), `storm` (brass, war drums, everybody). `js/tension.js` says how tense the game is; `CLIMB` in `js/audio.js` says who plays at what tension. They change on a bar line.
 The `win` sound is a run of 1.2 s that lands on the victory's first beat. Sounds with a pitch are D and A: every hall's scale has both.
 
 ## Run

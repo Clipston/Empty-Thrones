@@ -1,11 +1,11 @@
-// The new versions: every line printed on the cards, played against the engine; the lesson's script; and the faces.
+// Every line printed on the cards, played against the engine; the lesson's script; and the faces.
 import test from "node:test";
 import assert from "node:assert/strict";
 import ET from "../js/engine.js";
 import { round, row } from "./helpers.mjs";
 import { readFileSync } from "node:fs";
-import { ROSTER } from "../v2/js/roster.js";
-import * as P from "../v2/js/portraits.js";
+import { ROSTER } from "../js/roster.js";
+import * as P from "../js/portraits.js";
 
 const me = (play, { h = 5, g = 5, keep = [], picks, foe = {} } = {}) => { const s = round({ play, keep, h, g, picks }, { play: ["Gather"], h: 30, g: 3, ...foe }, { play: ["Gather"], h: 30, g: 3 }), a = row(s, 0), b = row(s, 1), c = row(s, 2), cost = play.reduce((t, n) => t + ET.playCost(n), 0);
   return { s, gold: a.g1 - a.g0 + cost, hearts: a.h1 - a.h0, hit: b.h0 - b.h1, hitAll: b.h0 - b.h1 === c.h0 - c.h1, won: !!s.winner && s.winner.ids.includes(0) }; };

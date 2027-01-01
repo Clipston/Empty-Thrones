@@ -1,16 +1,16 @@
-// How hard are the campaigns of the new versions? A knight-level lord plays seat 0 many times over; this prints how often it wins.
-//   node tools/campaign-odds-v2.mjs                     The Long Walk and the kitchens (single tables, then whole nights)
-//   node tools/campaign-odds-v2.mjs --games 2000        more games, steadier numbers
-//   node tools/campaign-odds-v2.mjs --only odile --help 2
-//   node tools/campaign-odds-v2.mjs --try bench king 5 4     battle, level, your hearts, theirs (one for all, or 4,3)
-//   node tools/campaign-odds-v2.mjs --night 5,1 --levels squire,squire,squire,knight,squire,knight --them 3,3,3,3,2,2
-// The Vacant Seat is unchanged: tools/campaign-odds.mjs.
+// How hard are The Long Walk and One Night in the Kitchens? A knight-level lord plays seat 0 many times over; this prints how often it wins.
+//   node tools/campaign-odds-walk.mjs                     The Long Walk and the kitchens (single tables, then whole nights)
+//   node tools/campaign-odds-walk.mjs --games 2000        more games, steadier numbers
+//   node tools/campaign-odds-walk.mjs --only odile --help 2
+//   node tools/campaign-odds-walk.mjs --try bench king 5 4     battle, level, your hearts, theirs (one for all, or 4,3)
+//   node tools/campaign-odds-walk.mjs --night 5,1 --levels squire,squire,squire,knight,squire,knight --them 3,3,3,3,2,2
+// The Vacant Seat has its own: tools/campaign-odds.mjs.
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 import os from "node:os";
 import ET from "../js/engine.js";
 import { install } from "../js/ai.js";
-import { ROSTER } from "../v2/js/roster.js";
-import { SAGAS, NIGHT, setup, sealsWon } from "../v2/js/campaign.js";
+import { ROSTER } from "../js/roster.js";
+import { SAGAS, NIGHT, setup, sealsWon } from "../js/campaign.js";
 install(ET);
 
 const find = id => SAGAS.walk.by[id] || SAGAS.kitchen.by[id];

@@ -1,6 +1,6 @@
 """The sounds of the table, played by the same orchestra in the same arena: a fingertip on a frame drum, a harp string, steel on steel over a giant drum, a shield of wood and iron, a horn. Cards are still paper, coins still ring.
 Whatever has a pitch is D or A (E, F or G only on the way), so it sits in the home scale of every hall. Small sounds are dry and close; great ones get the arena.
-python sfx.py renders every sound into one sprite, v2/audio/sfx.mp3, and writes its table into v2/js/audio.js."""
+python sfx.py renders every sound into one sprite, audio/sfx.mp3, and writes its table into js/audio.js."""
 import re, json, os
 from concurrent.futures import ProcessPoolExecutor
 import build
@@ -101,6 +101,9 @@ def shuffle(i):
 def throne(i):      # an open fifth, the whole stage
     at, d = .01, 2.; die = dict(v1=.35, hump=0); low = sum(hold(s, [(at, d, m, 1, die) for m in ms], 4.6, 2, rel=1.3) * g for s, ms, g in (("trombones", (38, 45, 50), 1), ("horns", (50, 57, 62), 1), ("tuba", (38,), .8), ("trumpets", (69, 74), .5)))
     return put(4.6, (0, unit(low), .62), (0, hold("violins", [(at, d, m, .9, die) for m in (74, 81)], 4.6, 2, att=.03, rel=1.3) + hold("basses", [(at, d, 38, .9, die)], 4.6, 2, att=.02, rel=1.3), .16), (0, voices([50, 57, 62, 69, 74], 0, 2.3, 4.6, .9, .5, "ah", 9), .36), (0, beat([(at, "great", 1), (at, "war", 1), (at, "stick", .95)], 4.6, 3, 2), .9), (0, beat([(at, "clash", .85), (at, "gong", .5)], 4.6, 3), .24), (0, pluck("bells", [(at, 3.5, 62, .7)], 4.6, 1), .12), (0, pluck("harp", [(at + .03 * k, 3, m, .8) for k, m in enumerate((38, 50, 57, 62, 69, 74))], 4.6, 1), .2))
+def throneSoft(i):      # the same open fifth, from a few of them and soon gone: for a Throne everyone has met, and that doesn't win
+    at, d = .01, .55; die = dict(v1=.2, hump=0); low = sum(hold(s, [(at, d, m, v, die) for m in ms], 2., 2 + i, rel=.8) * g for s, ms, v, g in (("trombones", (38, 50), .6, .8), ("horns", (50, 57, 62), .7, 1)))
+    return put(2., (0, unit(low), .5), (0, voices([57, 62, 69], 0, .8, 2., .55, .25, "ah", 5), .24), (0, beat([(at, "great", .55), (at, "war", .5)], 2., 3 + i), .5), (0, beat([(at, "clash", .3)], 2., 3 + i), .06), (0, pluck("bells", [(at, 1.6, 62, .5)], 2., 1), .12), (0, pluck("harp", [(at + .03 * k, 1.5, m, .65) for k, m in enumerate([(38, 50, 57, 62, 69, 74), (38, 50, 57, 69, 74, 81)][i])], 2., 1 + i), .3))
 def win(i):      # the pick-up: it lands where the victory music begins, at 1.2 s
     q = .15; run = [50, 57, 62, 64, 67, 69, 74, 76]; s = [(q * k, .13, m, .66 + .025 * k) for k, m in enumerate(run)] + [(8 * q, .5, 74, 1), (8 * q, .5, 81, 1)]; roll = beat([(.075 * k, "field" if k % 2 else "low", .42 + .018 * k) for k in range(16)] + [(q * k, "war", .6 + .03 * k, 7 - .5 * k) for k in (0, 2, 4, 5, 6, 7)], 1.6, 1)
     horn = [(0, .3, 57, .8), (.3, .3, 62, .82), (.6, .3, 64, .85), (.9, .3, 69, .88), (1.2, .7, 74, 1, dict(v1=.5)), (1.2, .7, 69, .9, dict(v1=.5)), (1.2, .7, 62, .9, dict(v1=.5))]
@@ -119,7 +122,7 @@ def drum1(i): return put(2.2, (0, beat([(.004, "war", 1, [0, 0, 7][i]), (.004, "
 #      name: (maker, variations, loudness in dB (loudest 60 ms, K-weighted), seconds at most, room, how much of it in dB)
 SFX = dict(tap=(tap, 4, -21, .27, "chamber", -20), select=(select, 2, -20.5, .56, "chamber", -14), deselect=(deselect, 2, -22, .35, "chamber", -18), deal=(deal, 4, -20, .4, "chamber", -18), flip=(flip, 4, -18.5, .42, "chamber", -16), strike=(strike, 4, -13.5, 1.9, "arena", -7.5), pierce=(pierce, 2, -14.5, 1.9, "arena", -10), block=(block, 3, -14.5, 1.8, "arena", -9),
            coin=(coin1, 4, -20, 1.3, "hall", -15), coins=(coins, 3, -18.5, 1.65, "hall", -14), heal=(heal, 1, -17.5, 3.3, "hall", -7), hurt=(hurt, 3, -14.5, 1.8, "arena", -10), knockout=(knockout, 1, -11.5, 3.7, "arena", -7), burn=(burn, 2, -18.5, 1.9, "arena", -13), buy=(buy, 2, -18, 1.6, "hall", -12), shuffle=(shuffle, 2, -19, .95, "chamber", -16),
-           throne=(throne, 1, -11.5, 4.7, "arena", -7), win=(win, 1, -12.5, 3.7, "arena", -10), lose=(lose, 1, -16, 4.1, "hall", -5), error=(error, 1, -18.5, .42, "chamber", -20), turn=(turn, 2, -20, 2.5, "hall", -8), lock=(lock, 2, -17, 1.3, "hall", -15), page=(page, 3, -21, .52, "chamber", -18), achievement=(achievement, 1, -16.5, 3.9, "hall", -6), drum=(drum1, 3, -14, 2.2, "arena", -7.5))
+           throne=(throne, 1, -11.5, 4.7, "arena", -7), win=(win, 1, -12.5, 3.7, "arena", -10), lose=(lose, 1, -16, 4.1, "hall", -5), error=(error, 1, -18.5, .42, "chamber", -20), turn=(turn, 2, -20, 2.5, "hall", -8), lock=(lock, 2, -17, 1.3, "hall", -15), page=(page, 3, -21, .52, "chamber", -18), achievement=(achievement, 1, -16.5, 3.9, "hall", -6), drum=(drum1, 3, -14, 2.2, "arena", -7.5), throneSoft=(throneSoft, 2, -18, 2., "arena", -9))
 def loud(x):
     k = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, .73248077421585], x, axis=0); k = lfilter([1, -2, 1], [1, -1.99004745483398, .99007225036621], k, axis=0)
     p = (k ** 2).sum(1) / 2; w = int(.06 * SR); c = np.cumsum(np.concatenate([[0], p, np.zeros(w)])); return 10 * np.log10(((c[w:] - c[:-w]) / w).max() + 1e-12)
@@ -134,5 +137,5 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(int(os.environ.get("ET_WORKERS", 2))) as pool: made = list(pool.map(one, jobs))
     for (name, i), y in zip(jobs, made): d = len(y) / SR; table.setdefault(name, []).append([round(at, 4), round(d, 4)]); gap = round(at + d + .07, 3); sprite.append(np.concatenate([y, np.zeros((int(round(gap * SR)) - int(round(at * SR)) - len(y), 2))])); at = gap
     x = np.concatenate(sprite); size = build.encode(x, "sfx", 128); body = "{ " + ", ".join(f"{k}: {json.dumps(v)}" for k, v in table.items()) + " }"
-    js = ROOT + "/v2/js/audio.js"; s = open(js).read(); new, hits_ = re.subn(r"(const SPRITE = )\{.*?\};", lambda m: m[1] + body + ";", s, count=1, flags=re.S); assert hits_ == 1; open(js, "w").write(new)      # read again only now: someone may have been at it
+    js = ROOT + "/js/audio.js"; s = open(js).read(); new, hits_ = re.subn(r"(const SPRITE = )\{.*?\};", lambda m: m[1] + body + ";", s, count=1, flags=re.S); assert hits_ == 1; open(js, "w").write(new)      # read again only now: someone may have been at it
     print(f"{len(x)/SR:.1f}s {size/1e6:.2f}MB peak {true_peak(x):.1f}"); print(" ".join(f"{k}:{v[0][1]:.2f}x{len(v)}" for k, v in table.items()))

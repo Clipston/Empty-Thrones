@@ -24,7 +24,7 @@ def report(n):
     for a in parts(t): y = strip(a); q = int(.4 * SR); e = np.sqrt((y[:len(y) // q * q] ** 2).sum(1).reshape(-1, q).mean(1)); on = e > e.max() * .1; out.append(f"      {a[1]:18s} {lufs(y):6.1f}  plays {100*on.mean():3.0f}%   " + " ".join(f"{q}:{v:.0f}" for q, v in zip(NAME, bands(y))) + "   " + heard(t, a[1], y))
     return "\n".join(out)
 def together(a):
-    """a hall at one tension: the recordings at the levels v2/js/audio.js gives them"""
+    """a hall at one tension: the recordings at the levels js/audio.js gives them"""
     place, x = a; e = lambda a, b: np.sin(np.clip((x - a) / (b - a), 0, 1) * np.pi / 2); g = dict(calm=1 - .4 * e(.5, .9), stir=e(.06, .4), storm=e(.42, .8)); y = sum(sf.read(f"{WAV}/{place}-{k}.wav")[0] * v for k, v in g.items())
     return f"{place} at {x:.2f} {lufs(y):6.1f} LUFS  peak {true_peak(y):5.1f}  corr {np.corrcoef(y.T)[0,1]:.2f}   " + " ".join(f"{a}:{v:.0f}" for a, v in zip(NAME, bands(y)))
 def picture(n):

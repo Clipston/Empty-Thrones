@@ -6,10 +6,10 @@ import { install } from "../js/ai.js";
 import { LocalSession } from "../js/session.js";
 import { store } from "../js/store.js";
 import { LINES } from "../js/barks.js";
-import { BATTLES, setup as classicSetup, title as classicTitle, progress as classicProgress } from "../js/campaign.js";
-import { ROSTER, NEW } from "../v2/js/roster.js";
-import { NEW_LINES } from "../v2/js/story.js";
-import { SAGAS, NIGHT, TITLES, load, setup, isOpen, nextUp, earn, progress, title, drawMap, sealsWon } from "../v2/js/campaign.js";
+import { BATTLES, setup as seatSetup } from "../js/seat.js";
+import { ROSTER } from "../js/roster.js";
+import { NEW_LINES } from "../js/story.js";
+import { SAGAS, NIGHT, TITLES, load, setup, isOpen, nextUp, earn, progress, title, drawMap, sealsWon } from "../js/campaign.js";
 install(ET);
 
 const MOODS = ["iron", "stone", "gold", "regent", "table", "quiet"], all = Object.values(SAGAS).flatMap(s => s.battles);
@@ -30,8 +30,8 @@ test("every battle can be set up: real lords, a known hall, sensible hearts, 3 g
     new LocalSession({ rivals: b.rivals, level: s.level, start: s.start, player: { name: "Ada", crest: "stag" } });
   }
 });
-test("The Vacant Seat is the classic one", () => {
-  for (const b of BATTLES) { const mine = SAGAS.seat.by[b.id]; assert.deepEqual([mine.name, mine.rivals, mine.goal, mine.tiers], [b.name, b.rivals, b.goal, b.tiers]); const s = setup(mine, load("seat")), c = classicSetup(b, 0); assert.deepEqual([s.level, s.start], [c.level, c.start]); }
+test("The Vacant Seat is played as js/seat.js sets it up", () => {
+  for (const b of BATTLES) { const mine = SAGAS.seat.by[b.id]; assert.deepEqual([mine.name, mine.rivals, mine.goal, mine.tiers], [b.name, b.rivals, b.goal, b.tiers]); const s = setup(mine, load("seat")), c = seatSetup(b, 0); assert.deepEqual([s.level, s.start], [c.level, c.start]); }
 });
 test("the third seal of every battle can be won", () => {
   for (const b of all.filter(b => b.saga !== "kitchen" || b.last)) {
@@ -68,16 +68,16 @@ test("the kitchens: hearts go from table to table, and a fall begins the night a
   const p = load("kitchen"); p.help.night = 2; store.set("campaign.kitchen", p); assert.equal(start(coal), NIGHT.hearts + 2); win("kitchen", "coal", { h: 3 }); assert.equal(start(cellar), 3 + NIGHT.more, "help is given once, at the door");
   for (const b of S.battles.slice(1)) win("kitchen", b.id); assert.equal(load("kitchen").run, null); assert.ok(load("kitchen").won.jam); assert.ok(TITLES.find(t => t.id === "jam").got());
 });
-test("old saves load, and the classic game can read what the new ones write", () => {
+test("old saves load", () => {
   store.set("campaign", { won: { iron1: 7, iron2: 1 }, order: ["iron"], losses: {}, help: {}, seen: { intro: 1 }, endings: {}, here: "iron2", title: null });
-  assert.deepEqual(progress("seat"), { done: 2, total: 13 }); assert.equal(title(), classicTitle());
-  win("seat", "iron3"); assert.deepEqual(classicProgress(), { done: 3, total: 13 });
+  assert.deepEqual(progress("seat"), { done: 2, total: 13 }); const before = title();
+  win("seat", "iron3"); assert.deepEqual(progress("seat"), { done: 3, total: 13 });
   store.set("campaign.walk", { won: { ferry: 1 } }); assert.equal(load("walk").here, "ferry"); assert.deepEqual(progress("walk"), { done: 1, total: 12 });
   store.set("campaign.kitchen", {}); assert.equal(setup(SAGAS.kitchen.battles[0], load("kitchen")).start[0].h, NIGHT.hearts);
-  const p = load("seat"); p.title = "goosed"; store.set("campaign", p); assert.ok(classicTitle(), "a title the classic game doesn't know"); assert.notEqual(title(), "Approved by Geese"); win("walk", "geese"); assert.equal(title(), "Approved by Geese");
+  const p = load("seat"); p.title = "goosed"; store.set("campaign", p); assert.equal(title(), before, "a title that isn't earned yet isn't worn"); win("walk", "geese"); assert.equal(title(), "Approved by Geese");
 });
 test("everybody has something to say, and it fits", () => {
-  for (const id in NEW) { assert.deepEqual(Object.keys(LINES[id]).sort(), Object.keys(LINES.morwen).sort(), id); for (const [o, l] of Object.entries(NEW_LINES[id])) { assert.ok(l.length >= 3 && new Set(l).size === l.length, id + " " + o); for (const x of l) assert.ok(x.length <= 50, x); } }
+  for (const id in NEW_LINES) { assert.deepEqual(Object.keys(LINES[id]).sort(), Object.keys(LINES.morwen).sort(), id); for (const [o, l] of Object.entries(NEW_LINES[id])) { assert.ok(l.length >= 3 && new Set(l).size === l.length, id + " " + o); for (const x of l) assert.ok(x.length <= 50, x); } }
   const talks = [];
   for (const s of Object.values(SAGAS)) {
     talks.push(s.story.intro); for (const [v] of s.story.choice || []) talks.push(s.story[v]);

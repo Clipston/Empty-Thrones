@@ -1,6 +1,6 @@
 /* Title, new game, settings, results, pause. Everything is prefixed mn-. */
 .mn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.mn-ic,.mn-crown svg{fill:currentColor;display:block}
+.mn-ic{fill:currentColor;display:block}
 .mn-ic{width:22px;height:22px}
 
 /* a struck brass plate with pointed ends: the one thing to press on a screen */
@@ -150,51 +150,17 @@
 
 /* ---- results: a poster, then the reckoning ---- */
 .screen.results{padding-bottom:0}
-.mn-results{min-height:100%;display:flex;flex-direction:column;gap:18px;width:100%;max-width:1080px;margin:0 auto}
-.mn-poster{position:relative;isolation:isolate;flex:1 0 auto;display:grid;align-content:center;justify-items:center;gap:12px;padding-top:60px;text-align:center}
-.mn-poster h1{font-size:clamp(38px,11vw,58px);line-height:.98;text-wrap:balance;color:var(--brass-hi);background:linear-gradient(#fff6d2,#f6d886 45%,#dcaa4c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #2a1807) drop-shadow(0 6px 16px #000)}
+
 /* the victory hall is bright: a shadow holds the words */
-.mn-poster::before{content:"";position:absolute;z-index:-1;inset:26% -34% -70px;background:radial-gradient(closest-side,rgba(16,8,3,.9) 40%,rgba(16,8,3,.6) 68%,transparent)}
-.lost .mn-poster h1{background-image:linear-gradient(#f7eed9,#cbbda2 60%,#a89a82)}
-.mn-poster p{margin:0;text-wrap:balance;max-width:26em;font-size:19px;line-height:1.3;text-shadow:0 1px 3px #000,0 0 12px #000}
-.mn-throned{position:relative;display:flex;justify-content:center}
-.mn-face.big{width:clamp(100px,min(40vw,24vh),200px);box-shadow:0 0 0 3px #0a0705,0 0 0 9px var(--brass),0 0 0 10px #5a3d12,0 0 0 13px #1b1714,0 0 0 14px var(--brass-lo),0 0 70px 20px rgba(240,180,80,.3),0 20px 40px #000}
+
 .n2 .big{width:min(30vw,150px);margin:0 10px}.n3 .big{width:min(26vw,130px);margin:0 9px}
-.lost .mn-face.big{box-shadow:0 0 0 3px #0a0705,0 0 0 9px #5a5753,0 0 0 10px #000,0 0 0 13px #1b1714,0 0 0 14px #3a2010,0 0 60px 12px rgba(150,30,15,.35),0 20px 40px #000}
-.mn-crown{position:absolute;top:-56px;width:84px;color:var(--brass-hi);filter:drop-shadow(0 3px 0 #4a340e) drop-shadow(0 6px 8px #000);animation:mn-crown .8s .25s var(--ease) backwards}
-.n2 .mn-crown,.n3 .mn-crown{top:-40px;width:64px}
-@keyframes mn-crown{from{opacity:0;transform:translateY(-70px) rotate(-8deg)}}
-.mn-poster>h1,.mn-poster>p{animation:mn-rise .6s .35s var(--ease) backwards}
-.mn-after{position:relative;z-index:1;display:grid;gap:14px;width:100%;max-width:520px;margin:0 auto}
-.mn-deeds{display:grid;gap:6px}
-.mn-deeds p{margin:0;display:flex;align-items:center;gap:12px;padding:6px 16px;font-size:17px;line-height:1.25;background:linear-gradient(90deg,transparent,rgba(24,14,6,.88) 14% 78%,transparent)}
-.mn-deeds svg{flex:none;width:44px;height:44px;color:var(--brass-hi)}.mn-deeds b{display:block;font:400 20px/1.1 var(--display);color:var(--brass-hi)}
-.mn-ledger{padding:0;overflow:hidden}
-.mn-ledger h2{padding:11px 0 7px;font-size:20px;text-align:center;border-bottom:2px solid rgba(90,60,25,.45)}
-.mn-ledger table{width:100%;border-collapse:collapse;font-size:19px}
-.mn-ledger tr+tr>*{border-top:1px solid rgba(90,60,25,.35)}
-.mn-ledger th,.mn-ledger td{padding:6px 0;font-weight:600;text-align:left}
-.mn-ledger th{padding-left:14px;width:100%}.mn-ledger td{padding-right:14px}
-.mn-ledger th>div{display:flex;align-items:center;gap:12px;line-height:1.1}
-.mn-ledger .mn-face{flex:none;width:38px;box-shadow:0 0 0 1px #2b1c0c,0 0 0 3px var(--ring)}
-.mn-ledger .mn-face b{font-size:20px}
-.mn-ledger small{display:block;font-size:15px;color:var(--ink-2)}
-.mn-ledger td span{display:flex;align-items:center;gap:5px;min-width:42px}
-.mn-ledger svg:not(.mn-face svg){width:18px;height:18px;flex:none}
-.mn-ledger .h{color:#8e1f17}.mn-ledger .g{color:#7a5510}.mn-ledger .c{color:#4a3820}
-.mn-ledger .out .mn-face{filter:grayscale(1) brightness(.75)}.mn-ledger .out{color:var(--ink-2)}
-.mn-ledger .win th{font-weight:700}.mn-ledger .win{background:linear-gradient(90deg,rgba(255,225,130,.75),transparent 90%)}
-.mn-end{position:sticky;bottom:0;display:grid;gap:12px;margin:0 -16px;padding:8px 16px calc(14px + var(--safe-b));background:linear-gradient(transparent,rgba(10,7,5,.85) 40%)}
-.mn-end>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 
 /* two columns where the screen is wide */
 @media (min-width:700px) and (orientation:landscape){
   .mn-setup{flex-direction:row;align-items:center;gap:32px;max-width:1180px}
   .mn-table{flex:1.25 1 0;height:min(100%,520px);max-height:none}
   .mn-side{flex:1 1 0;gap:18px}
-  .mn-results{flex-direction:row;align-items:center;gap:32px;padding-bottom:12px}
-  .mn-poster{flex:1.1 1 0}.mn-after{flex:1 1 0;margin:auto 0}
-  .mn-poster h1{font-size:clamp(34px,5vw,64px)}
+
   .screen.settings .mn-head{max-width:980px}
   .screen.settings .mn-settings{max-width:980px;grid-template-columns:1fr 1fr;align-items:start}
   .screen.settings .mn-group:nth-child(3){grid-area:1/2/3/3}
@@ -208,7 +174,7 @@
   .mn-item{min-height:52px;font-size:28px}.mn-item small{font-size:19px}.mn-row .mn-item{font-size:22px}
   .mn-plaque>span{min-height:68px}.mn-plaque b{font-size:31px}.mn-plaque small{font-size:18px}
   .mn-note,.mn-level .mn-line{font-size:18px}.mn-lords button{font-size:17px}
-  .mn-end{position:static;margin:0;padding-inline:0;background:none}.mn-poster p{font-size:22px}
+
 }
 @media (max-height:560px) and (orientation:landscape){
   .screen.setup,.screen.results{padding-top:8px;padding-bottom:8px}
@@ -216,11 +182,17 @@
   .mn-setup{gap:20px}.mn-side{gap:8px}.mn-lords .mn-face{width:44px}
   .mn-head{margin-bottom:-6px;width:100%}.mn-head h1{font-size:26px}
   .mn-start,.mn-start>span{min-height:50px}
-  .mn-face.big{width:104px}.mn-poster{padding-top:36px;gap:8px;position:sticky;top:0;align-self:flex-start;min-height:calc(100vh - 16px)}
-  .mn-poster h1{font-size:34px}.mn-poster p{font-size:17px}.mn-crown{top:-34px;width:62px}.mn-end{padding-bottom:4px}
-  .mn-pause .mn-stack{grid-template-columns:1fr 1fr}.mn-end{grid-template-columns:1fr auto;align-items:center}.mn-end>div{gap:8px;grid-auto-columns:auto}.mn-end .btn{padding-inline:12px;font-size:18px;white-space:nowrap}
-  .mn-end .mn-plaque>span,.mn-end .mn-plaque{min-height:50px}.mn-end .mn-plaque b{font-size:22px}
+
+  .mn-pause .mn-stack{grid-template-columns:1fr 1fr}
+
 }
-@media (max-height:700px) and (orientation:portrait){.mn-poster h1{font-size:34px}.mn-poster p{font-size:17px}.mn-poster{gap:8px;padding-top:42px}.mn-results{gap:12px}.mn-crown{top:-46px;width:70px}.mn-end{gap:8px;padding-bottom:10px}
-  .screen.setup{gap:0}.mn-table{flex-basis:250px}.mn-seat .mn-face{width:56px}.mn-plaque small{font-size:15px}.mn-end .btn{padding-inline:8px;font-size:20px;white-space:nowrap}.mn-ledger table{font-size:18px}.mn-ledger td{padding-right:8px}.mn-ledger th{padding-left:10px}.mn-ledger th>div{gap:9px}.mn-ledger td span{min-width:38px}.mn-setup{gap:8px}.mn-side{gap:8px}.mn-lords{margin-top:2px}}
-.mn-deeds p{text-wrap:pretty}
+@media (max-height:700px) and (orientation:portrait){
+  .screen.setup{gap:0}.mn-table{flex-basis:250px}.mn-seat .mn-face{width:56px}.mn-plaque small{font-size:15px}.mn-setup{gap:8px}.mn-side{gap:8px}.mn-lords{margin-top:2px}}
+
+/* The menus say little: what only explains is hidden (and still read out where it reports something). */
+:root{
+  & .mn-plaque small,& .mn-item small,& .mn-toggle small,& .hs-how,& .mn-pause p,& .rc-blank p,& .tut-tie{display:none}
+  & .mn-note,& .mn-setup .mn-line,& .hs-note:not(.bad){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  & .mn-benchhead{justify-content:flex-end}
+  & .mn-plaque b{font-size:28px}
+}

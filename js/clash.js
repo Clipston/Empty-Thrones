@@ -1,9 +1,9 @@
-// The cards act on each other: what a reveal looks like on the tables of the new versions (v2/js/board.js calls this, table.js gives the order).
+// The cards act on each other: what a reveal looks like on the table (board.js calls this, table.js gives the order).
 // A sword leaves its Strike card and flies at the cards of the others. A Shield card lifts its shield in front of itself: the sword stops there and is thrown back.
 // With no shield it cuts through the card and takes a heart from the lord behind it. Coins go into a card that costs gold, and pour out of one that gives it.
 // Cards that work together knock against each other first. Everything here is for show: numbers come from table.js, and with no movement wanted only the marks are left.
-import ET from "../../js/engine.js";
-import { partner } from "../../js/reveal.js";
+import ET from "./engine.js";
+import { partner } from "./reveal.js";
 
 const { INFO } = ET, RAD = Math.PI / 180;
 const el = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };

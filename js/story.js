@@ -1,7 +1,7 @@
 // Everything that is said in the campaigns. A talk is a list of [who, line, mood?]: who is a roster id, "you", or null for the one line of telling a scene may have.
 //   talk: heard on arriving, once · say: on the battle card · after: the loser's line · scene: what follows a boss · lose: the winner's line, if the table talk won't do
 // House rule: people tell the story. Short, dry, kind, and every scene turns on something.
-import { addLines } from "./roster.js";
+import { LINES } from "./barks.js";
 
 // ---------- what the eight new lords say at the table (the same nine occasions as js/barks.js) ----------
 export const NEW_LINES = {
@@ -94,10 +94,10 @@ export const NEW_LINES = {
     taunt: ["Don't be nice. I can smell it.", "Play the good one. I know you have it.", "I've had blisters with more nerve.", "I've a hat I can leave in, you know."],
   },
 };
-addLines(NEW_LINES);
+Object.assign(LINES, NEW_LINES);
 
 // ---------- The Vacant Seat ----------
-// The classic campaign's own paragraphs, given to the people who were standing in them. Boss talks are the classic ones.
+// The Vacant Seat, told by the people who are standing in it.
 export const SEAT = {
   intro: [
     ["regent", "The monarch is not at home. A walk, I understand."],

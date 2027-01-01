@@ -4,12 +4,12 @@
 //   node tools/campaign-odds.mjs --only stone --help 2 one hall or battle, with 2 extra hearts of help
 //   node tools/campaign-odds.mjs --try regent king 7,6 3,3     a set-up that isn't in the campaign yet:
 //        battle, level, your hearts,gold, then the rivals' (one pair for all, or one each: 5,3 3,3 3,3)
-// The set-ups are the `tiers` in js/campaign.js. Tier 1, 2, 3: the hall is the first, second or third the player takes on.
+// The set-ups are the `tiers` in js/seat.js. Tier 1, 2, 3: the hall is the first, second or third the player takes on.
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 import os from "node:os";
 import ET from "../js/engine.js";
 import { ROSTER } from "../js/roster.js";
-import { BATTLES, setup, sealsFor } from "../js/campaign.js";
+import { BATTLES, setup, sealsFor } from "../js/seat.js";
 try { (await import("../js/ai.js")).install(ET); } catch (e) { if (isMainThread) console.log("js/ai.js didn't load, using the playtest's bots:", e.message); }
 
 const play = (g, p) => (ET.hooks.play || ET.botChoose)(g, p), buy = (g, p) => (ET.hooks.buy || ET.botBuyPick)(g, p);
