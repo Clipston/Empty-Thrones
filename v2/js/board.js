@@ -101,7 +101,7 @@ export class Board {
   phase(p, was) {
     const t = this.t; this.el.dataset.phase = p; if (p === "reveal") { this.preview(null); this.pre = null; }
     const own = p === "locked" ? this.held.filter((c, i) => t.sel.has(i)).map(c => [c.name, rect(c.el.querySelector(".card-obj"))]) : null;
-    if (!["locked", "reveal", "over"].includes(p)) this.sweep(); this.shop.hidden = p !== "buy" && p !== "bought"; if (p === "buy") { this.shop.replaceChildren(...stall(t, this.price)); this.shop.scrollTop = 0; }
+    if (!["locked", "reveal", "over"].includes(p)) this.sweep(); this.shop.hidden = p !== "buy" && p !== "bought"; if (p === "buy") { this.shop.replaceChildren(...stall(t)); this.shop.scrollTop = 0; }
     this.actions(); this.words(); this.layout(true);
     if (p === "buy") this.shop.querySelectorAll("button").forEach((e, k) => t.anim(e, [{ transform: "translateY(-26px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 340, { delay: k * 50, fill: "backwards" }));
     if (own) { const s = this.seats[t.seat], mine = new Set(t.sel); this.put(s, own.map(x => cardEl(x[0]))); this.held = this.held.filter((c, i) => !mine.has(i)); this.fan(); own.forEach((x, k) => x[1] && t.from(s.played[k], x[1], 330)); this.counts(t.seat, this.held.length, s.inDeck, t.me().disc); }

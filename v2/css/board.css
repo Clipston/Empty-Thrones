@@ -32,4 +32,4 @@
 .bd[data-shape=short] .hand{z-index:5}
 .bd .bt-say.none{opacity:0}
 .hand .card.wins .card-obj{box-shadow:0 0 0 3px #ffe7a6,0 0 30px 9px rgba(255,214,120,.8)!important}
-.bd:has(.bt-new) :is(.pl-n,.tb-say,.fo-say){opacity:0!important}
+.bd:has(.bt-new) :is(.pl-n,.tb-say,.wr-say){opacity:0!important}

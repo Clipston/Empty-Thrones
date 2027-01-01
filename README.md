@@ -14,7 +14,7 @@ There is nothing to install or build: it is a static page (`index.html`, `js/`, 
 - **Quick game**: 1 to 5 computer lords at three levels (squire, knight, king)
 - **Pass and play**: 2 to 6 people on one device
 - **Play online**: only where the page runs on claude.ai, which stores the shared tables
-- **Versions** (top left of the title): the classic game, and three others with the same rules, the same saves and the same cards,
+- **Versions** (top left of the title): the classic game, and two others with the same rules, the same saves and the same cards,
   redrawn lords, new music and two more campaigns. They differ in how the table looks and feels: `docs/V2.md`
 
 ## Changing a card or a rule
