@@ -85,6 +85,7 @@ async function boot(data) {
   const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 1200, false))]);
   await app.go("title");
   if (!early) backup.ready.then(took => { if (took && (app.screen === "campaign" || ["title", "records"].includes(app.screen) && !app._close)) app.go(app.screen); });   // the map holds the old progress, and would save it over the newer
+  await Promise.race([app.audio.arrived?.(), new Promise(r => setTimeout(r, 6000))]);   // the music first
   app.parts.cards.preload?.();
 }
 // a new published version reloads open pages: keep what was saved

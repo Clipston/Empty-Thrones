@@ -2,7 +2,7 @@
 // Loops: each file holds its loop plus 0.3 s of the same loop on either side, so a loop of exactly `period` seconds joins
 // anywhere inside that margin. Whatever padding an encoder or decoder adds only shifts where in the margin it joins.
 
-const PAD = 0.3, FADE = 1.2;
+const PAD = 0.3, FADE = 1.2, START = 200e3;      // START: bytes of a piece that are enough to begin playing it, about ten seconds
 // file -> [length of the loop, length of a bar], in seconds (written by tools/music/build.py --js)
 const LOOP = { "campaign-seat": [89.6, 3.2], "campaign-walk": [87, 2.9], "campaign-kitchen": [91.2, 1.9], "gold-calm": [70, 2.5], "gold-stir": [70, 2.5], "gold-storm": [70, 2.5], "iron-calm": [66, 1.65], "iron-stir": [66, 1.65], "iron-storm": [66, 1.65], "regent-calm": [68, 3.4], "regent-stir": [68, 3.4], "regent-storm": [68, 3.4], "stone-calm": [76, 3.8], "stone-stir": [76, 3.8], "stone-storm": [76, 3.8], "table-calm": [72, 3], "table-stir": [72, 3], "table-storm": [72, 3], title: [88.8, 3.7] };
 const AFTER = { at: 27.7, period: 28.8 };            // victory: the quiet bars it settles into, and their length
@@ -39,30 +39,48 @@ export function createAudio(app) {
   const files = new Map(), buffers = new Map(), voices = new Set(), last = {};
 
   // ---------- loading: the file once, decoded while it is in use ----------
+  const join1 = parts => { const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; } return all.buffer; };
+  async function fetched(name, begun) { // begun: told of the first seconds as soon as they are here, or null if they never stood alone
+    try {
+      const r = await fetch(url(name), { priority: name === "sfx" ? "auto" : "high" }); if (!r.ok) throw new Error(r.status); if (!r.body?.getReader) return await r.arrayBuffer();
+      const parts = [], from = r.body.getReader(); let n = 0, told = false; for (;;) { const { done, value } = await from.read(); if (done) return join1(parts); parts.push(value); n += value.length; if (!told && n >= START) { told = true; begun(join1(parts)); } }
+    } finally { begun(null); }
+  }
   const file = name => {
-    if (!files.has(name)) { const p = fetch(url(name)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); p.catch(() => files.delete(name)); files.set(name, p); }
+    if (!files.has(name)) { let begun; const start = new Promise(ok => begun = ok), p = fetched(name, begun); p.start = start; p.catch(() => files.delete(name)); files.set(name, p); }
     return files.get(name);
   };
+  const decode = b => new Promise((ok, no) => { const q = ctx.decodeAudioData(b, ok, no); q?.catch?.(no); });
   const load = name => {
     if (!buffers.has(name)) {
-      const p = file(name).then(b => new Promise((ok, no) => { const q = ctx.decodeAudioData(b.slice(0), ok, no); q?.catch?.(no); }));
+      const p = file(name).then(b => decode(b.slice(0)));
       p.catch(() => buffers.delete(name)); buffers.set(name, p);
     }
     return buffers.get(name);
   };
+  // what there is to begin with: the whole piece, or its first seconds while the rest is on its way
+  const soonest = name => { const all = load(name); if (!LOOP[name]) return all; return Promise.race([all, file(name).start.then(b => b ? decode(b).then(d => { d.part = true; return d; }) : all).catch(() => all)]); };
   const ready = () => ctx && !broken && !stopped;
 
   // ---------- music ----------
   const glide = (param, v, at, tc) => { const t = Math.max(at, ctx.currentTime); param.cancelScheduledValues(t); param.setTargetAtTime(v, t, tc); };
+  const sample = t => Math.ceil(t * ctx.sampleRate) / ctx.sampleRate;      // whole samples, so that recordings lie on each other exactly
   const heat = () => Math.max(level, lift);
   const want = { base: x => 1 - 0.4 * ease(x, 0.5, 0.9), ...Object.fromEntries(Object.entries(CLIMB).map(([k, [a, b]]) => [k, x => ease(x, a, b)])) };
   const loudSfx = () => 1.2 * loudness(setting("sfx", 0.8)) * (now?.name === "table" ? 1 + 0.35 * ease(heat(), 0.3, 0.9) : 1);      // the sounds stay clear of a loud orchestra
   const nextBar = m => { const t = ctx.currentTime, step = m.bar > 3.2 ? m.bar / 2 : m.bar, b = Math.ceil((t - m.t0) / step + 0.02); return Math.max(t, m.t0 + b * step); };
 
   function layer(m, key, name, v) { // a loop that joins the others exactly where they are
-    const src = ctx.createBufferSource(), g = ctx.createGain(), [period] = LOOP[name]; src.buffer = m.bufs[name]; src.loop = true; src.loopStart = seam(src.buffer, PAD - 0.1, period); src.loopEnd = src.loopStart + period;
-    g.gain.value = v; src.connect(g).connect(m.in); const t = Math.max(m.t0, ctx.currentTime + 0.06); let at = PAD + (t - m.t0) % period; if (at >= src.loopEnd) at -= period; src.start(t, at);
-    return m.layers[key] = { src, g, name };
+    const src = ctx.createBufferSource(), g = ctx.createGain(), [period] = LOOP[name], part = m.bufs[name].part; src.buffer = m.bufs[name]; if (!part) { src.loop = true; src.loopStart = seam(src.buffer, PAD - 0.1, period); src.loopEnd = src.loopStart + period; }
+    g.gain.value = v; src.connect(g).connect(m.in); const t = sample(Math.max(m.t0, ctx.currentTime + 0.06)); let at = PAD + (t - m.t0) % period; if (!part && at >= src.loopEnd) at -= period; src.start(t, at);
+    return m.layers[key] = { src, g, name, t };
+  }
+  async function whole(m, name) { // the rest has come: it takes over from the first seconds at the same place in the same sound
+    try {
+      const b = await load(name); if (now !== m || !ready()) { if (!(name in (now?.bufs || {}))) buffers.delete(name); return; } m.bufs[name] = b;
+      const old = m.layers.base, l = layer(m, "base", name, 0), v = m.name === "table" ? want.base(heat()) : 1, t = l.t, p = old.g.gain; l.g.gain.setValueAtTime(0, t); l.g.gain.linearRampToValueAtTime(v, t + 0.05);
+      p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.linearRampToValueAtTime(0, t + 0.05); old.src.stop(t + 0.1);
+    } catch { setTimeout(quiet(() => { if (now === m) whole(m, name); }), 4000); }
   }
   async function join(m, key, name) { // fetch a layer, then let it in on a bar line
     if (m.layers[key]?.name === name || m.coming[key] === name) return; m.coming[key] = name;
@@ -91,17 +109,17 @@ export function createAudio(app) {
     if (!now && !name || now?.name === name && now.place === where) return blend();
     if (!name) { const m = now; now = null; return leave(m, FADE); }
     const first = opening(name, where);
-    let b; try { b = await load(first); } catch { return; }
+    let b; try { b = await soonest(first); } catch { return; }
     if (mine !== turn || !ready()) { if (!(first in (now?.bufs || {})) && !(wanted === name && place === where)) buffers.delete(first); return; }
     const once = name === "victory" || name === "defeat", since = ctx.currentTime - heard.at, wait = name === "victory" && heard.name === "win" ? Math.max(0, PICKUP - 0.05 - 0.08 - since) : name === "defeat" && heard.name === "lose" ? Math.max(0, 1.9 - since) : 0;      // the recording starts 0.05 s before its first beat
-    const m = { name, place: where, bar: LOOP[first]?.[1] ?? 2, in: ctx.createGain(), out: ctx.createGain(), t0: ctx.currentTime + 0.08 + wait, layers: {}, coming: {}, bufs: { [first]: b } }, old = now; m.in.connect(m.out).connect(duck);
-    if (once || !old) { m.in.gain.setValueAtTime(0, ctx.currentTime); m.in.gain.setValueAtTime(0, m.t0); m.in.gain.linearRampToValueAtTime(1, m.t0 + (once ? 0.02 : 0.5)); }
+    const m = { name, place: where, bar: LOOP[first]?.[1] ?? 2, in: ctx.createGain(), out: ctx.createGain(), t0: sample(ctx.currentTime + 0.08 + wait), layers: {}, coming: {}, bufs: { [first]: b } }, old = now; m.in.connect(m.out).connect(duck);
+    if (once || !old) { m.in.gain.setValueAtTime(0, ctx.currentTime); m.in.gain.setValueAtTime(0, m.t0); m.in.gain.linearRampToValueAtTime(1, m.t0 + (once ? 0.02 : 0.25)); }
     else m.in.gain.setValueCurveAtTime(curve(true), m.t0, FADE);
     now = m; leave(old, once ? 0.7 : FADE);
     if (once) {
       const src = ctx.createBufferSource(); src.buffer = b; if (name === "victory") { src.loop = true; src.loopStart = seam(b, AFTER.at, AFTER.period); src.loopEnd = src.loopStart + AFTER.period; }
       src.connect(m.in); src.start(m.t0, PAD - 0.05); m.layers.base = { src, g: m.in, name };
-    } else layer(m, "base", first, name === "table" ? want.base(heat()) : 1);
+    } else { layer(m, "base", first, name === "table" ? want.base(heat()) : 1); if (b.part) whole(m, first); }
     blend();
   }
 
@@ -135,18 +153,20 @@ export function createAudio(app) {
     try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch { /* iPhone only: leave the silent switch and other music alone */ }
     const safe = ctx.createDynamicsCompressor(); safe.threshold.value = -5; safe.knee.value = 4; safe.ratio.value = 12; safe.attack.value = 0.002; safe.release.value = 0.16; safe.connect(ctx.destination);
     bus = ctx.createGain(); duck = ctx.createGain(); sfxBus = ctx.createGain(); duck.connect(bus).connect(safe); sfxBus.connect(safe); bus.gain.value = 1.3 * loudness(setting("music", 0.5)); sfxBus.gain.value = loudSfx();
-    const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);     // older iPhones want a sound inside the tap itself
   }
   const resume = () => { clearTimeout(asleep); if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume?.()?.catch?.(() => {}); };
-  const wake = quiet(() => {
+  const arrived = () => wanted && !broken && setting("music", 0.5) > 0 ? file(opening(wanted, place)).then(() => {}, () => {}) : Promise.resolve();
+  const wake = quiet(early => { // early: nobody has touched anything yet, so the sounds can wait for the music to arrive
     if (broken || document.hidden) return; const fresh = !ctx; if (fresh) open(); if (!ctx) return; resume();
-    if (fresh || stopped) { stopped = false; if (setting("sfx", 0.8) > 0) sounds().catch(() => {}); follow(); }
+    if (fresh || stopped) { stopped = false; follow(); const s = () => { if (!sprite && setting("sfx", 0.8) > 0) sounds().catch(() => {}); }; early === true ? arrived().then(s) : s(); }
     else if (!sprite && !buffers.has("sfx") && setting("sfx", 0.8) > 0) sounds().catch(() => {});
   });
+  // a browser may hold all sound back until the first touch. By then everything is open, decoded and scheduled, its clock standing still: the touch only has to let it run.
   // stays attached, for a phone call or a locked screen can stop the sound and the next touch brings it back
-  const touch = () => { if (!stopped) wake(); };
+  const nudge = quiet(() => { if (!ctx || ctx.state === "running") return; const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); });     // older iPhones want a sound inside the tap itself
+  const touch = () => { if (stopped) return; wake(); nudge(); };
   for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) globalThis.addEventListener?.(e, touch, { capture: true, passive: true });
-  const seen = quiet(() => { if (!ctx || stopped) return; if (document.hidden) { clearTimeout(asleep); ctx.suspend?.()?.catch?.(() => {}); } else resume(); });
+  const seen = quiet(() => { if (stopped) return; if (!ctx) { if (wanted) wake(true); return; } if (document.hidden) { clearTimeout(asleep); ctx.suspend?.()?.catch?.(() => {}); } else resume(); });
   globalThis.document?.addEventListener("visibilitychange", seen); globalThis.addEventListener?.("pagehide", quiet(() => ctx?.suspend?.()?.catch?.(() => {}))); globalThis.addEventListener?.("pageshow", seen);
   app?.settings?.on?.(quiet((k, v) => {
     if (!ctx || stopped) return;
@@ -155,12 +175,14 @@ export function createAudio(app) {
   }));
 
   return {
-    unlock: wake,
+    unlock: () => wake(),
+    /** settles when the music that is wanted has been fetched, or can't be */
+    arrived,
     /** "title" | "table" | "campaign" | "victory" | "defeat" | null; "tension" is the table at 0.8. where: which hall ("table" iron stone gold regent) or which campaign's map ("seat" walk kitchen) */
     music: quiet((t, where) => {
       const name = t === "tension" ? "table" : t || null; if (name && !TRACKS.includes(name)) return;
       lift = t === "tension" ? 0.8 : 0; wanted = name; place = PLACES[name]?.includes(where) ? where : PLACES[name]?.[0] ?? null;
-      if (stopped) return wake(); if (ctx) follow(); else if (name && !broken && setting("music", 0.5) > 0) file(opening(name, place)).catch(() => {});      // fetched before the first touch, played after it
+      if (stopped || !ctx && name) return wake(true); if (ctx) follow();      // as soon as the page opens, where the browser lets it
     }),
     /** 0 calm … 1 deadly (js/tension.js): the orchestra comes in on the next bar line */
     intensity: quiet(x => { level = clamp(x); if (ctx) blend(); }),
