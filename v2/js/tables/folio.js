@@ -1,14 +1,14 @@
 // Folio: an old chronicle lying open in the hall. Every step of the round is its own page with one thing to do, and the pages turn.
 //   "cards"  the rivals in ink medallions, the empty throne between them and you, your three cards, your hearts and gold in the margin, one wax seal to press
 //   "plate"  the round as a picture: a panel for every lord, what they played beneath, the blows in red ink. It stays until the page is turned
-//   "shop"   four equal plates: three decks and a purse; the cards you hold at the foot
+//   "shop"   the three decks, hovering over the page; the cards you hold at the foot
 // A wide screen shows two pages side by side, a narrow one a single page. The parts of a page are laid into whichever leaves there are (arrange).
 // A number that changes is written as a scribe would: the old one struck through, the new one beside it.
-import { mountTable, el, esc, fit, clamp, READABLE, PURSE } from "../table.js";
+import { mountTable, el, esc, fit, clamp, READABLE, stall, stallFit, stock, settled } from "../table.js";
 import { cardEl, backEl, emblem, flip, setCard, statIcon, RATIO } from "../cards.js";
 import ET from "../../../js/engine.js";
 
-const { INFO, FACTIONS } = ET, PAGE = { choose: "cards", discard: "cards", locked: "cards", reveal: "plate", buy: "shop", bought: "shop" };
+const { INFO } = ET, PAGE = { choose: "cards", discard: "cards", locked: "cards", reveal: "plate", buy: "shop", bought: "shop" };
 
 // ---------- the pen: the same hand that drew the campaign's map (js/campaign.js) ----------
 const INK = "#3b2413", RED = "#8f2116";
@@ -106,24 +106,24 @@ class Folio {
   }
   place() { const b = this.leaves.map(l => l.querySelector(".fo-body")), p = this.parts, last = b[b.length - 1]; if (p.panels) { const k = b.length === 2 ? Math.ceil(p.panels.length / 2) : 0; p.panels.forEach((x, i) => (i < k ? b[0] : last).append(x)); last.append(p.leave); } else { if (b.length === 2 || this.kind === "cards") b[0].append(p.lords); last.append(p.desk); } last.append(p.menu); }
   room(l) { const b = l.querySelector(".fo-body"); return { w: b.clientWidth, h: b.clientHeight }; }
-  // your page: as large as the three cards can be, in a row or two over one with the numbers and the seal in the margins beside the third
+  // your page: three cards in a row with air around them, the numbers and the seal beneath. Only where a row would be too small to read, two over one
   desk(w, h, n) {
-    const d = this.parts.desk, k = Math.max(3, this.hand.children.length || 3), rv = this.t.rivals().length, gap = w < 400 ? 10 : 14, seal = h < 480 ? 84 : n === 2 ? 112 : w < 350 ? 86 : w < 420 ? 92 : 108, medal = clamp(w / rv - 12, 44, h < 660 ? 58 : 84), top = n === 2 ? 0 : medal + (h < 660 ? 90 : 98);
-    const row = Math.min((w - gap * (k - 1)) / k, (h - top - seal - 18) / RATIO, 230), duo = k > 3 ? 0 : Math.min((w - gap) / 2, w - 2 * (seal + (n === 2 ? 10 : 0)), (h - top - gap) / 2 / RATIO, 236), two = duo > row * 1.06, cw = Math.floor(two ? duo : row);
+    const d = this.parts.desk, k = Math.max(3, this.hand.children.length || 3), rv = this.t.rivals().length, gap = w < 400 ? 9 : 16, seal = h < 480 ? 70 : n === 2 ? 88 : 76, medal = clamp(w / rv - 16, 44, h < 660 ? 52 : w > 560 ? 116 : 72), top = n === 2 ? 0 : medal + 74;
+    const row = Math.min((w - gap * (k - 1)) / k, (h - top - seal - 18) / RATIO, n === 2 || w > 560 ? 162 : 124), duo = k > 3 ? 0 : Math.min((w - gap) / 2, w - 2 * (seal + (n === 2 ? 10 : 0)), (h - top - gap) / 2 / RATIO, 128), two = row < 86 && duo > row * 1.06, cw = Math.floor(two ? duo : row);
     d.classList.toggle("trio", two); d.style.setProperty("--card-w", cw + "px"); d.style.setProperty("--gap", gap + "px"); d.style.setProperty("--seal", seal + "px"); d.style.setProperty("--side", Math.floor((w - cw) / 2) + "px"); d.style.height = two || n === 1 ? "" : "auto";
     if (n === 1) this.lords(w, h - (two ? 2 * cw * RATIO + gap : cw * RATIO + seal + 18) - 8); this.cw = cw;
   }
   lords(w, h) {
-    const q = this.parts.lords, rv = this.t.rivals().length, two = this.wide, text = two && h > 480 ? 56 : 50, rg = two && h > 480 ? 40 : 12; let best = { d: 0 };
-    for (let r = 1; r <= (two && h >= 480 ? rv : 1); r++) { const c = Math.ceil(rv / r), d = Math.min(w / c - (two ? 22 : 10), ((two ? (h < 480 ? h - (r > 1 ? 44 : 0) : h * .74) : h - 30) - rg * (r - 1)) / r - text, two ? 210 : rv === 1 ? 128 : 112); if (d > best.d * (r > 1 ? 1.25 : 1)) best = { d, c, r }; }
+    const q = this.parts.lords, rv = this.t.rivals().length, two = this.wide, text = two && h > 480 ? 50 : 44, rg = two && h > 480 ? 40 : 12; let best = { d: 0 };
+    for (let r = 1; r <= (two && h >= 480 ? rv : 1); r++) { const c = Math.ceil(rv / r), d = Math.min(w / c - (two ? 22 : 10), ((two ? (h < 480 ? h - (r > 1 ? 44 : 0) : h * .56) : h - 30) - rg * (r - 1)) / r - text, two ? (h < 480 ? 84 : 138) : w > 560 ? 120 : rv === 1 ? 96 : 76); if (d > best.d * (r > 1 ? 1.25 : 1)) best = { d, c, r }; }
     const d = Math.floor(Math.max(44, best.d)), low = h - (best.r || 1) * (d + text) - rg * ((best.r || 1) - 1) - 10, g = q.querySelector(".fo-land"); q.style.setProperty("--d", d + "px"); q.style.setProperty("--rg", rg + "px"); q.style.setProperty("--cell", Math.floor(w / best.c) + "px"); q.style.height = h + "px"; q.classList.toggle("tight", d < 62);
     for (const i in this.seats) { const s = this.seats[i]; if (s.round) { s.face.querySelector(".fo-frame")?.remove(); s.face.insertAdjacentHTML("beforeend", ring(d, +i)); s.el.querySelector(".fo-name").textContent = short(this.t.name(+i), w / best.c < 104 ? 0 : 11); this.squeeze(s); } }
-    const lh = Math.min(low, w * (two ? .56 : .46)); g.innerHTML = lh >= 72 ? land(Math.floor(w), Math.floor(lh)) : "";
+    const lh = Math.min(low, w * (two ? .48 : .42)); g.innerHTML = lh >= 72 ? land(Math.floor(w), Math.floor(lh)) : "";
   }
   counter(w, h) {
-    const d = this.parts.desk, low = h < 480, wing = this.wide && h > 560, g = w < 400 ? 10 : 16, k = Math.max(2, this.cards_.length), head = low ? 0 : clamp(h * .08, 46, 64); d.classList.toggle("low", low); d.classList.toggle("wing", wing);
-    const held = wing ? Math.min(132, w * .24, (h - head - 200 - 10 * (k - 1)) / k / RATIO) : clamp(Math.min(h * .25 / RATIO, (w - (low ? 134 : 78) - (w < 400 ? 34 : 50) - 8 * (k - 1)) / k), 92, 130), f = wing ? fit(w - held - 42, h - head - 10, 4, { gap: g, max: 220 }) : fit(w, h - head - held * RATIO - 24, 4, { gap: g, max: 200 });
-    for (const [n, v] of Object.entries({ "card-w": f.w + "px", n: f.cols, gap: g + "px", held: Math.floor(held) + "px", head: head + "px" })) d.style.setProperty("--" + n, v); d.style.height = h + "px";
+    const d = this.parts.desk, low = h < 480, g = w < 400 ? 10 : 16, k = Math.max(2, this.cards_.length), head = low ? 0 : clamp(h * .06, 32, 48); d.classList.toggle("low", low);
+    const held = low ? 56 : clamp(Math.min(h * .25 / RATIO, (w - (low ? 134 : 78) - (w < 400 ? 34 : 50) - 8 * (k - 1)) / k), 84, w > 560 ? 124 : 100), f = stallFit(w, h - head - held * RATIO - 24, this.wide || w > 560 ? 132 : 104); for (const c of this.cards_) c.classList.toggle("mini", low);
+    for (const [n, v] of Object.entries({ "card-w": f.w + "px", gap: g + "px", held: Math.floor(held) + "px", head: head + "px" })) d.style.setProperty("--" + n, v); d.style.height = h + "px"; this.shop.classList.toggle("beside", f.beside);
   }
   // everyone's panels: try each number of rows, and portraits above or beside the cards, and keep what gives the largest cards
   plate() {
@@ -132,13 +132,13 @@ class Folio {
     sets.forEach((set, leaf) => {
       const { w, h } = most[leaf], H = h - bar, n = set.length, gap = H < 480 ? 10 : 14, label = named ? 50 : 30; let best = null; if (!n) return;
       for (let r = 1; r <= n; r++) for (let flip = 0; flip < 2; flip++) {
-        const per = Array.from({ length: r }, (_, i) => Math.floor(n / r) + (i < n % r ? 1 : 0)); if (flip) { if (!(n % r)) break; per.reverse(); } const rh = (H - gap * (r - 1)) / r, out = []; let k = 0, low = 1e9, art = 1e9;
-        per.forEach((c, i) => { const pw0 = (w - gap * (c - 1)) / c, pw = Math.min(pw0, Math.max(190, rh * .52)); for (let j = 0; j < c; j++, k++) {
-          const s = this.seats[set[k].dataset.seat], m = Math.max(1, s.due), roomy = fit(pw - 4, rh * .6 - label, m, { max: 176 }), low_ = fit(pw - 4, rh - label - 92, m, { max: 104 }), up = low_.w > roomy.w ? low_ : roomy, side = fit(pw0 * .6 - 10, rh - 4, m, { max: m > 1 ? 130 : 156 }), beside = pw0 > rh * .8 && side.w > up.w && pw0 - side.cols * (side.w + 6) - 12 > 96, cf = beside ? side : up;
-          const rowsOf = Math.ceil(m / cf.cols), ch = rowsOf * (cf.w * RATIO) + (rowsOf - 1) * 6, ph = beside ? Math.min(rh - label, (pw0 - cf.cols * (cf.w + 6) - 12) * 1.55) : Math.min(rh - label - ch - 4, pw * 1.55), a = beside ? Math.min(pw0 - cf.cols * (cf.w + 6) - 12, ph * .98) : pw, own = beside ? a + cf.cols * (cf.w + 6) + 12 : pw; low = Math.min(low, m > 1 ? Math.min(150, cf.w * 1.5) : Math.min(150, cf.w) - (cf.w < READABLE ? 60 : 0)); art = Math.min(art, Math.sqrt(Math.max(0, a) * Math.max(0, ph)));
-          out.push({ s, beside, x: beside ? j * (pw0 + gap) + (pw0 - own) / 2 : (w - (pw * c + gap * (c - 1))) / 2 + j * (pw + gap), y: i * (rh + gap) + (beside ? (rh - label - ph) / 2 : (rh - label - ch - 4 - ph) / 2), line: r + ":" + i, pw: own, rh, ph, a, cf, ch, label, m });
+        const per = Array.from({ length: r }, (_, i) => Math.floor(n / r) + (i < n % r ? 1 : 0)); if (flip) { if (!(n % r)) break; per.reverse(); } const rh = (H - gap * (r - 1)) / r, out = []; let k = 0, low = 1e9, art = 1e9; const m0 = Math.max(...set.map(e => this.seats[e.dataset.seat].due));
+        per.forEach((c, i) => { const pw0 = (w - gap * (c - 1)) / c, pw = Math.min(pw0, m0 > 1 ? 999 : two && h > 480 ? 190 : 128); for (let j = 0; j < c; j++, k++) {
+          const s = this.seats[set[k].dataset.seat], m = Math.max(1, s.due), roomy = fit(pw - 4, rh * .6 - label, m, { max: two ? 132 : 106 }), low_ = fit(pw - 4, rh - label - 92, m, { max: 104 }), up = low_.w > roomy.w ? low_ : roomy, side = fit(pw0 * .6 - 10, rh - 4, m, { max: two ? 128 : 104 }), beside = pw0 > rh * .8 && side.w > up.w && pw0 - side.cols * (side.w + 6) - 12 > 96, cf = beside ? side : up;
+          const rowsOf = Math.ceil(m / cf.cols), ch = rowsOf * (cf.w * RATIO) + (rowsOf - 1) * 6, ph = beside ? Math.min(rh - label, Math.min(two ? 150 : 130, pw0 - cf.cols * (cf.w + 6) - 12) * 1.25) : Math.min(rh - label - ch - 4, Math.min(pw, two ? 190 : 128) * 1.1), a = beside ? Math.min(pw0 - cf.cols * (cf.w + 6) - 12, ph * .98) : pw, own = beside ? a + cf.cols * (cf.w + 6) + 12 : pw; low = Math.min(low, m > 1 ? Math.min(150, cf.w * 1.5) : Math.min(150, cf.w) - (cf.w < READABLE ? 60 : 0)); art = Math.min(art, Math.sqrt(Math.max(0, a) * Math.max(0, ph)));
+          out.push({ s, beside, x: beside ? j * (pw0 + gap) + (pw0 - own) / 2 : j * (pw0 + gap) + (pw0 - pw) / 2, y: i * (rh + gap) + (beside ? (rh - label - ph) / 2 : (rh - label - ch - 4 - ph) / 2), line: r + ":" + i, pw: own, rh, ph, a, cf, ch, label, m });
         } });
-        const score = low + art * .62; if (!best || score > best.score) best = { score, out };
+        const score = low + art * .62 - r * 6 - (n % r ? 6 : 0); if (!best || score > best.score) best = { score, out };
       }
       all.push(...best.out);
     });
@@ -268,15 +268,14 @@ class Folio {
 
   // ---------- buying: four plates, all the same size ----------
   choices() {
-    const t = this.t; this.shop.replaceChildren(...FACTIONS.map(f => { const n = t.left(f), b = backEl(f, { button: true }); b.dataset.deck = f; b.setAttribute("aria-label", n ? `Buy a ${f} card for 2 gold` : `The ${f} deck is empty`); if (!n) { b.disabled = true; b.classList.add("disabled"); } else b.firstElementChild.insertAdjacentHTML("beforeend", emblem("cost-2", "kc-cost")); b.onclick = () => t.buy(f); return b; }),
-      (() => { const b = el(`<button type="button" class="kc fo-none" data-act="nobuy"><span class="kc-obj">${PURSE}<b>Don’t buy</b></span></button>`); b.onclick = () => t.buy(null); return b; })());
+    this.shop.replaceChildren(...stall(this.t));
   }
   async bought(log, mine) {
-    const t = this.t; if (this.kind !== "shop") return t.sleep(log.length ? 250 : 150); const jobs = [], stamped = {}; for (const b of this.shop.children) { b.disabled = true; b.classList.toggle("off", mine ? b.dataset.deck !== mine.fac : b.dataset.act !== "nobuy"); }
+    const t = this.t; if (this.kind !== "shop") return t.sleep(log.length ? 250 : 150); const jobs = [], stamped = {}; settled(this.shop, mine?.fac); stock(t, this.shop);
     // who else took from which deck: their faces, pressed beside it
-    for (const b of log) if (b.id !== t.seat) { const deck = this.shop.querySelector(`[data-deck="${b.fac}"]`), k = stamped[b.fac] = (stamped[b.fac] || 0) + 1; if (!deck) continue; const m = el(`<i class="fo-took" role="img" aria-label="${esc(t.name(b.id))} bought here" style="--back:${t.back(b.id)};">${t.face(b.id)}</i>`), q = deck.getBoundingClientRect(), o = this.parts.desk.getBoundingClientRect(); m.style.left = q.left - o.left + 8 + (k - 1) * Math.min(38, (q.width - 48) / 3) + "px"; m.style.top = q.bottom - o.top - 18 + "px"; this.parts.desk.append(m); jobs.push(t.anim(m, [{ transform: "scale(2)", opacity: 0 }, { transform: "none", opacity: 1 }], 240, { delay: k * 90, fill: "backwards" })); }
+    for (const b of log) if (b.id !== t.seat) { const deck = this.shop.querySelector(`[data-deck="${b.fac}"] .kc`), k = stamped[b.fac] = (stamped[b.fac] || 0) + 1; if (!deck) continue; const m = el(`<i class="fo-took" role="img" aria-label="${esc(t.name(b.id))} bought here" style="--back:${t.back(b.id)};">${t.face(b.id)}</i>`), q = deck.getBoundingClientRect(), o = this.parts.desk.getBoundingClientRect(); m.style.left = q.left - o.left + 8 + (k - 1) * Math.min(38, (q.width - 48) / 3) + "px"; m.style.top = q.top - o.top - 27 + "px"; this.parts.desk.append(m); jobs.push(t.anim(m, [{ transform: "scale(2)", opacity: 0 }, { transform: "none", opacity: 1 }], 240, { delay: k * 90, fill: "backwards" })); }
     if (mine) {
-      const deck = this.shop.querySelector(`[data-deck="${mine.fac}"]`), at = deck?.getBoundingClientRect(), c = backEl(mine.fac), body = this.parts.desk, o = body.getBoundingClientRect(); c.classList.add("fo-new"); if (at) { c.style.cssText = `left:${at.left - o.left}px;top:${at.top - o.top}px;--card-w:${at.width}px`; body.append(c); const throne = INFO[mine.card].throne; t.sfx(throne ? "throne" : "flip");
+      const deck = this.shop.querySelector(`[data-deck="${mine.fac}"] .kc`), at = deck?.getBoundingClientRect(), c = backEl(mine.fac), body = this.parts.desk, o = body.getBoundingClientRect(); c.classList.add("fo-new"); if (at) { c.style.cssText = `left:${at.left - o.left}px;top:${at.top - o.top}px;--card-w:${at.width}px`; body.append(c); const throne = INFO[mine.card].throne; t.sfx(throne ? "throne" : "flip");
         await t.anim(c, [{ transform: "none" }, { transform: "translateY(-8px) scale(1.050)" }], 150); await flip(c, mine.card, t.still || t.skipping ? 0 : 400 / t.rate()); if (throne) c.classList.add("crowned"); await t.sleep(950); }
       const from = c.getBoundingClientRect(); t.hand = t.me().hand.slice(); this.cards("new"); c.remove(); const last = this.cards_[t.hand.lastIndexOf(mine.card)]; if (last) await t.from(last, from, 320);
     }

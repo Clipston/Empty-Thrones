@@ -19,7 +19,7 @@ import { describe } from "../../js/battle.js";
 import { plan, goal } from "../../js/reveal.js";
 import { bark } from "../../js/barks.js";
 import { HotseatSession } from "../../js/hotseat.js";
-import { cardEl, statIcon, holdToInspect } from "./cards.js";
+import { cardEl, backEl, emblem, statIcon, holdToInspect, RATIO } from "./cards.js";
 
 const { INFO, FACTIONS } = ET;
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -35,6 +35,19 @@ export const PURSE = `<svg viewBox="0 0 120 130" aria-hidden="true"><path d="M44
 
 // the largest card width at which k cards fit a w × h space, and in how many columns
 export function fit(w, h, k, { gap = 6, max = 170 } = {}) { let best = { w: 0, cols: 1 }; for (let c = 1; c <= Math.max(1, k); c++) { const r = Math.ceil(Math.max(1, k) / c), x = Math.min((w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r / (669 / 440), max); if (x > best.w + 1) best = { w: Math.floor(x), cols: c }; } return best; }
+// the decks to buy from: three piles that hover in one row, each with how many cards are left in it, and "Don't buy" right under them
+export function stall(t, price = emblem("cost-2", "kc-cost")) {
+  const row = el(`<div class="pl-row"></div>`); for (const f of ET.FACTIONS) {
+    const b = el(`<button type="button" class="pl" data-deck="${f}"><span class="pl-up"><i class="pl-edge"></i></span><span class="pl-n"></span></button>`), c = backEl(f); c.removeAttribute("aria-label"); c.firstElementChild.insertAdjacentHTML("beforeend", price); b.firstElementChild.append(c); b.onclick = () => t.buy(f); row.append(b);
+  }
+  const no = el(`<button type="button" class="btn pl-no" data-act="nobuy">${PURSE}<span>Don’t buy</span></button>`); no.onclick = () => t.buy(null); stock(t, row); return [row, no];
+}
+// the room that takes: how wide a pile can be in w × h, with the button under the row or, where it's low, beside it
+export function stallFit(w, h, max, gap = 14) { const extra = 56, under = Math.min((w - 2 * gap) / 3, (h - extra - 62) / RATIO, max), side = Math.min((w - 3 * gap - 190) / 3, (h - extra) / RATIO, max), beside = side > under * 1.2; return { w: Math.floor(Math.max(40, beside ? side : under)), beside }; }
+// how many are left, in the number and in the thickness of the pile
+export function stock(t, root) { for (const b of root.querySelectorAll(".pl")) { const f = b.dataset.deck, n = t.left(f); b.style.setProperty("--t", n ? 2 + Math.round(n * .8) + "px" : "0px"); b.classList.toggle("none", !n); if (!n) b.disabled = true; b.querySelector(".pl-n").textContent = `${n} left`; b.setAttribute("aria-label", n ? `Buy a ${f} card for 2 gold, ${n} left` : `The ${f} deck is empty`); } }
+// the choice is made: the others step back
+export function settled(root, fac) { for (const b of root.querySelectorAll("button")) { b.disabled = true; b.classList.toggle("off", fac ? b.dataset.deck !== fac : b.dataset.act !== "nobuy"); } }
 // under this a card shows only emblems and its name
 export const READABLE = 92;
 

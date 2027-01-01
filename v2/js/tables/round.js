@@ -1,6 +1,6 @@
 // Round: the table from straight above. Everything is an object with a place, and the same object goes from place to place:
 // cards slide forward onto the inlay, coins lie in stacks, hearts are tokens that crack and are swept off, piles have the thickness of what is left in them.
-import { mountTable, el, esc, clamp, READABLE, PURSE } from "../table.js";
+import { mountTable, el, esc, clamp, READABLE, stall, stallFit, stock, settled } from "../table.js";
 import { cardEl, backEl, emblem, flip, setCard, RATIO } from "../cards.js";
 import ET from "../../../js/engine.js";
 
@@ -114,9 +114,8 @@ class Round {
       const bw = Math.floor(wide ? short ? 104 : Math.min(hw, 138) : Math.min(hw, small ? 92 : 104, held.length > 2 ? (pw - 8) / 2.3 : 999)), bh = bw * RATIO, hv = k ? short || small ? bh * .5 : Math.min(bh + pad, Math.max(small ? 104 : 120, (H - top) * (wide ? .37 : .27))) : 0, y = H - hv;
       G.cards.push(...lay(held, bw, y, wide ? W * .5 : pw)); G.base = H - pad; G.colX = wide ? Math.max(bw * 1.5 + 30 + col / 2, 0) : W / 2 - 5 - col / 2;
       if (wide) top = Math.max(...ids.filter(i => Math.abs(X[i] - W / 2) < (short ? 999 : 480)).map(low), 0);
-      const s = this.seats[t.seat], mh = mm, tall = s ? Math.max(mh + 14 + (s.heartsH || 30), 36 + (s.goldH || 40)) : 0, ab = Math.min(y, wide ? H : H - pad - tall) - (short ? 8 : 14), at = top + 8, ah = ab - at, aw = Math.min(W - (wide && s ? 2 * col + 40 : 24), 980), th = 20; let best = { w: 0 };
-      for (const c of [4, 2]) { const r = 4 / c, g = short ? 14 : 18, w = Math.min((aw - g * (c - 1)) / c, (ah - g * .6 * (r - 1) - th * r) / r / RATIO, 186); if (w > best.w) best = { w: Math.floor(w), c, r, g }; }
-      const sh = best.r * (best.w * RATIO + th) + (best.r - 1) * best.g * .6; if (wide && at + ah > H - pad - tall) G.colX = Math.max(G.colX, (best.w * best.c + best.g * (best.c - 1)) / 2 + 14 + col / 2); G.pile = best; G.piles = [0, 1, 2, 3].map(j => ({ x: W / 2 + (j % best.c - (best.c - 1) / 2) * (best.w + best.g) - best.w / 2, y: at + Math.max(0, (ah - sh) / 2) + Math.floor(j / best.c) * (best.w * RATIO + th + best.g * .6) }));
+      const s = this.seats[t.seat], mh = mm, tall = s ? Math.max(mh + 14 + (s.heartsH || 30), 36 + (s.goldH || 40)) : 0, ab = Math.min(y, wide ? H : H - pad - tall) - (short ? 8 : 14), at = top + 8, ah = ab - at, aw = Math.min(W - (wide && s ? 2 * col + 40 : 24), 980), best = stallFit(aw, ah, wide && !short || W > 600 ? 146 : 110);
+      G.pile = { ...best, y: at, h: ah }; if (wide && at + ah > H - pad - tall) G.colX = Math.min(W / 2 - col / 2 - 6, Math.max(G.colX, (best.w * 3 + 28 + (best.beside ? 218 : 0)) / 2 + 20 + col / 2));
     } else {
       // how large can every card on the table be? Yours stay on the inlay if they can, and the rest of your hand gives way to what is played
       const kOf = i => this.seats[i]?.played.length || 0, km = this.mine.length, leave = this.leaving(), max = Math.floor(Math.min(wide ? short ? 110 : 168 : n === 1 ? 156 : 126, 999)), mw = wide ? W * .42 : pw, tall = mm + 14 + Math.max(this.seats[t.seat]?.heartsH || 24, 24); let found = null;
@@ -157,7 +156,7 @@ class Round {
     for (const p of G.cards) { p.c.style.zIndex = this.mine.includes(p.c) || p.w !== G.hw ? 2 : 1; jobs.push(this.put(p.c, p.x, p.y, p.w, ms)); p.c.classList.toggle("mini", p.w < (G.arr === "show" ? READABLE - 4 : 80)); }
     for (const p of G.played || []) { p.c.classList.toggle("mini", p.w < READABLE - 4); jobs.push(this.put(p.c, p.x, p.y, p.w, ms)); }
     const b = G.btn; Object.assign(this.act.style, { left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) }); const q = G.place; Object.assign(this.glow.style, { left: px(q.x), top: px(q.y), width: px(q.w), height: px(q.h) });
-    if (G.piles) [...this.shop.children].forEach((e, k) => { e.style.left = px(G.piles[k].x); e.style.top = px(G.piles[k].y); e.style.setProperty("--card-w", px(G.pile.w)); });
+    if (G.pile) { const p = G.pile; Object.assign(this.shop.style, { top: px(p.y), height: px(p.h) }); this.shop.style.setProperty("--card-w", px(p.w)); this.shop.classList.toggle("beside", p.beside); }
     this.hang?.(); return Promise.all(jobs);
   }
   // the wood is drawn once for each size of the screen
@@ -171,7 +170,7 @@ class Round {
     const t = this.t; this.el.dataset.phase = p; if (p === "over") t.app.fx.clear?.(); if (p === "reveal") { this.pre = null; this.el.classList.remove("put"); }
     this.arr = { choose: "pick", discard: "pick", locked: "pick", reveal: "show", over: "show", watch: "show", buy: "shop", bought: "shop" }[p] || (was === "reveal" ? "shop" : this.arr);
     if (["choose", "buy", "watch", "wait"].includes(p)) this.sweep(); this.shop.hidden = p !== "buy" && p !== "bought"; if (p === "buy") this.choices();
-    this.actions(); this.layout(p === was ? 0 : 340); if (p === "buy") [...this.shop.children].forEach((e, k) => t.anim(e, [{ transform: "translateY(-40px) scale(.86)", opacity: 0 }, { transform: "none", opacity: 1 }], 360, { delay: k * 50, fill: "backwards" }));
+    this.actions(); this.layout(p === was ? 0 : 340); if (p === "buy") this.shop.querySelectorAll("button").forEach((e, k) => t.anim(e, [{ transform: "translateY(-40px) scale(.86)", opacity: 0 }, { transform: "none", opacity: 1 }], 360, { delay: k * 50, fill: "backwards" }));
   }
   sweep() { for (const i in this.seats) { for (const c of this.seats[i].played) if (!this.mine.includes(c)) c.remove(); this.seats[i].played = []; } for (const c of this.mine) { c.remove(); this.cards_ = this.cards_.filter(x => x !== c); } this.mine = []; }
 
@@ -239,23 +238,20 @@ class Round {
   async won(w) { for (const i of w.seats) this.seats[i]?.el.classList.add("king"); const s = this.seats[w.seats[0]], c = w.card && this.find(w.seats[0], w.card); if (c) { c.style.zIndex = 9; this.t.anim(c, [{ transform: "none" }, { transform: "scale(1.16)" }, { transform: "scale(1.1)" }], 700, { fill: "forwards" }); } if (s) await this.t.fx("crown", s.medal, INFO[w.card]?.fac); }
   async clear() { const t = this.t; await Promise.all(Object.values(this.seats).flatMap(s => s.played.map(c => c.style.visibility === "hidden" ? c.remove() : t.away(c, s.medal, 300)))); for (const c of this.mine) this.cards_ = this.cards_.filter(x => x !== c); this.mine = []; for (const i in this.seats) this.seats[i].played = []; for (const c of this.cards_) c.classList.remove("rest"); }
 
-  // ---------- buying: three piles and your purse, all the same size ----------
+  // ---------- buying ----------
   choices() {
-    const t = this.t; this.shop.replaceChildren(...FACTIONS.map(f => {
-      const n = t.left(f), b = el(`<button type="button" class="rd-pile" data-deck="${f}" aria-label="${n ? `Buy a ${f} card for 2 gold` : `The ${f} deck is empty`}"></button>`); if (n) { b.append(el(`<i class="rd-edge"></i>`), backEl(f), el(`<span class="rd-price"><i class="rd-c"></i><i class="rd-c"></i></span>`)); b.lastElementChild.previousElementSibling.removeAttribute("aria-label"); } else b.disabled = true; this.thick(b, n); b.onclick = () => t.buy(f); return b;
-    }), (() => { const b = el(`<button type="button" class="rd-pile rd-none" data-act="nobuy"><span class="rd-purse">${PURSE}<b>Don’t buy</b></span></button>`); b.onclick = () => t.buy(null); return b; })());
+    this.shop.replaceChildren(...stall(this.t, `<span class="rd-price"><i class="rd-c"></i><i class="rd-c"></i></span>`));
   }
-  thick(b, n) { b.style.setProperty("--t", n ? px(2 + n * 1.350) : "0px"); b.dataset.n = n; }
   async bought(log, mine) {
-    const t = this.t, jobs = [], deckOf = f => this.shop.hidden ? null : this.shop.querySelector(`[data-deck="${f}"]`), board = this.board.getBoundingClientRect();
-    for (const b of this.shop.children) { b.disabled = true; b.classList.toggle("off", b !== deckOf(mine?.fac)); }
+    const t = this.t, jobs = [], deckOf = f => this.shop.hidden ? null : this.shop.querySelector(`[data-deck="${f}"] .kc`), board = this.board.getBoundingClientRect();
+    settled(this.shop, mine?.fac); stock(t, this.shop);
     await t.sleep(mine ? 260 : 60); if (mine) deckOf(mine.fac)?.querySelector(".rd-price")?.remove();
     for (const b of log) if (b.id !== t.seat) { const s = this.seats[b.id], deck = deckOf(b.fac); if (!s) continue; const c = backEl(b.fac), at = this.box(s.medal); c.style.setProperty("--card-w", "40px"); c.style.left = px(at.x + at.w * .22); c.style.top = px(at.y - 14); c.style.zIndex = 9; this.table.append(c); jobs.push((deck ? t.from(c, deck, 560) : t.anim(c, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], 260)).then(() => t.sleep(420)).then(() => t.away(c, s.medal, 200))); }
     if (mine) {
       const deck = deckOf(mine.fac), G = this.G, c = backEl(mine.fac); let from = null;
       if (deck) {
-        const a = deck.querySelector(".kc")?.getBoundingClientRect(), w = Math.floor(clamp(G.pile.w * 1.15, Math.min(150, (G.H - 30) / RATIO), 210)); this.thick(deck, t.left(mine.fac)); if (!t.left(mine.fac)) deck.querySelector(".kc")?.remove();
-        c.classList.add("rd-new"); this.board.append(c); this.put(c, (G.W - w) / 2, clamp((G.H - w * RATIO) * .62, 8, G.H - w * RATIO - 8), w); if (a) await t.from(c, a, 420); t.sfx(INFO[mine.card].throne ? "throne" : "flip"); await flip(c, mine.card, t.still || t.skipping ? 0 : 420 / t.rate()); if (INFO[mine.card].throne) t.fx("spark", c, "#f0d68a"); await t.sleep(1050); from = c.getBoundingClientRect();
+        const a = deck.getBoundingClientRect(), at = this.box(deck), w = Math.floor(clamp(at.w * 1.1, 92, 168));   // it turns over on its own pile, a little nearer
+        c.classList.add("rd-new"); this.board.append(c); this.put(c, clamp(at.x - w / 2, 6, G.W - w - 6), clamp(at.y - w * RATIO / 2, 6, G.H - w * RATIO - 6), w); if (a) await t.from(c, a, 420); t.sfx(INFO[mine.card].throne ? "throne" : "flip"); await flip(c, mine.card, t.still || t.skipping ? 0 : 420 / t.rate()); if (INFO[mine.card].throne) t.fx("spark", c, "#f0d68a"); await t.sleep(1050); from = c.getBoundingClientRect();
       }
       t.hand = t.me().hand.slice(); this.shop.hidden = true; this.arr = "pick"; this.cards("new"); c.remove(); const last = this.cards_[t.hand.lastIndexOf(mine.card)]; if (last && from) await t.from(last, from, 400);
     }
