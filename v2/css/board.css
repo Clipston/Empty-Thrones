@@ -4,12 +4,21 @@
 .bd .bt-face{width:calc(var(--f) - 6px);margin:3px}
 .bd .bt-seat.acting{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px var(--brass-hi),0 0 22px 3px rgba(240,200,106,.5);z-index:3}
 .bd .nil{opacity:.35;filter:grayscale(1);display:flex}
-/* a change, as it happens */
-.bd-by{z-index:45;font:700 23px/1 var(--body);font-style:normal;color:#a6e892;text-shadow:0 0 4px #000,0 2px 3px #000;transform:translate(-50%,-90%);animation:bd-by 1.3s var(--ease) forwards;pointer-events:none;white-space:nowrap}.bd-by.down{color:#ff8a78}
-@keyframes bd-by{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}20%,70%{opacity:1;transform:translate(-50%,-90%)}100%{opacity:0;transform:translate(-50%,-150%)}}
+/* a change: the amount beside the number, running out into it (Board.tally) */
+.bd .bd-by{z-index:45;min-width:30px;padding:3px 8px 4px;border-radius:99px;background:rgba(18,12,8,.94);box-shadow:inset 0 0 0 1.5px currentColor,0 2px 7px #000;font:700 19px/1 var(--body);font-variant-numeric:lining-nums tabular-nums;color:#a6e892;text-align:center;transform:translateY(-50%);animation:bd-by .24s var(--ease);pointer-events:none;white-space:nowrap;transition:opacity .2s,transform .2s}.bd .bd-by.down{color:#ff8a78}
+.bd-by.done{opacity:0;transform:translate(-14px,-50%) scale(.5)}
+@keyframes bd-by{from{opacity:0;transform:translate(10px,-50%) scale(.6)}}
+.bd .gold b{display:inline-block;font-variant-numeric:lining-nums tabular-nums}
+/* cards that act on each other (v2/js/clash.js). Sizes are shares of the card they belong to */
+.cl-sword,.cl-heart{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 5px 4px rgba(0,0,0,.6))}.cl-sword svg,.cl-heart svg{display:block;width:100%;height:100%;overflow:visible}
+.cl-hollow{position:absolute;z-index:2;left:31.5%;top:31%;width:37%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#5a1713,#2c0907 75%);box-shadow:inset 0 2px 7px rgba(0,0,0,.8);transition:opacity .24s}.cl-hollow[data-move=Shield]{background:radial-gradient(circle at 50% 42%,#26344f,#101828 75%)}.cl-hollow[data-move=Gather]{background:radial-gradient(circle at 50% 42%,#54442c,#241a0e 75%)}.cl-hollow.back{opacity:0}
+.cl-guard{position:absolute;z-index:4;left:24%;top:22%;width:52%;line-height:0;filter:drop-shadow(0 4px 5px rgba(0,0,0,.75))}.cl-guard svg{display:block;width:100%;height:auto;overflow:visible}.cl-guard .cl-nicks{position:absolute;inset:0;height:100%}
+.cl-nicks path{opacity:0}.cl-guard:is([data-held="1"],[data-held="2"],[data-held="3"]) path:nth-child(1),.cl-guard:is([data-held="2"],[data-held="3"]) .cl-nicks path:nth-child(2),.cl-guard[data-held="3"] .cl-nicks path:nth-child(3){opacity:1}
+.cl-cut{position:absolute;z-index:3;left:11%;top:calc(43% + var(--o));width:78%;height:4.5%;margin-top:-2%;rotate:var(--a);pointer-events:none}.cl-cut svg{display:block;width:100%;height:100%;overflow:visible}
+.cl-fallen .card-obj>img,.cl-dark .card-obj>img{filter:brightness(.5) saturate(.5);transition:filter .3s}
 /* what the chosen cards will do, on the numbers themselves */
 .bd-pre{font-style:normal;pointer-events:none}
-.bd-to{display:inline-flex;align-items:center;margin-left:6px;font-weight:700;font-size:20px;color:#9ee08c}.bd-to::before{content:"";width:13px;height:10px;margin-right:6px;background:var(--text-2);clip-path:polygon(0 38%,55% 38%,55% 0,100% 50%,55% 100%,55% 62%,0 62%)}.bd-to.down{color:#ffb35c}
+.bd-to{display:inline-flex;align-items:center;margin-left:6px;font-weight:700;font-size:20px;font-variant-numeric:lining-nums;color:#a6e892}.bd-to.down{color:#ff9a88}
 .bd .bt-seat.pre .bt-counts{opacity:0}
 .bd .bt-seat.pre .hearts:has(.bd-to) svg+svg{margin-left:-7px!important}
 .bd-hit{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:2px 7px 3px;border-radius:99px;background:rgba(30,10,7,.95);color:#ff9a88;font:700 16px/1 var(--body);box-shadow:inset 0 0 0 1.5px #a8382b,0 2px 5px #000}.bd-hit svg{width:13px!important;height:13px!important}.bt-seat:is([data-kind=mini],[data-kind=slim]) .bd-hit{left:-3px;transform:none}.bt-seat:is([data-kind=mini],[data-kind=slim]) .bd-hit svg{display:none}

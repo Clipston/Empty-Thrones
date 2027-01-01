@@ -10,7 +10,7 @@
 //   build() draw everything from t.g · sync() put t.g's numbers on screen, no animation · phase(p, was) arrange the screen for:
 //     "wait" between steps · "choose" · "discard" (pick t.need cards, the chosen ones stay chosen) · "locked" played, others still choosing · "reveal" · "buy" · "bought" · "watch" you're out · "over"
 //   cards(why) redraw hand, choice and preview after any change; why = "new" | "tap" | "discard" | "lock" · refuse(i, text) that tap isn't possible (i may be null)
-//   lay(rows) everyone's cards face down · turn(rows) face up · pay(list) · strike(group) · gold(list) · heal(list) · drop(list) discards · out(seats) · burn(list) one-use cards leave · won(win) · clear() cards to the discard piles
+//   lay(rows) everyone's cards face down · turn(rows) face up · pay(list) · raise(seats) shields up · strike(group) · lower() · drop(list) discards · gold(list) · heal(list) · out(seats) · burn(list) one-use cards leave · unmet(list) Thrones that missed their goal · won(win) · clear() cards to the discard piles
 //   setHearts(i, n, by) · setGold(i, n, by) · mood(i, m) · status(i, "" | "thinking" | "ready")
 //   bought(log, mine) · deal(names, kept) new hand, the first `kept` were already held · speak(i, text) -> element or function that removes the bubble · layout() the screen changed size
 // Hooks the lesson and tests look for: [data-seat=i] with .hearts and .gold inside · .hand [data-card=Name] buttons with aria-pressed · [data-act=play] · [data-act=back] · [data-deck=Faction] · [data-act=nobuy]
@@ -79,8 +79,10 @@ export class Table {
   rivals() { const n = this.g.players.length, from = this.seat < 0 ? n - 1 : this.seat, a = []; for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (i !== this.seat) a.push(i); } return a; }
   setPhase(p) { const was = this.phase; this.phase = p; this.root.dataset.phase = p; return this.v.phase?.(p, was); }
   async call(name, ...a) { if (this.dead) return; try { return await this.v[name]?.(...a); } catch (e) { console.error("table view:", name, e); } }
-  setHearts(i, n) { const by = n - (this.h[i] ?? n); this.h[i] = n; this.v.setHearts?.(i, Math.max(0, n), by); }
+  setHearts(i, n) { const was = this.h[i] ?? n, by = was <= 0 && n <= 0 ? 0 : n - was;   // below nothing there is nothing more to count
+    this.h[i] = n; this.v.setHearts?.(i, Math.max(0, n), by); }
   setGold(i, n) { const by = n - (this.gold[i] ?? n); this.gold[i] = n; this.v.setGold?.(i, Math.max(0, n), by); }
+  gain(i, n) { if (n && !this.dead) this.setGold(i, this.gold[i] + n); }
   status(i, s) { if (this.statusOf[i] === s) return; this.statusOf[i] = s; this.v.status?.(i, s); }
   quiet() { for (const p of this.g.players) this.status(p.id, ""); }
   show(g) { this.g = g; for (const p of g.players) { this.h[p.id] = p.h; this.gold[p.id] = p.g; } this.v.sync?.(); for (const p of g.players) this.v.mood?.(p.id, !p.alive ? "out" : p.h <= 1 ? "hurt" : "calm"); }
@@ -149,17 +151,19 @@ export class Table {
       await this.call("lay", p.rows); this.sfx("drum"); await this.sleep(300);
       this.sfx("flip"); await this.call("turn", p.rows); if (p.thrones.length) { this.sfx("throne"); this.app.scene.pulse?.("throne"); }
       for (const s of p.stuck) this.v.refuse?.(null, `${s.seat === this.seat ? "You" : this.name(s.seat)} can’t pay`);
-      if (p.pay.length) { add(p.pay, "setGold", x => -x.n); await this.call("pay", p.pay); }
-      await this.sleep(p.thrones.length ? 1000 : 600);
+      if (p.pay.length) { add(p.pay, "setGold", x => -x.n); }
+      await Promise.all([p.pay.length && this.call("pay", p.pay), this.sleep(p.thrones.length ? 1000 : 600)]);
       // the blows on you come last
       const order = [...p.groups].sort((a, b) => this.hits(a) - this.hits(b));
-      if (order.length) this.app.scene.pulse?.("strike");
-      for (const x of order) { if (this.dead) return; await this.call("strike", x); await this.sleep(order.length > 2 ? 90 : 160); }
-      if (p.gold.length) { this.sfx("coins", { n: Math.max(...p.gold.map(x => x.total)) }); await this.call("gold", p.gold); add(p.gold, "setGold", x => x.total); await this.sleep(420); }
-      if (p.heal.length) { this.sfx("heal"); await this.call("heal", p.heal); add(p.heal, "setHearts", x => x.n); await this.sleep(420); }
-      if (p.discard.length) await this.call("drop", p.discard);
+      if (order.length) this.app.scene.pulse?.("strike"); const blows = order.some(x => x.targets.length); if (blows && p.shields.length) await this.call("raise", p.shields);
+      for (const x of order) { if (this.dead) return; x.pace = order.length > 3 ? .75 : 1; await this.call("strike", x); await this.sleep(order.length > 2 ? 90 : 160); }
+      if (blows) this.call("lower"); if (p.gold.length || p.heal.length || p.discard.length) {   // all together, but for one lord in this order: a toll is paid, its gold comes, hearts heal
+        const due = Object.fromEntries(p.gold.map(x => [x.seat, this.gold[x.seat] + x.total])); if (p.gold.length) this.sfx("coins", { n: Math.max(...p.gold.map(x => x.total)) });
+        await Promise.all([p.discard.length && this.call("drop", p.discard), p.gold.length && this.call("gold", p.gold), p.heal.length && this.call("heal", p.heal).then(() => { if (!this.dead) this.sfx("heal"); add(p.heal, "setHearts", x => x.n); })]);
+        for (const i in due) if (this.gold[i] !== due[i]) this.setGold(+i, due[i]); await this.sleep(p.out.length || p.win ? 420 : 250);
+      }
       if (p.out.length) { for (const i of p.out) { this.setHearts(i, 0); this.v.mood?.(i, "out"); } this.sfx("knockout"); if (p.out.includes(this.seat)) this.app.haptic(160); await this.call("out", p.out); await this.sleep(700); }
-      if (p.remove.length) { this.sfx("burn"); await this.call("burn", p.remove); }
+      const missed = p.thrones.filter(x => !p.out.includes(x.seat) && !(p.win?.card === x.card && p.win.seats.includes(x.seat)) && !goal(p, x.seat, x.card)?.met); if (p.remove.length) this.sfx("burn"); await Promise.all([p.remove.length && this.call("burn", p.remove), missed.length && this.call("unmet", missed)]);
       if (p.win) { this.sfx("throne"); await this.call("won", p.win, goal(p, p.win.seats[0], p.win.card)); await this.sleep(900); }
       else await this.sleep(350);
       if (!this.dead && !p.win) await this.call("clear");

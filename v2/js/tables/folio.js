@@ -1,9 +1,7 @@
 // Folio: the classic table with an old chart of the realm spread over its middle, and a scribe at work on it.
-// Blows are strokes of red ink that stay until the cards are cleared, a number that changes is struck through with the new one beside it,
-// wax seals what has been decided, and the lords speak on ribbons.
-import { mountTable, el, esc, clamp, heartsHtml, goldHtml } from "../table.js";
+// Swords and shields are drawn with the scribe's pen and cuts are red ink on the cards, wax seals what has been decided, and the lords speak on ribbons.
+import { mountTable, el, esc, clamp } from "../table.js";
 import { Board } from "../board.js";
-import { statIcon } from "../cards.js";
 
 // ---------- the pen: the same hand that drew the campaign's map (js/campaign.js) ----------
 const INK = "#3b2413", RED = "#8f2116";
@@ -42,63 +40,41 @@ function land(w, h) {
   return sheet(w, h, `<defs><radialGradient id="foGlow"><stop offset="0" stop-color="#ffd87a" stop-opacity=".8"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient><radialGradient id="foWa"><stop offset="0" stop-color="#b4572a" stop-opacity=".3"/><stop offset="1" stop-color="#b4572a" stop-opacity="0"/></radialGradient><radialGradient id="foWb"><stop offset="0" stop-color="#2f7a53" stop-opacity=".3"/><stop offset="1" stop-color="#2f7a53" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="${w * .17}" cy="${y - 12}" rx="${w * .24}" ry="${h * .46}" fill="url(#foWa)"/><ellipse cx="${w * .83}" cy="${y - 12}" rx="${w * .24}" ry="${h * .46}" fill="url(#foWb)"/>${out.map(o => o.svg).join("")}`);
 }
-// one pull of the pen across `w`: strikes out a number, a card, a lord
+// one pull of the pen across `w`: strikes out a lord
 const pull = (pts, w, k = 1) => pen(pts, { w, ink: RED, amp: 1.1 * k });
-const strikeOut = () => { const a = rn() * 3; return `<svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">${pen([[1, 13 + a], [15, 9.5], [29, 7 - a]], { w: 2.6, ink: RED, amp: .8 })}</svg>`; };
 const cuts = n => { seed(n * 17 + 3); return `<svg viewBox="0 0 60 60" aria-hidden="true">${Array.from({ length: Math.min(4, n) }, (_, i, c = (i - (Math.min(4, n) - 1) / 2) * 13) => { const x = 44 + c, y = 8 + jit(2), x2 = 16 + c, y2 = 52 + jit(2), m = 3.4; return `<path d="M${x} ${y}Q${(x + x2) / 2 + m + 3} ${(y + y2) / 2 + m} ${x2} ${y2}Q${(x + x2) / 2 - m + 3} ${(y + y2) / 2 - m} ${x} ${y}Z" fill="#b3261c" stroke="#4d0e07" stroke-width="1.1" stroke-linejoin="round"/>`; }).join("")}</svg>`; };
 const WAX = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><defs><radialGradient id="foWax" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#cf4a35"/><stop offset=".5" stop-color="#a32a1d"/><stop offset="1" stop-color="#74170d"/></radialGradient></defs><path class="bed" d="M0-17C6-19 9-15 13-12 18-9 16-4 18 1 19 7 14 9 12 13 8 18 3 16-2 17-8 19-10 14-14 11-19 7-16 2-18-3-18-9-13-10-10-14-7-18-4-16 0-17Z"/><g class="wax"><path d="M0-17C6-19 9-15 13-12 18-9 16-4 18 1 19 7 14 9 12 13 8 18 3 16-2 17-8 19-10 14-14 11-19 7-16 2-18-3-18-9-13-10-10-14-7-18-4-16 0-17Z" fill="url(#foWax)" stroke="#4d0e07" stroke-width=".9"/><circle r="13.600" fill="#932115" stroke="#5f130b" stroke-width=".7"/><path d="M-13.100 3.400A13.600 13.600 0 0 0 13.100 3.400" fill="none" stroke="#e0705a" stroke-width=".8" opacity=".75"/><path d="M-13.500-8Q-10-13.500-4-15" fill="none" stroke="#f0a08c" stroke-width="1.100" stroke-linecap="round" opacity=".8"/></g></svg>`;
 const CROWN = `<path d="M-9 6-11-6-4.500-.5 0-9 4.500-.5 11-6 9 6Z" fill="#ffdcae"/>`, BLANKWAX = WAX.replace("</g></svg>", `<g class="mark">${CROWN}</g></g></svg>`);
 const GUARD = `<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2.500C26 6 31.500 7.500 37.500 7.500 37.500 25 33.500 36.500 20 43.500 6.500 36.500 2.500 25 2.500 7.500 8.500 7.500 14 6 20 2.500Z" fill="#4f6f9f" stroke="#1d2a40" stroke-width="2.600" stroke-linejoin="round"/><path d="M20 7.500V38C30 32 33 23.500 33.300 11.500 28 11.300 24 10 20 7.500Z" fill="#35507c"/><path d="M10 15l2 11M13.500 13.500l1 6M10.500 30l4 5" fill="none" stroke="#b9cbe6" stroke-width="1.600" stroke-linecap="round"/></svg>`;
 
+// what leaves the cards here is drawn by the same hand
+const INKED = (seed(23), {
+  sword: `<svg viewBox="0 0 60 160" aria-hidden="true">${pen([[30, 4], [41, 25], [40, 104], [20, 104], [19, 25]], { fill: "#c23a2b", w: 3, ink: "#3b0d07", amp: .5 }) + pen([[30, 12], [30, 100]], { w: 2, ink: "#5d150d", amp: .5 }) + [34, 48, 62, 76, 90].map(y => pen([[33, y], [38, y - 5]], { w: 1.6, ink: "#5d150d", amp: .3 })).join("") + pen([[26, 114], [34, 114], [34, 142], [26, 142]], { fill: "#8f2116", w: 2.6, ink: "#3b0d07", amp: .4 }) + pen([[5, 100], [30, 104], [55, 100], [53, 112], [30, 115], [7, 112]], { fill: "#e0bd78", w: 2.8, ink: "#3b0d07", amp: .5 }) + pen(arc(30, 149, 8, 8, 0, 350), { fill: "#e0bd78", w: 2.6, ink: "#3b0d07", amp: .4 })}</svg>`,
+  shield: GUARD,
+  heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500C5.500 16.600 2 13 2 8.400 2 5.200 4.400 3 7.200 3 9.200 3 11 4 12 5.800 13 4 14.800 3 16.800 3 19.600 3 22 5.200 22 8.400c0 4.600-3.500 8.200-10 13.100Z" fill="#c23a2b" stroke="#3b0d07" stroke-width="1.600"/><path d="M15 8l4 3M14 11l4 3M13 14l3 2.500" stroke="#3b0d07" stroke-width="1" stroke-linecap="round"/></svg>`,
+  cut: `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11Q30 2 54 5T100 9Q72 17 50 16T0 11Z" fill="#b3261c" stroke="#4d0e07" stroke-width="1.400"/></svg>`,
+});
+
 // the chart's edge: two ruled lines, as round the maps of the campaign
 const edge = (w, h) => { seed(w * 7 + h); return pen(box(7, 7, w - 7, h - 7), { w: 1.8, close: true, amp: .5, op: .7 }) + pen(box(11.5, 11.5, w - 11.5, h - 11.5), { w: .9, close: true, amp: .5, op: .5 }); };
 
 class Folio extends Board {
-  constructor(t, root) { super(t, root); this.kind = "fo"; this.guard = GUARD; this.was = {}; this.blows = []; }
-  dress() { this.under.innerHTML = `<div class="fo-chart"><svg class="fo-edge" aria-hidden="true"></svg><div class="fo-land"></div></div>`; this.ink = el(`<svg class="fo-ink" aria-hidden="true"></svg>`); this.el.append(this.ink); this.drawn = ""; this.blows = []; }
+  constructor(t, root) { super(t, root); this.kind = "fo"; this.guard = GUARD; }
+  dress() { this.under.innerHTML = `<div class="fo-chart"><svg class="fo-edge" aria-hidden="true"></svg><div class="fo-land"></div></div>`; this.drawn = ""; }
   // the chart lies under the decks and the words, and under everyone's cards while those are on the table
   size(L) {
     const c = this.under.firstChild, { W, H } = L, tall = L.shape === "tall", play = L.comp === "B" || L.comp === "D", low = Math.max(...L.rv.map(i => L.seat[i].y + L.seat[i].h)), high = Math.min(...L.rv.map(i => L.seat[i].y + L.seat[i].h / 2)), me = L.mine ? L.seat[this.t.seat] : null;
     const y = play ? high : low - (tall ? 12 : 26), b = tall ? play ? (me ? me.y - 4 : H - 10) : L.comp === "C" ? (L.hand.y > H ? H - 12 : L.hand.y + 8) : L.say.y + L.say.h + 12 : play ? H + 30 : L.comp === "C" ? (L.shop ? L.shop.y + L.shop.h + 12 : H) : Math.max(L.decks.off ? 0 : L.decks.at[0].y + L.decks.at[0].h + 16, y + 40), w = tall ? W - 8 : play ? W - 156 : L.comp === "C" && L.shop ? L.shop.w + 60 : Math.min(W * .62, 760), x = L.shape === "short" && !play ? (L.comp === "C" ? L.shop.x - 8 : L.decks.at[0].x - 16) : (W - w) / 2, ww = L.shape === "short" && !play ? (L.comp === "C" ? L.shop.w + 14 : L.seat[this.t.seat]?.w || w) : w, h = Math.max(40, b - y);
     c.classList.toggle("none", L.shape === "short" && L.comp === "A"); Object.assign(c.style, { left: x + "px", top: y + "px", width: ww + "px", height: h + "px" }); const key = [ww, h].map(Math.round).join(); if (this.drawn !== key) { this.drawn = key; const e = c.firstChild; e.setAttribute("viewBox", `0 0 ${ww} ${h}`); e.innerHTML = edge(ww, h); const lh = Math.min(h * .62, ww * .42, 210); c.lastChild.innerHTML = lh >= 72 ? land(Math.floor(ww - 24), Math.floor(lh)) : ""; }
-    this.ink.setAttribute("viewBox", `0 0 ${W} ${H}`); this.redraw();
   }
   playLabel(text) { return `<i class="fo-wax">${BLANKWAX}</i>${esc(text)}`; }
-  // ---------- numbers, as a scribe corrects them ----------
-  sync() { if (this.t.phase !== "reveal") for (const p of this.t.g.players) this.was[p.id] = { h: p.h, g: p.g }; super.sync(); }
-  corrected(e, icon, was, now, plain) { e.innerHTML = was === now ? plain : `${statIcon(icon)}<s>${was}${strikeOut()}</s><b class="${now > was ? "up" : "down"}">${now}</b>`; e.classList.toggle("fixed", was !== now); e.classList.toggle("long", `${was}${now}`.length > 2); }
-  drawHearts(s, n) { s.hearts.dataset.n = n; this.corrected(s.hearts, "heart", this.was[s.i]?.h ?? n, n, heartsHtml(n)); }
-  drawGold(s, n) { this.corrected(s.gold, "gold", this.was[s.i]?.g ?? n, n, goldHtml(n)); }
-  preview(d) { const mine = this.seats[this.t.seat]; if (mine) { this.drawHearts(mine, mine.h); this.drawGold(mine, mine.g); } super.preview(d); }
-  previewMine(mine, me, d) { this.corrected(mine.hearts, "heart", me.h, d.hearts, heartsHtml(me.h)); this.corrected(mine.gold, "gold", me.g, d.gold, goldHtml(me.g)); }
   hitMark(d) { return el(`<i class="bd-pre fo-cut${d.sure >= d.hit ? " sure" : ""}">${cuts(d.hit)}<b>−${d.hit}</b></i>`); }
   status(i, v) { super.status(i, v); const s = this.seats[i]; if (s && !s.me && v === "ready") { s.badge.innerHTML = BLANKWAX; this.t.anim(s.badge, [{ transform: "scale(2.2) rotate(-14deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 260); } }
 
   // ---------- red ink ----------
-  centre(e) { const r = e.getBoundingClientRect(), o = this.el.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height }; }
-  // a stroke of the pen from one lord to another: thin where it starts, a barbed head where it lands. k: how much of it is drawn
-  shape(a, b, k, n) {
-    const A = this.centre(a), B = this.centre(b), mid = this.L.W / 2;
-    // one above the other: the stroke goes round the cards that lie between, on the side of the page's middle
-    const steep = Math.abs(B.x - A.x) < A.w * .5, side = steep ? (A.x < mid - 4 || Math.abs(A.x - mid) < 5 && A.y < B.y ? 1 : -1) : 0, out = side * Math.min(A.w, B.w) * .44; A.x += out; B.x += out;
-    const far = Math.abs(B.y - A.y) > Math.min(A.h, B.h) * .8, turn = Math.sign(B.x - A.x); if (!steep && far) { A.x += turn * A.w * .34; B.x -= turn * B.w * .34; }
-    // along a row, past others: over their heads
-    const over = !far && Math.abs(B.x - A.x) > A.w * 1.5; if (over) { A.y -= A.h * .33; B.y -= B.h * .33; }
-    const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, edge = q => Math.min(q.w / 2 / (Math.abs(ux) || 1e-6), q.h / 2 / (Math.abs(uy) || 1e-6)), s0 = edge(A) * (steep ? .8 : .62), s1 = edge(B) * .7, x0 = A.x + ux * s0, y0 = A.y + uy * s0, x1 = B.x - ux * s1, y1 = B.y - uy * s1, D = Math.hypot(x1 - x0, y1 - y0), bow = steep ? side * (uy > 0 ? -1 : 1) * Math.min(60, D * .2) : over ? Math.min(A.h * .5, 10 + D * .14) * (dx > 0 ? -1 : 1) : Math.min(46, D * .13) * (dx + dy * .3 >= 0 ? 1 : -1), mx = (x0 + x1) / 2 - uy * bow, my = (y0 + y1) / 2 + ux * bow, wide = (this.L.W > 700 ? 8 : 6.5) + Math.min(4, n) * 1.6, head = Math.min(38, 17 + wide * 1.600, D * .55);
-    const pt = t => [(1 - t) ** 2 * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) ** 2 * y0 + 2 * t * (1 - t) * my + t * t * y1], tan = t => { const x = 2 * (1 - t) * (mx - x0) + 2 * t * (x1 - mx), y = 2 * (1 - t) * (my - y0) + 2 * t * (y1 - my), l = Math.hypot(x, y) || 1; return [x / l, y / l]; }; seed(A.x * 3 + B.y * 7); const N = 16, up = [], down = [], end = Math.max(.02, k), hk = Math.min(1, head / D), stop = Math.max(.01, end - hk * .72);
-    for (let i = 0; i <= N; i++) { const t = stop * i / N, [x, y] = pt(t), [tx, ty] = tan(t), w = (.5 + (wide - .5) * (i / N) ** .8) * (1 + jit(.13)) / 2; up.push([x - ty * w, y + tx * w]); down.unshift([x + ty * w, y - tx * w]); }
-    const [x, y] = pt(end), [tx, ty] = tan(end), hw = head * .46, bx = x - tx * head, by = y - ty * head, f = p => p.map(v => v.toFixed(1)).join(" "); return { d: `M${[...up, [bx - ty * hw, by + tx * hw], [x, y], [bx + ty * hw, by - tx * hw], ...down].map(f).join("L")}Z`, x, y };
-  }
-  redraw() { if (!this.blows.length) return this.ink.replaceChildren(); this.ink.innerHTML = this.blows.map(b => `<path class="fo-blow${b.old ? " old" : ""}${b.n ? "" : " stopped"}" d="${this.shape(b.a.face, b.b.face, 1, b.n).d}"/>`).join(""); }
+  art() { return INKED; }
   mark(s, cls, html) { let m = s.face.querySelector("." + cls); if (!m) { m = el(`<i class="fo-mark ${cls}"></i>`); s.face.append(m); } m.innerHTML = html; this.t.anim(m, [{ transform: "scale(1.7)", opacity: 0 }, { transform: "none", opacity: 1 }], 200); }
-  strike(g) { for (const b of this.blows) b.old = true; this.redraw(); return super.strike(g); }
-  async blow(card, from, to, x) {
-    const t = this.t, b = { a: from, b: to, n: x.n }, p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("class", `fo-blow${x.n ? "" : " stopped"}`); this.ink.append(p); this.blows.push(b); const draw = k => p.setAttribute("d", this.shape(from.face, to.face, k, x.n).d);
-    if (t.still || t.skipping) draw(1); else { const ms = 190 / t.rate(), from_ = performance.now(); await new Promise(done => { let over = false; const end = () => { if (!over) { over = true; draw(1); done(); } }; setTimeout(end, ms + 120); const step = () => { if (over || t.dead) return end(); const k = (performance.now() - from_) / ms; if (k >= 1 || t.skipping) return end(); draw(k * k * (3 - 2 * k)); requestAnimationFrame(step); }; step(); }); }
-    if (x.n) { to.cut = (to.cut || 0) + x.n; this.mark(to, "fo-gash", cuts(to.cut)); } else this.mark(to, "fo-held", GUARD);
-  }
-  async out(list) { await Promise.all(list.map(i => { const s = this.seats[i]; if (!s) return; s.el.classList.add("out"); s.face.querySelector(".fo-gash")?.remove(); seed(i + 3); this.mark(s, "fo-gone", `<svg viewBox="0 0 60 60" aria-hidden="true">${pull([[6, 7], [30, 31], [55, 54]], 5, 1.6) + pull([[54, 6], [29, 30], [5, 55]], 5, 1.6)}</svg>`); return this.t.sleep(360); })); }
-  sweep() { super.sweep(); this.blows = []; this.ink?.replaceChildren(); for (const i in this.seats) { const s = this.seats[i]; s.cut = 0; for (const m of s.face.querySelectorAll(".fo-gash,.fo-held")) m.remove(); } }
+  async out(list) { await Promise.all([this.clash.fall(list), ...list.map(i => { const s = this.seats[i]; if (!s) return; s.el.classList.add("out"); seed(i + 3); this.mark(s, "fo-gone", `<svg viewBox="0 0 60 60" aria-hidden="true">${pull([[6, 7], [30, 31], [55, 54]], 5, 1.6) + pull([[54, 6], [29, 30], [5, 55]], 5, 1.6)}</svg>`); return this.t.sleep(360); })]); }
 
   // ---------- a ribbon with what a lord says ----------
   bubble(i, text) { return el(`<p class="fo-say" aria-live="polite"><span>${esc(text)}</span></p>`); }
