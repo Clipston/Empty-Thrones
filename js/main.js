@@ -99,7 +99,8 @@ async function boot(data) {
   // progress kept elsewhere is worth a short wait; if it comes later, it shows on the title then
   const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 1200, false))]);
   await part("../v2/js/roster.js");   // the lords of the new campaigns, in case a saved game has them
-  const last = new URLSearchParams(location.search).get("version") || store.get("version", "classic"); if (last !== "classic") await app.setVersion(last);
+  const asked = new URLSearchParams(location.search).get("version") || store.get("version", "classic"), last = { folio: "warmap", round: "court" }[asked] || asked;   // one was renamed, and one is gone: Court is the nearest to it
+  if (last !== "classic") await app.setVersion(last);
   await app.go("title");
   if (!early) backup.ready.then(took => { if (took && (app.screen === "campaign" || ["title", "records"].includes(app.screen) && !app._close)) app.go(app.screen); });   // the map holds the old progress, and would save it over the newer
   app.parts.cards.preload?.();

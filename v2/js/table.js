@@ -34,9 +34,9 @@ export const goldHtml = n => `${statIcon("gold")}<b>${n}</b>`;
 export const PURSE = `<svg viewBox="0 0 120 130" aria-hidden="true"><path d="M44 40C18 58 8 84 14 104c5 15 24 20 46 20s41-5 46-20c6-20-4-46-30-64Z" fill="#8a5a33"/><path d="M76 40c26 18 36 44 30 64-5 15-24 20-46 20 30-14 34-50 16-84Z" fill="#6d4426"/><path d="M40 12c6 5 9 5 13 0 4 6 10 6 14 0 4 5 8 5 14 0l-7 26H47Z" fill="#a9713f"/><path d="M67 12c4 5 8 5 14 0l-7 26H62Z" fill="#8a5a33"/><path d="M42 36h37q4 4 0 8H42q-4-4 0-8Z" fill="#d9b65c"/><path d="M78 42q14 4 14 20M74 44q6 8 4 20" fill="none" stroke="#d9b65c" stroke-width="3.500" stroke-linecap="round"/><path d="M14 104c-6-20 4-46 30-64h32c26 18 36 44 30 64-5 15-24 20-46 20s-41-5-46-20Z" fill="none" stroke="#241709" stroke-width="3"/><path d="M47 36 40 12c6 5 9 5 13 0 4 6 10 6 14 0 4 5 8 5 14 0l-7 24" fill="none" stroke="#241709" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
 // the decks to buy from: three piles that hover in one row, each with how many cards are left in it, and "Don't buy" right under them
-export function stall(t, price = emblem("cost-2", "pl-price")) {
+export function stall(t) {
   const row = el(`<div class="pl-row"></div>`); for (const f of ET.FACTIONS) {
-    const b = el(`<button type="button" class="pl" data-deck="${f}"><span class="pl-up"><i class="pl-edge"></i></span><span class="pl-n"></span></button>`), c = backEl(f); c.removeAttribute("aria-label"); c.querySelector(".card-obj").insertAdjacentHTML("beforeend", price); b.firstElementChild.append(c); b.onclick = () => t.buy(f); row.append(b);
+    const b = el(`<button type="button" class="pl" data-deck="${f}"><span class="pl-up"><i class="pl-edge"></i></span><span class="pl-n"></span></button>`), c = backEl(f); c.removeAttribute("aria-label"); c.querySelector(".card-obj").insertAdjacentHTML("beforeend", emblem("cost-2", "pl-price")); b.firstElementChild.append(c); b.onclick = () => t.buy(f); row.append(b);
   }
   const no = el(`<button type="button" class="btn pl-no" data-act="nobuy">${PURSE}<span>Don’t buy</span></button>`); no.onclick = () => t.buy(null); stock(t, row); return [row, no];
 }
