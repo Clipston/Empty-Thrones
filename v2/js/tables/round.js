@@ -38,17 +38,14 @@ class Round extends Board {
     // the token cracks in two and the halves are swept off the table
     lost.forEach((b, k) => { for (const side of [-1, 1]) { const e = el(`<i class="rd-half ${side < 0 ? "l" : "r"}" style="left:${px(b.x - b.w / 2)};top:${px(b.y - b.w / 2)};width:${px(b.w)};height:${px(b.w)}"></i>`); this.fly.append(e); t.anim(e, [{ transform: "scale(1.5)" }, { transform: `translate(${side * 3}px,0) scale(1.5) rotate(${side * 9}deg)`, offset: .35 }, { transform: `translate(${side * 16 + 30}px,${s.me ? 26 : -26}px) rotate(${side * 70}deg)`, opacity: 0 }], 900, { delay: k * 60, fill: "both", easing: "ease-in" }).then(() => e.remove()); } });
   }
-  setGold(i, n, by) {
-    const s = this.seats[i]; super.setGold(i, n, by); if (!s || !(by < 0)) return; const t = this.t, a = this.box(s.gold.firstElementChild), pile = i === t.seat && t.phase === "bought" && this.shop.querySelector(`[data-deck="${t.choice}"] .card-obj`), b = pile ? this.box(pile) : { x: this.L.W / 2, y: this.L.H * .45 };
-    for (let k = 0; k < Math.min(4, -by); k++) this.slide(a, { x: b.x + (k - .5) * 16, y: b.y }, 380, k * 70);
-  }
   box(e) { const r = e.getBoundingClientRect(), o = this.el.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height }; }
   // one coin slides across the wood
   slide(a, b, ms, delay = 0) {
     const t = this.t, w = 22; if (t.still || t.skipping) return Promise.resolve(); const e = el(`<i class="rd-c rd-fly" style="width:${w}px;height:${w}px;left:${px(b.x - w / 2)};top:${px(b.y - w / 2)}"></i>`); this.fly.append(e);
     return t.anim(e, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) rotate(-240deg)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: "none", opacity: 1 }], ms, { delay, fill: "backwards", easing: "cubic-bezier(.3,.1,.25,1)" }).then(() => e.remove());
   }
-  async gold(list) { await Promise.all(list.flatMap(x => { const s = this.seats[x.seat]; if (!s) return []; const a = this.box(this.find(x.seat, x.cards[0] || x.bonus[0]?.card)), b = this.box(s.gold.firstElementChild); return Array.from({ length: Math.min(8, x.total) }, (_, j) => this.slide({ x: a.x + (j % 3 - 1) * 9, y: a.y + (j % 2) * 8 }, b, 520, j * 90)); })); }
+  coins(a, b, n) { return Promise.all(Array.from({ length: Math.min(8, n) }, (_, j) => this.slide({ x: a.x + (j % 3 - 1) * 9, y: a.y + (j % 2) * 8 }, { x: b.x, y: b.y }, 460, j * 80))); }
+  struck() {}   // the tokens crack instead
 }
 
 // ---------- the table, seen from above ----------
