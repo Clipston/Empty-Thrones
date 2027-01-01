@@ -49,16 +49,8 @@
 /* a wide, low screen: tokens beside the medal */
 .rd.side .rd-seat:not(.you){display:grid;grid-template-columns:auto auto;grid-template-rows:20px 1fr;justify-content:center;justify-items:start;column-gap:14px}.rd.side .rd-seat:not(.you)>.rd-medal{grid-row:1/3}.rd.side .rd-seat:not(.you)>.rd-name{margin:0;max-width:116px}.rd.side .rd-tok{height:auto;margin:0;align-items:center;align-self:center}
 /* the piles */
-.rd-shop{position:absolute;inset:0;pointer-events:none}.rd-pile{position:absolute;width:var(--card-w);height:calc(var(--card-w)*1.5205 + 20px);padding:0;border:0;background:none;pointer-events:auto;transition:opacity .25s,filter .25s}
-.rd-pile .kc{position:absolute;left:0;top:0;pointer-events:none}.rd-pile .kc-obj{box-shadow:0 1px 0 #000}
-.rd-edge{position:absolute;left:0;right:0;top:12px;height:calc(var(--card-w)*1.5205 - 12px + var(--t));border-radius:6px;background:repeating-linear-gradient(0deg,#1d140d 0 .8px,#8d7856 .8px 2px,#6b5839 2px 2.7px);box-shadow:0 0 0 1px #120c08,0 10px 16px 2px rgba(0,0,0,.7)}
-.rd-price{position:absolute;left:0;right:0;top:calc(var(--card-w)*1.120);height:calc(var(--card-w)*.27);--s:calc(var(--card-w)*.27);--e:3px}.rd-price i{top:0;left:calc(50% - var(--s)*.98)}.rd-price i+i{left:calc(50% - var(--s)*.08);top:calc(var(--s)*.14)}
-.rd-pile:disabled:not(.off):not([data-n]),.rd-pile[data-n="0"]{box-shadow:none}.rd-pile[data-n="0"]::after{content:"";position:absolute;inset:0 0 20px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(201,162,75,.35);background:rgba(8,4,2,.35)}
-.rd-purse{position:absolute;inset:0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--card-w)*.07);border-radius:8px;background:rgba(9,4,2,.5);box-shadow:inset 0 6px 16px rgba(0,0,0,.8),inset 0 0 0 1px rgba(0,0,0,.8),0 0 0 1px rgba(255,200,140,.14)}.rd-purse::before{content:"";position:absolute;inset:5px;border:2px solid #8d6a2c;border-radius:5px}
-.rd-purse svg{width:62%;filter:drop-shadow(0 5px 4px rgba(0,0,0,.6))}.rd-purse b{font:700 calc(var(--card-w)*.16)/1 var(--body);color:var(--text)}
-.rd-pile.off{opacity:.3}.rd-pile:focus-visible{outline:none}.rd-pile:focus-visible :is(.kc-obj,.rd-purse){outline:3px solid #fff3cf;outline-offset:3px}
-.rd-pile>:is(.kc,.rd-price,.rd-purse){transition:translate .18s var(--ease)}
-@media (hover:hover){.rd-pile:not(:disabled):hover>:is(.kc,.rd-price,.rd-purse){translate:0 -6px}}.rd-pile:not(:disabled):active>:is(.kc,.rd-price,.rd-purse){translate:0 2px}
+.rd-shop{position:absolute;left:0;right:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}.rd-shop.beside{flex-direction:row;gap:28px}.rd-shop[hidden]{display:none}
+.rd-price{position:absolute;left:0;right:0;top:calc(var(--card-w)*1.150);height:calc(var(--card-w)*.25);--s:calc(var(--card-w)*.25);--e:2px}.rd-price i{top:0;left:calc(50% - var(--s)*.98)}.rd-price i+i{left:calc(50% - var(--s)*.08);top:calc(var(--s)*.14)}
 .rd .rd-new{position:absolute;z-index:44}.rd-new .kc-obj{box-shadow:0 20px 40px 6px rgba(0,0,0,.75)}
 /* cards: played ones, and yours */
 .rd-played,.rd-hand{position:absolute;inset:0;z-index:4;pointer-events:none}.rd-hand{z-index:5}.rd-played .kc{position:absolute}
