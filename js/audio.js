@@ -7,7 +7,9 @@ const PAD = 0.3, FADE = 1.2;
 const LOOP = { "campaign-seat": [89.6, 3.2], "campaign-walk": [87, 2.9], "campaign-kitchen": [91.2, 1.9], "gold-calm": [70, 2.5], "gold-stir": [70, 2.5], "gold-storm": [70, 2.5], "iron-calm": [66, 1.65], "iron-stir": [66, 1.65], "iron-storm": [66, 1.65], "regent-calm": [68, 3.4], "regent-stir": [68, 3.4], "regent-storm": [68, 3.4], "stone-calm": [76, 3.8], "stone-stir": [76, 3.8], "stone-storm": [76, 3.8], "table-calm": [72, 3], "table-stir": [72, 3], "table-storm": [72, 3], title: [88.8, 3.7] };
 const AFTER = { at: 27.7, period: 28.8 };            // victory: the quiet bars it settles into, and their length
 const PICKUP = 1.2;                                 // the "win" sound is a fill that lands on the victory's first beat, this long after it starts
-const PLACES = { table: ["table", "iron", "stone", "gold", "regent"], campaign: ["seat", "walk", "kitchen"] };      // every hall has its own piece, and every campaign map; the first is where nothing else is said
+// the maps of the campaigns' later parts have the calm music of that part's own hall
+const SHEET = { seat2: "quay", seat3: "gallery", walk2: "snow", walk3: "fair", kitchen2: "below", kitchen3: "feast" };
+const PLACES = { table: ["table", "iron", "stone", "gold", "regent", ...Object.values(SHEET)], campaign: ["seat", "walk", "kitchen", ...Object.keys(SHEET)] };      // every hall has its own piece, and every campaign map; the first is where nothing else is said
 const TRACKS = ["title", "table", "campaign", "victory", "defeat"];
 // the sprite opens with a tick at 0.1 s: finding it gives the decoder's offset. Then [start, length] for every variation (written by tools/music/sfx.py)
 const TICK = 0.1;
@@ -85,7 +87,7 @@ export function createAudio(app) {
     for (const n in m.bufs) if (!now || !(n in now.bufs)) buffers.delete(n);      // a minute of sound is large: keep only what plays
     setTimeout(quiet(() => m.in.disconnect()), (sec + 0.3) * 1000);
   }
-  const opening = (name, where) => name === "table" ? `${where}-calm` : name === "campaign" ? `campaign-${where}` : name;      // the file a piece begins with
+  const opening = (name, where) => name === "table" ? `${where}-calm` : name === "campaign" ? SHEET[where] ? `${SHEET[where]}-calm` : `campaign-${where}` : name;      // the file a piece begins with
   async function follow() { // bring what plays into line with what is wanted
     if (!ready()) return; const name = setting("music", 0.5) > 0 ? wanted : null, where = place, mine = ++turn;
     if (!now && !name || now?.name === name && now.place === where) return blend();
@@ -156,7 +158,7 @@ export function createAudio(app) {
 
   return {
     unlock: wake,
-    /** "title" | "table" | "campaign" | "victory" | "defeat" | null; "tension" is the table at 0.8. where: which hall ("table" iron stone gold regent) or which campaign's map ("seat" walk kitchen) */
+    /** "title" | "table" | "campaign" | "victory" | "defeat" | null; "tension" is the table at 0.8. where: which hall ("table" iron stone gold regent quay gallery snow fair below feast) or which campaign's map ("seat" walk kitchen, and seat2 … kitchen3) */
     music: quiet((t, where) => {
       const name = t === "tension" ? "table" : t || null; if (name && !TRACKS.includes(name)) return;
       lift = t === "tension" ? 0.8 : 0; wanted = name; place = PLACES[name]?.includes(where) ? where : PLACES[name]?.[0] ?? null;

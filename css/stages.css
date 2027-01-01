@@ -1,0 +1,33 @@
+/* The later parts of the campaigns (js/stages.js): the strip that names them, and what each sheet needs of its own.
+   A sheet's own rules begin with [data-part=...] and stand under its heading. */
+
+/* ---- the strip: the top edge of the map, as soon as there is more than one part to know of ---- */
+.cv-parts{position:relative;z-index:2;display:flex;flex:none;width:100%;max-width:560px;margin:0 auto -8px;padding:2px 6px 3px;border-radius:9px 9px 0 0;
+  background:linear-gradient(#f0e1bf,#dcc698);box-shadow:0 0 0 1px #120b06,inset 0 0 0 1px #fff5d8}
+.cv-parts[hidden]{display:none}
+.cv-parts button{position:relative;flex:1 1 auto;min-width:0;min-height:44px;padding:4px 6px 6px;border:0;background:none;color:#6d5130;font:400 17px/1.05 var(--display);white-space:nowrap}
+.cv-parts button+button::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:1px;background:#a98a5a}
+.cv-parts [aria-pressed=true]{color:#7a1c10}
+.cv-parts [aria-pressed=true]::after{content:"";position:absolute;left:14%;right:14%;bottom:6px;height:2px;border-radius:2px;background:#a32a1d}
+@media (hover:hover){.cv-parts button:hover{color:#7a1c10}}
+.cv-parts button:focus-visible{outline-offset:-4px;outline-color:#a32a1d}
+/* the ink is still wet */
+.cv-parts .new{color:#a32a1d;animation:cv-ink 1.6s ease-in-out infinite}
+@keyframes cv-ink{50%{opacity:.55}}
+.still .cv-parts .new{animation:none}
+.campaign.talks .cv-parts{visibility:hidden}
+@media (max-width:385px){.cv-parts button{font-size:15.5px;padding-inline:3px}}
+@media (min-width:640px) and (orientation:landscape){.cv-parts{max-width:760px}.cv-parts button{font-size:19px}}
+@media (max-height:480px){.cv-parts{padding:0 6px 6px}.cv-parts button{min-height:40px;font-size:16px}}
+
+/* ---- seat2: The Queue ---- */
+
+/* ---- seat3: Forty-One Chairs ---- */
+
+/* ---- walk2: The Winter Road ---- */
+
+/* ---- walk3: Midsummer ---- */
+
+/* ---- kitchen2: Where's Pim? ---- */
+
+/* ---- kitchen3: Breakfast ---- */

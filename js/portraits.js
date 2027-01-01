@@ -1,54 +1,24 @@
 // The lords' faces and the six crests, as printed from wood blocks: flat cut shapes under a bold ink contour, one light from the
 // upper left and one hard shadow. No ids, gradients or filters. A bust is 240 x 300 with nothing behind it; "face" is the same drawing seen through a square.
-const INK = "#241709", BONE = "#ecdcb9", PARCH = "#e2d0b0", DUN = "#b79c74", BRASS = "#c9a24b", OLD = "#86602a", RED = "#8d2f22", WINE = "#5c1b14";
-const COP = ["#d09a66", "#b0653a", "#9a5228", "#64301a"], VIO = ["#a993c0", "#7b5fa2", "#5d4183", "#382651"], GRN = ["#9bb488", "#4f8763", "#2c6b49", "#1a4230"], IRON = ["#b5aa98", "#877d72", "#575049", "#383230"];
-
-/* ---- marks ---- */
-const n = (v) => String(Math.round(v * 10) / 10);
-/** a flat shape, and the same with the ink contour behind it */
-const p = (d, f) => `<path d="${d}" fill="${f}"/>`;
-const o = (d, f) => `<path d="${d}" fill="${f}" stroke="${INK}"/>`;
-const l = (d, c, w = 3, cap = "round") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="${cap === "round" ? "round" : "miter"}"/>`;
-const c = (x, y, r, f, ink) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${f}"${ink ? ` stroke="${INK}"` : ""}/>`;
-const e = (x, y, rx, ry, f, a = 0, ink) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="${f}"${ink ? ` stroke="${INK}"` : ""}${a ? ` transform="rotate(${a} ${n(x)} ${n(y)})"` : ""}/>`;
-const g = (t, s) => `<g transform="${t}">${s}</g>`;
-const dots = (xy, r, f) => l(xy.map(([x, y]) => `M${n(x)} ${n(y)}h0`).join(""), f, r * 2);
-/** gouge marks: each [x1, y1, cx, cy, x2, y2] is a curve that swells to w in the middle and runs out to nothing */
-const gouge = (list, w, f = INK) => p(list.map(([x1, y1, cx, cy, x2, y2]) => {
-  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, u = -dy / L * w * 2, v = dx / L * w * 2;
-  return `M${n(x1)} ${n(y1)}Q${n(cx + u / 2)} ${n(cy + v / 2)} ${n(x2)} ${n(y2)}Q${n(cx - u / 2)} ${n(cy - v / 2)} ${n(x1)} ${n(y1)}Z`;
-}).join(""), f);
-/** a comb of wedges cut into the light side of a shadow's edge: k teeth from (x, y), each a step (sx, sy) on, reaching by (rx, ry) */
-const comb = (x, y, sx, sy, k, rx, ry, w, f) => p(Array.from({ length: k }, (_, i) => { const s = 1 - Math.abs(i - (k - 1) / 2) / k * .7; return `M${n(x + sx * i)} ${n(y + sy * i - w / 2)}l${n(rx * s)} ${n(ry * s + w / 2)}l${n(-rx * s)} ${n(w / 2 - ry * s)}Z`; }).join(""), f);
-/** a solid cut by the light: `left` runs from the top to the bottom, `right` back up, `edge` is where the shadow starts */
-const cut = (top, left, right, edge, lit, dark) => o(`M${top}${left}${right}Z`, lit) + p(`M${top}${edge}${right}Z`, dark);
-/** a disc with its top cut off by a lid: k from -1 (wide open) to 1 (shut), a tilts the lid */
-function seg(x, y, r, k, a, f) {
-  if (k <= -1) return c(x, y, r, f);
-  if (k >= 1) return "";
-  const h = Math.sqrt(1 - k * k) * r, t = a * Math.PI / 180, q = (u, v) => `${n(x + u * Math.cos(t) - v * Math.sin(t))} ${n(y + u * Math.sin(t) + v * Math.cos(t))}`;
-  return p(`M${q(-h, k * r)}A${r} ${r} 0 ${k < 0 ? 1 : 0} 0 ${q(h, k * r)}Z`, f);
-}
-/** an eye: a dark disc, in a white one if R is given, with a heavy lid line. gx, gy is where it looks */
-const lidline = (x, y, r, k, a) => { const h = Math.sqrt(1 - Math.min(.99, k * k)) * r + 2.5, t = a * Math.PI / 180, C = Math.cos(t), S = Math.sin(t), v = k * r; return l(`M${n(x - h * C - v * S)} ${n(y - h * S + v * C)}L${n(x + h * C - v * S)} ${n(y + h * S + v * C)}`, INK, 3.4); };
-const eye = (x, y, r, k, a = 0, { R = 0, gx = 0, gy = 0, w = BONE, f = INK } = {}) =>
-  (R ? seg(x, y, R, k, a, w) + seg(x + gx, y + gy, r, (k * R - gy) / r, a, f) : seg(x, y, r, k, a, f)) + (k > -.8 ? lidline(x, y, R || r, k, a) : "");
-const shut = (x, y, w, h, col = INK, t = 3.6) => l(`M${n(x - w)} ${y}q${w} ${h} ${2 * w} 0`, col, t);
-const cross = (x, y, r, col = INK, t = 4) => l(`M${x - r} ${y - r}l${2 * r} ${2 * r}m0 ${-2 * r}l${-2 * r} ${2 * r}`, col, t);
-const wince = (x, y, s, r, col = INK, t = 4) => l(`M${x - s * r} ${y - r * .8}L${x + s * r} ${y}L${x - s * r} ${y + r * .8}`, col, t);
-/** a brow: a tapering slab from a (thick t1) to b (thick t2), bowed by h; the thinner end runs to a point */
-function brow(x1, y1, x2, y2, t1, t2, f, h = 0) {
-  if (t1 < t2) t1 *= .3; else if (t2 < t1) t2 *= .3;
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - h, t = (t1 + t2) / 2;
-  return p(`M${n(x1)} ${n(y1 - t1 / 2)}Q${n(mx)} ${n(my - t / 2)} ${n(x2)} ${n(y2 - t2 / 2)}L${n(x2)} ${n(y2 + t2 / 2)}Q${n(mx)} ${n(my + t / 2)} ${n(x1)} ${n(y1 + t1 / 2)}Z`, f);
-}
-/** the head moves, the shoulders stay */
-const TILT = { calm: 0, smug: -5, hurt: 8, angry: 0, out: 13 }, DROP = { calm: 0, smug: -1, hurt: 3, angry: 5, out: 9 };
-const head = (m, x, y, s, k = 1, rest = 0) => g(`translate(0 ${n(DROP[m] * Math.abs(k))}) rotate(${n(rest + TILT[m] * k)} ${x} ${y})`, s);
-const flip = (s) => g("matrix(-1 0 0 1 240 0)", s);
+import { INK, BONE, PARCH, DUN, BRASS, OLD, RED, WINE, COP, VIO, GRN, IRON, n, p, o, l, c, e, g, dots, gouge, comb, cut, seg, lidline, eye, shut, cross, wince, brow, head, flip } from "./faces/ink.js";
+import * as florian from "./faces/florian.js";
+import * as vane from "./faces/vane.js";
+import * as ludo from "./faces/ludo.js";
+import * as berenice from "./faces/berenice.js";
+import * as pell from "./faces/pell.js";
+import * as hild from "./faces/hild.js";
+import * as oriel from "./faces/oriel.js";
+import * as wick from "./faces/wick.js";
+import * as grizel from "./faces/grizel.js";
+import * as crumb from "./faces/crumb.js";
+import * as pomfret from "./faces/pomfret.js";
+import * as pim from "./faces/pim.js";
+// the later lords have a file each: { draw(mood), frame: [x, y, size] of the face, back: the colour behind it }
+const LATER = { florian, vane, ludo, berenice, pell, hild, oriel, wick, grizel, crumb, pomfret, pim };
 
 /* ---- the lords ---- */
 const LORD = {
+  ...Object.fromEntries(Object.entries(LATER).map(([k, f]) => [k, f.draw])),
   // a tall narrow oval in front of a collar like an open fan
   morwen(m) {
     const S = "#e0bf9c", D = "#b08468", H = "#cfc8b8", K = "#8f877c", W = "#a39a8c";
@@ -563,9 +533,10 @@ const LORD = {
 };
 
 /* ---- the square each face is seen through: x, y, side ---- */
-const FRAME = { morwen: [20, 2, 200], aldric: [20, 8, 204], osric: [18, 2, 224], elspeth: [24, 20, 192], garrick: [6, -2, 226], isolde: [22, 22, 196], corvane: [10, -2, 220], thessaly: [14, 4, 212], midas: [20, -4, 212], regent: [20, -2, 212], wenna: [22, 24, 204], rook: [20, 18, 200], quill: [14, 14, 204], hob: [10, -2, 224], tansy: [16, 8, 224], anselm: [18, 16, 210], odile: [16, 6, 206], monarch: [16, 6, 208] };
+const FRAME = { ...Object.fromEntries(Object.entries(LATER).map(([k, f]) => [k, f.frame])), morwen: [20, 2, 200], aldric: [20, 8, 204], osric: [18, 2, 224], elspeth: [24, 20, 192], garrick: [6, -2, 226], isolde: [22, 22, 196], corvane: [10, -2, 220], thessaly: [14, 4, 212], midas: [20, -4, 212], regent: [20, -2, 212], wenna: [22, 24, 204], rook: [20, 18, 200], quill: [14, 14, 204], hob: [10, -2, 224], tansy: [16, 8, 224], anselm: [18, 16, 210], odile: [16, 6, 206], monarch: [16, 6, 208] };
 /** a flat colour to put behind each of them */
 export const BACK = {
+  ...Object.fromEntries(Object.entries(LATER).map(([k, f]) => [k, f.back])),
   morwen: "#2f2242", aldric: "#7d4526", osric: "#5f8a5c", elspeth: "#8f7aa8", garrick: "#552818", isolde: "#234f3b",
   corvane: "#8d4523", thessaly: "#4b3668", midas: "#1e4634", regent: "#7a3324", wenna: "#8b76a3", rook: "#a5623a", quill: "#6f8f62", hob: "#2f6146", tansy: "#6b3a20", anselm: "#6d5490", odile: "#5e2e1b", monarch: "#523c70",
   stag: "#2c5c43", raven: "#8d78a6", lion: "#96342a", wolf: "#33475a", boar: "#b57a45", swan: "#2f6068",

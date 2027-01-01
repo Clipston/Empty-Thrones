@@ -7,20 +7,21 @@ import { LocalSession } from "../js/session.js";
 import { store } from "../js/store.js";
 import { LINES } from "../js/barks.js";
 import { BATTLES, setup as seatSetup } from "../js/seat.js";
-import { ROSTER } from "../js/roster.js";
+import { ROSTER, LATER } from "../js/roster.js";
 import { NEW_LINES } from "../js/story.js";
-import { SAGAS, NIGHT, TITLES, load, setup, isOpen, nextUp, earn, progress, title, drawMap, sealsWon } from "../js/campaign.js";
+import { LATER_LINES } from "../js/barks-later.js";
+import { SAGAS, CAMPAIGNS, NIGHT, TITLES, load, setup, isOpen, nextUp, earn, progress, title, drawMap, sealsWon, shown, complete, current, beaten } from "../js/campaign.js";
 install(ET);
 
-const MOODS = ["iron", "stone", "gold", "regent", "table", "quiet"], all = Object.values(SAGAS).flatMap(s => s.battles);
-beforeEach(() => { for (const k of ["campaign", "campaign.walk", "campaign.kitchen", "campaign.tab", "campaign.title"]) store.set(k, null); });
+const MOODS = ["iron", "stone", "gold", "regent", "table", "quiet", "quay", "gallery", "snow", "fair", "below", "feast"], all = Object.values(SAGAS).flatMap(s => s.battles);
+beforeEach(() => { for (const k of [...Object.values(SAGAS).map(s => s.key), "campaign.tab", "campaign.title", ...CAMPAIGNS.map(c => "campaign.at." + c)]) store.set(k, null); });
 // a finished game, as the shell hands it over
 const ended = (b, win, { h = 4, g = 5, round = 7, card = null } = {}) => ({ session: { g: { round, players: [{ id: 0, h: win ? h : 0, g, alive: win }, ...b.rivals.map((r, i) => ({ id: i + 1, h: win ? 0 : 2, g: 3, alive: !win }))], reveal: { rows: [], events: [] }, winner: { id: win ? 0 : 1, ids: [win ? 0 : 1], how: "", card, tie: false } } } });
 const win = (saga, id, o) => earn(saga, id, ended(SAGAS[saga].by[id], true, o)), lose = (saga, id) => earn(saga, id, ended(SAGAS[saga].by[id], false));
 
 test("every battle can be set up: real lords, a known hall, sensible hearts, 3 gold", () => {
   assert.equal(new Set(all.map(b => b.id)).size, all.length, "no two battles share an id");
-  assert.deepEqual([SAGAS.seat, SAGAS.walk, SAGAS.kitchen].map(s => s.battles.length), [13, 12, 6]);
+  assert.deepEqual(Object.values(SAGAS).map(s => s.battles.length), [13, 12, 6, 10, 10, 10, 10, 7, 7]);
   for (const b of all) {
     assert.ok(b.rivals.length >= 1 && b.rivals.length <= 5 && new Set(b.rivals).size === b.rivals.length, b.id);
     for (const r of b.rivals) assert.ok(ROSTER[r], `${b.id}: ${r}`);
@@ -34,7 +35,7 @@ test("The Vacant Seat is played as js/seat.js sets it up", () => {
   for (const b of BATTLES) { const mine = SAGAS.seat.by[b.id]; assert.deepEqual([mine.name, mine.rivals, mine.goal, mine.tiers], [b.name, b.rivals, b.goal, b.tiers]); const s = setup(mine, load("seat")), c = seatSetup(b, 0); assert.deepEqual([s.level, s.start], [c.level, c.start]); }
 });
 test("the third seal of every battle can be won", () => {
-  for (const b of all.filter(b => b.saga !== "kitchen" || b.last)) {
+  for (const b of all.filter(b => !SAGAS[b.saga].night || b.last)) {
     const k = Object.keys(b.goal)[0]; assert.ok(["throne", "rounds", "hearts", "gold"].includes(k) && Object.keys(b.goal).length === 1, b.id);
     const at = { rounds: { round: b.goal.rounds }, hearts: { h: b.goal.hearts }, gold: { g: b.goal.gold }, throne: { card: "The Chest Throne" } }[k];
     assert.equal(sealsWon(b, ended(b, true, at).session.g) & 5, 5, b.id);
@@ -68,16 +69,58 @@ test("the kitchens: hearts go from table to table, and a fall begins the night a
   const p = load("kitchen"); p.help.night = 2; store.set("campaign.kitchen", p); assert.equal(start(coal), NIGHT.hearts + 2); win("kitchen", "coal", { h: 3 }); assert.equal(start(cellar), 3 + NIGHT.more, "help is given once, at the door");
   for (const b of S.battles.slice(1)) win("kitchen", b.id); assert.equal(load("kitchen").run, null); assert.ok(load("kitchen").won.jam); assert.ok(TITLES.find(t => t.id === "jam").got());
 });
+// ---------- the later parts ----------
+const all1 = () => { for (const b of SAGAS.seat.battles) win("seat", b.id); };
+test("nobody hears of a later part until everything before it is won", () => {
+  const names = of => shown(of).map(s => s.id);
+  for (const of of CAMPAIGNS) assert.deepEqual(names(of), [of]);
+  // the road can be walked to its end past a fork: the end alone isn't everything
+  for (const b of SAGAS.walk.battles) if (b.id !== "geese") assert.equal(win("walk", b.id).opens, null, b.id);
+  assert.ok(!complete("walk")); assert.deepEqual(names("walk"), ["walk"]);
+  assert.equal(win("walk", "geese").opens, "walk2"); assert.ok(complete("walk")); assert.deepEqual(names("walk"), ["walk", "walk2"]);
+  assert.equal(win("walk", "geese").opens, null, "it opens once"); assert.deepEqual([names("seat"), names("kitchen")], [["seat"], ["kitchen"]], "one campaign says nothing of another");
+  for (const b of SAGAS.walk2.battles) { const o = win("walk2", b.id); assert.equal(o.opens, b.last ? "walk3" : null); }
+  for (const b of SAGAS.walk3.battles) assert.equal(win("walk3", b.id).opens, null, "there is nothing after the third");
+  for (const b of SAGAS.kitchen.battles) assert.equal(win("kitchen", b.id).opens, b.last ? "kitchen2" : null);
+});
+test("the map goes back to a part only if it is open, and the title knows when there is more", () => {
+  store.set("campaign.tab", "seat3"); assert.equal(current(), "seat"); assert.ok(!progress().more);
+  all1(); assert.ok(progress("seat").more); store.set("campaign.tab", "seat2"); assert.equal(current(), "seat2");
+  store.set("campaign.seat2", { seen: { intro: 1 } }); assert.ok(!progress().more);
+});
+test("the later roads: every place is reached, either way round a fork, and only then does the last one end it", () => {
+  for (const id of ["seat2", "seat3", "walk2", "walk3"]) for (const pick of [0, 1]) {
+    const S = SAGAS[id], last = S.battles.at(-1); store.set(S.key, null); let b = S.battles[0], steps = 0; const seen = [];
+    while (b) { const p = load(id); assert.ok(isOpen(p, b), b.id); if (!b.last) assert.ok(!isOpen(p, last), last.id + " waits"); win(id, b.id); seen.push(b.id); assert.ok(++steps < 20); const on = nextUp(load(id), b); b = on[Math.min(pick, on.length - 1)]; }
+    assert.equal(seen.at(-1), last.id); assert.equal(seen.length, 8); assert.ok(!complete(id)); for (const x of S.battles) if (!seen.includes(x.id)) { assert.ok(isOpen(load(id), x)); win(id, x.id); } assert.ok(complete(id));
+    for (const x of S.battles) for (const n of x.needs) assert.ok(S.by[n], n);
+  }
+});
+test("the later nights carry hearts, each with its own plate", () => {
+  for (const id of ["kitchen2", "kitchen3"]) {
+    const S = SAGAS[id], [a, b] = S.battles, start = x => setup(x, load(id)).start[0].h; assert.equal(start(a), S.night.hearts);
+    win(id, a.id, { h: 2 }); assert.equal(start(b), 2 + S.night.more); lose(id, b.id); assert.equal(load(id).run, null); assert.equal(start(a), S.night.hearts); assert.equal(load("kitchen").losses.night, undefined, "a fall here is no fall upstairs");
+  }
+});
+test("all twelve later lords are met, and only the beaten ones can be asked to a quick game", () => {
+  const met = new Set(all.flatMap(b => b.rivals)); for (const id of LATER) assert.ok(met.has(id), id); for (const id in ROSTER) assert.ok(met.has(id), id);
+  for (const s of ["seat", "walk", "kitchen"]) for (const b of SAGAS[s].battles) for (const r of b.rivals) assert.ok(!LATER.includes(r), "no spoilers in the first parts");
+  assert.deepEqual(beaten(), []); win("seat2", "tree"); assert.deepEqual(beaten(), ["florian"]); win("walk2", "gate"); assert.deepEqual(beaten(), ["florian", "pell", "hild"]);
+});
+test("one campaign's blank save is not another's", () => {
+  const p = load("seat"); p.seen.intro = 1; p.won.iron1 = 1; assert.deepEqual([load("walk").seen, load("seat").won], [{}, {}]);
+});
 test("old saves load", () => {
   store.set("campaign", { won: { iron1: 7, iron2: 1 }, order: ["iron"], losses: {}, help: {}, seen: { intro: 1 }, endings: {}, here: "iron2", title: null });
-  assert.deepEqual(progress("seat"), { done: 2, total: 13 }); const before = title();
-  win("seat", "iron3"); assert.deepEqual(progress("seat"), { done: 3, total: 13 });
-  store.set("campaign.walk", { won: { ferry: 1 } }); assert.equal(load("walk").here, "ferry"); assert.deepEqual(progress("walk"), { done: 1, total: 12 });
+  assert.deepEqual(progress("seat"), { done: 2, total: 13, more: false }); const before = title();
+  win("seat", "iron3"); assert.deepEqual(progress("seat"), { done: 3, total: 13, more: false });
+  store.set("campaign.walk", { won: { ferry: 1 } }); assert.equal(load("walk").here, "ferry"); assert.deepEqual(progress("walk"), { done: 1, total: 12, more: false });
   store.set("campaign.kitchen", {}); assert.equal(setup(SAGAS.kitchen.battles[0], load("kitchen")).start[0].h, NIGHT.hearts);
   const p = load("seat"); p.title = "goosed"; store.set("campaign", p); assert.equal(title(), before, "a title that isn't earned yet isn't worn"); win("walk", "geese"); assert.equal(title(), "Approved by Geese");
 });
 test("everybody has something to say, and it fits", () => {
-  for (const id in NEW_LINES) { assert.deepEqual(Object.keys(LINES[id]).sort(), Object.keys(LINES.morwen).sort(), id); for (const [o, l] of Object.entries(NEW_LINES[id])) { assert.ok(l.length >= 3 && new Set(l).size === l.length, id + " " + o); for (const x of l) assert.ok(x.length <= 50, x); } }
+  const spoken = { ...NEW_LINES, ...LATER_LINES }; assert.deepEqual(Object.keys(LATER_LINES).sort(), LATER.toSorted());
+  for (const id in spoken) { assert.deepEqual(Object.keys(LINES[id]).sort(), Object.keys(LINES.morwen).sort(), id); for (const [o, l] of Object.entries(spoken[id])) { assert.ok(l.length >= 3 && new Set(l).size === l.length, id + " " + o); for (const x of l) assert.ok(x.length <= 50, x); } }
   const talks = [];
   for (const s of Object.values(SAGAS)) {
     talks.push(s.story.intro); for (const [v] of s.story.choice || []) talks.push(s.story[v]);

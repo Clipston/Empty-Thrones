@@ -1,6 +1,6 @@
 // Title, new game, settings and the pause menu. Contract: docs/ARCHITECTURE.md
 import { store } from "./store.js";
-import { ROSTER, RIVALS, CRESTS } from "./roster.js";
+import { ROSTER, RIVALS, CRESTS, short } from "./roster.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const el = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -87,7 +87,7 @@ function title(root, app) {
   const once = () => { app.audio.unlock(); app.audio.music("title"); };
   root.addEventListener("pointerdown", once, { once: true });
   const saved = app.hasSave(), novice = !store.get("tutorialDone") && !saved;
-  const prog = attempt(() => app.parts.campaign?.progress?.(), null), won = prog && prog.total ? (prog.done >= prog.total ? "Won" : prog.done ? `${prog.done} of ${prog.total} won` : "") : "";
+  const prog = attempt(() => app.parts.campaign?.progress?.(), null), won = prog && prog.more ? "The story goes on" : prog && prog.total ? (prog.done >= prog.total ? "Won" : prog.done ? `${prog.done} of ${prog.total} won` : "") : "";
   const items = [
     saved && { id: "continue", label: "Continue", sub: saveLine(app), go: () => app.resume() },
     { id: "learn", label: "Learn to play", sub: novice ? "New here? Start with a short lesson" : "", go: () => app.go("tutorial") },
@@ -119,19 +119,21 @@ function title(root, app) {
 }
 
 /* ---------- new game: seating the lords ---------- */
-const HABITS = { warden: "Likes to shield.", brute: "Likes to strike.", miser: "Likes gold." };
+const HABITS = { warden: "Likes to shield.", brute: "Likes to strike.", miser: "Likes gold.", gambler: "Plays everything at once.", collector: "Wants the Thrones.", keeper: "Lets nothing through.", sleeper: "Starts slowly.",
+  grudge: "Hits back.", seer: "Guesses what you’ll do.", copycat: "Does what you do.", hunter: "Goes for the weak.", cook: "Cooks up one big play.", quiet: "Easy to forget." };
 const LEVELS = [["squire", "Squire", "They make mistakes. Good for your first games."], ["knight", "Knight", "They play well and watch your gold."], ["king", "King", "They work out what you might hold, and rarely slip."]];
 const pickSome = (from, n) => { const a = [...from]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
 function setup(root, app) {
   app.scene.set("table"); app.audio.music("title");
   const last = store.get("setup", {});
-  let rivals = (last.rivals || []).filter(id => RIVALS.includes(id)).slice(0, 5); if (!rivals.length) rivals = RIVALS.slice(0, 3);
+  const BENCH = [...RIVALS, ...(attempt(() => app.parts.campaign?.beaten?.(), null) || [])];      // and whoever was beaten in the later parts of a campaign
+  let rivals = (last.rivals || []).filter(id => BENCH.includes(id)).slice(0, 5); if (!rivals.length) rivals = RIVALS.slice(0, 3);
   let level = LEVELS.some(l => l[0] === last.level) ? last.level : store.get("tutorialDone") ? "knight" : "squire";
   const wrap = el(`<div class="mn-setup"><div class="mn-table"><div class="mn-wood" aria-hidden="true"></div>
       <div class="mn-count" role="group" aria-label="How many rivals"><button type="button" class="mn-round" data-n="-1" aria-label="One rival fewer">${IC.minus}</button><p aria-live="polite"></p><button type="button" class="mn-round" data-n="1" aria-label="One rival more">${IC.plus}</button></div>
       <div class="mn-seats"></div><button type="button" class="mn-seat mn-you"></button></div>
-    <div class="mn-side"><div class="mn-bench"><div class="mn-benchhead"><p class="mn-note" aria-live="polite">Tap a lord to seat them or send them away.</p><button type="button" class="mn-shuffle">${IC.shuffle}<span>Shuffle</span></button></div><div class="mn-lords">${RIVALS.map(id =>
-      `<button type="button" data-id="${id}" aria-pressed="false" aria-label="${esc(ROSTER[id].name)}, ${esc(ROSTER[id].epithet)}">${face(app, rosterMeta(id))}<span>${esc(ROSTER[id].name.split(" ")[1])}</span></button>`).join("")}</div></div>
+    <div class="mn-side"><div class="mn-bench"><div class="mn-benchhead"><p class="mn-note" aria-live="polite">Tap a lord to seat them or send them away.</p><button type="button" class="mn-shuffle">${IC.shuffle}<span>Shuffle</span></button></div><div class="mn-lords${BENCH.length > RIVALS.length ? " many" : ""}">${BENCH.map(id =>
+      `<button type="button" data-id="${id}" aria-pressed="false" aria-label="${esc(ROSTER[id].name)}, ${esc(ROSTER[id].epithet)}">${face(app, rosterMeta(id))}<span>${esc(short(id))}</span></button>`).join("")}</div></div>
       <div class="mn-level"></div><button type="button" class="mn-plaque mn-start"><span><b>Start the game</b></span></button></div></div>`);
   root.append(head("Seat your rivals", app), wrap);
   const $ = s => wrap.querySelector(s), seats = $(".mn-seats"), note = $(".mn-note");
@@ -141,7 +143,7 @@ function setup(root, app) {
     const n = rivals.length, spread = [0, 0, 100, 124, 164, 204][n];
     rivals.forEach((id, i) => {
       let b = seats.querySelector(`[data-id="${id}"]`);
-      if (!b) { b = el(`<button type="button" class="mn-seat" data-id="${id}" aria-label="Send ${esc(ROSTER[id].name)} away">${face(app, rosterMeta(id))}<span class="mn-tag">${esc(ROSTER[id].name.split(" ")[1])}</span></button>`); seats.append(b); if (!app.reduced()) b.animate([{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+      if (!b) { b = el(`<button type="button" class="mn-seat" data-id="${id}" aria-label="Send ${esc(ROSTER[id].name)} away">${face(app, rosterMeta(id))}<span class="mn-tag">${esc(short(id))}</span></button>`); seats.append(b); if (!app.reduced()) b.animate([{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }); }
       const a = (-90 + (n > 1 ? -spread / 2 + spread * i / (n - 1) : 0)) * Math.PI / 180;
       b.style.setProperty("--x", Math.cos(a).toFixed(3)); b.style.setProperty("--y", Math.sin(a).toFixed(3));
     });
@@ -159,8 +161,8 @@ function setup(root, app) {
   wrap.addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.id) return flip(b.dataset.id);
-    if (b.dataset.n) { const free = RIVALS.filter(x => !rivals.includes(x)); return flip(b.dataset.n > 0 ? pickSome(free, 1)[0] : rivals.at(-1)); }
-    if (b.matches(".mn-shuffle")) { rivals = pickSome(RIVALS, rivals.length); seats.replaceChildren(); app.audio.play("shuffle"); note.textContent = "Tonight: " + list(rivals.map(id => ROSTER[id].name)) + "."; return place(); }
+    if (b.dataset.n) { const free = BENCH.filter(x => !rivals.includes(x)); return flip(b.dataset.n > 0 ? pickSome(free, 1)[0] : rivals.at(-1)); }
+    if (b.matches(".mn-shuffle")) { rivals = pickSome(BENCH, rivals.length); seats.replaceChildren(); app.audio.play("shuffle"); note.textContent = "Tonight: " + list(rivals.map(id => ROSTER[id].name)) + "."; return place(); }
     if (b.matches(".mn-you")) {
       app.audio.play("tap"); const d = el(`<div class="mn-ask"><h2>Your lord</h2></div>`); d.append(identity(app, you), el(`<div class="mn-stack"><button class="btn primary" data-close="ok">Done</button></div>`));
       await app.modal(d); return you();

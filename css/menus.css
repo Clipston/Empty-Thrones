@@ -95,6 +95,10 @@
 .mn-note{margin:0;text-wrap:balance;font-size:16px;line-height:1.25;color:var(--text)}.mn-note b{color:var(--brass-hi)}
 .mn-shuffle{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 4px 0 8px;border:0;background:none;color:var(--brass-hi);font:400 19px/1 var(--display)}
 .mn-lords{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+/* more lords than fit: one row that runs on to the side */
+.mn-lords.many{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/5.5);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:var(--brass-lo) transparent}
+.mn-lords.many button{scroll-snap-align:start}
+.mn-lords.many .mn-face{margin-top:4px}
 .mn-lords button{display:grid;justify-items:center;gap:8px;padding:5px 0 0;border:0;background:none;font-size:15px;line-height:1;color:var(--text-2)}
 .mn-lords .mn-face{width:min(100% - 8px,64px);transition:filter .2s,opacity .2s}
 .mn-lords [aria-pressed=true]{color:var(--brass-hi)}

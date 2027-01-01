@@ -1,6 +1,7 @@
 // What the lords say at the table. bark(rosterId, occasion) -> a short line, or null.
 // intro: sitting down · hit: their Strike landed · hurt: they lost hearts · block: their Shield held · rich: plenty of gold
 // throne: they play a Throne · out: knocked out · win · taunt: idle talk
+import { LATER_LINES } from "./barks-later.js";
 const LINES = {
   morwen: {   // waits. Gardens, weather, tea; never hurries a sentence
     intro: ["Sit. I have cleared the afternoon.", "I was here early. I usually am.", "Take your time. I intend to.", "The kettle is on. Shall we begin?"],
@@ -113,6 +114,7 @@ const LINES = {
     taunt: ["You slouch. It would never suit you.", "I've read your letters. All of them.", "They all look at the chair like that.", "I know which step creaks. Do you?"],
   },
 };
+Object.assign(LINES, LATER_LINES);
 const last = {};
 export function bark(rosterId, occasion) {
   const all = LINES[rosterId]?.[occasion]; if (!all?.length) return null;
