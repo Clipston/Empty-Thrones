@@ -2,6 +2,7 @@
 // Every region is placed by layout() from the size of the screen, the number of lords and what is happening,
 // so nothing scrolls and nothing depends on how long a name is.
 import ET from "./engine.js";
+import { places } from "./places.js";
 
 const { INFO, FACTIONS } = ET;
 const RATIO = 669 / 440;
@@ -184,9 +185,9 @@ function mount(root, app, { session, onEnd }) {
     if (dead || !g) return; const W = bt.clientWidth, H = bt.clientHeight; if (!W || !H) return;
     comp = COMP[phase] || "A"; const cs = getComputedStyle($(".bt-safe")), st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0;
     if (now) { bt.classList.add("now"); bubbleOff?.(); }
-    const rv = order(), shape = W / H < .95 ? "tall" : H < 560 ? "short" : "wide", noHand = !iPlay() || watching || comp === "B" || comp === "D";
-    const L = lay = { W, H, st, sb, shape, rv, n: rv.length, mine: seat >= 0, plays: iPlay() || phase === "reveal" && seat >= 0 && !watching, noHand, seat: {}, spot: {} };
-    Object.assign(bt.dataset, { shape, comp, n: rv.length }); ({ tall, short, wide })[shape](L);
+    const rv = order(), noHand = !iPlay() || watching || comp === "B" || comp === "D";
+    const L = lay = places({ W, H, st, sb, rv, seat, comp, watching, noHand, plays: iPlay() || phase === "reveal" && seat >= 0 && !watching });
+    Object.assign(bt.dataset, { shape: L.shape, comp, n: rv.length }); if (L.shape === "tall") bt.dataset.brief = L.brief ? 1 : "";
     for (const k in seats) { const s = seats[k]; s.el.dataset.kind = L.seat[k].kind; put(s.el, L.seat[k]); put(s.spot, L.spot[k]); s.spot.dataset.cell = L.spot[k].cell || ""; if (plays[k]) arrangeSpot(k); }
     const snap = !now && mid.classList.contains("away"); mid.classList.toggle("snap", snap);   // decks that were hidden appear in place, they don't slide in
     mid.classList.toggle("away", !!L.decks.off); mid.inert = !!L.decks.off; mid.dataset.row = L.decks.row ? 1 : "";
@@ -195,82 +196,6 @@ function mount(root, app, { session, onEnd }) {
     put(handEl, L.hand); handEl.classList.toggle("tuck", noHand); handEl.inert = noHand;
     put(sayEl, L.say); fitSay(); put(act, L.act); put($(".bt-table"), L.table); if (!noHand) fanHand();
     if (now) { void bt.offsetWidth; requestAnimationFrame(() => bt.classList.remove("now")); }
-  }
-  // the three decks, and beside them the smaller removed pile, in a row centred on cx, in the space y..y+h
-  function deckRow(cx, y, w, h, { max = 100, gap = 14 } = {}) {
-    const alone = comp === "C", k = alone ? 3 : 3.62, gaps = alone ? 2 : 3; let cw = Math.min(max, (h - 34) / RATIO, (w - gap * gaps - 8) / k); const row = cw < 44, at = [];
-    if (row) {   // no room for piles: small cards with the number beside them
-      cw = clamp((h - 6) / RATIO, 22, 36); const n = alone ? 3 : 4, bw = Math.min(84, (w - 24) / n), hh = Math.max(44, cw * RATIO), x0 = cx - (bw * n + 8 * (n - 1)) / 2;
-      for (let i = 0; i < 4; i++) at.push({ x: x0 + Math.min(i, n - 1) * (bw + 8), y: y + (h - hh) / 2, w: bw, h: hh, cw });
-    } else {
-      const hh = cw * RATIO + 30, x0 = cx - (cw * k + gap * gaps) / 2, yy = y + Math.max(0, (h - hh) / 2);
-      for (let i = 0; i < 3; i++) at.push({ x: x0 + i * (cw + gap), y: yy, w: cw, h: hh, cw });
-      const s = cw * .62, sh = s * RATIO + 30; at.push({ x: alone ? at[2].x : at[2].x + cw + gap, y: yy + hh - sh, w: s, h: sh, cw: s });
-    }
-    return { at, row };
-  }
-  // an upright phone or tablet: rivals, decks, words, hand, then your plate with the main button beside it
-  function tall(L) {
-    const { W, H, st, sb, rv, n, mine, noHand } = L, big = W >= 640, small = H < 720, long = H > 880, pad = big ? 28 : 8, gap = big ? 14 : 6, top = st + (small ? 48 : 54);
-    const share = comp === "B" && !big && n > 3 && L.plays;   // a crowded phone: your cards take a place among the others'
-    const cols = big ? (n <= 5 ? n : 3) : n <= 3 ? n : n === 4 && comp !== "B" ? 2 : 3, cells = n + (share && n % cols ? 1 : 0), rows = Math.ceil(cells / cols);
-    const pw = Math.min((W - 2 * pad - gap * (cols - 1)) / cols, n === 1 ? (big ? 380 : 310) : big ? 232 : 190), kind = n === 1 ? "solo" : pw < 172 || !big && n > 3 ? "mini" : "side";
-    const brief = !big && n > 3 && (comp === "B" || comp === "C" && small), ph = kind === "solo" ? (big ? 150 : small ? 104 : 126) : kind === "side" ? (big ? 112 : small ? 88 : 96) : big ? 152 : (small ? 90 : long ? 116 : 104) - (brief ? small ? 21 : 24 : 0);
-    bt.dataset.brief = brief ? 1 : "";
-    const meH = big ? 88 : 62, meY = H - sb - (big ? 20 : 8) - meH, meW = mine ? (big ? 330 : Math.min(214, (W - 2 * pad) * .55)) : 0, ah = big ? 60 : 54;
-    L.seat[seat] = { x: pad, y: meY, w: meW, h: meH, kind: "me" };
-    L.act = mine ? { x: pad + meW + 8, y: meY + (meH - ah) / 2, w: W - 2 * pad - meW - 8, h: ah } : { x: Math.max(pad, W / 2 - 210), y: meY, w: Math.min(W - 2 * pad, 420), h: ah };
-    const say = big ? 96 : small ? (comp === "B" ? 58 : 68) : 74, bottom = mine || watching ? meY - 6 : H - sb - 14, spotW = Math.min(big ? 440 : 330, W - 2 * pad), myH = !L.plays ? 0 : share && n % cols ? -4 : clamp(H * .2, 104, 230) + 20;
-    const under = top + rows * ph + (rows - 1) * gap + (big && rows === 1 && n > 2 ? 34 : 0) + 8;
-    let y = top, cell = ph;
-    if (comp === "B") {   // the rivals' cards get the room the decks and the hand had
-      L.say = { x: pad, y: bottom - say, w: W - 2 * pad, h: say };
-      const myTop = L.say.y - myH - 4, avail = myTop - 8 - top; L.spot[seat] = { x: (W - spotW) / 2, y: myTop, w: spotW, h: myH };
-      cell = Math.min((avail - gap * (rows - 1)) / rows, ph + 4 + Math.min(pw * (big ? 1.9 : n > 3 ? 1.1 : 1.3), big ? 260 : 190) * RATIO + 20); y = top + Math.max(0, avail - cell * rows - gap * (rows - 1)) * .3;
-    } else {
-      const free = bottom - under - say, hh = noHand ? 0 : comp === "C" ? (big ? 300 : clamp(free * .5, 150, 250)) : big ? 340 : clamp(Math.min(free - 124, 340), Math.min(204, free - 48), 340);
-      L.hand = { x: pad, y: bottom - hh, w: W - 2 * pad, h: hh }; L.say = { x: pad, y: bottom - hh - say, w: W - 2 * pad, h: say }; L.spot[seat] = { x: (W - spotW) / 2, y: bottom - myH, w: spotW, h: myH };
-    }
-    L.hand ||= { x: pad, y: H + 10, w: W - 2 * pad, h: 240 };
-    rv.forEach((i, k) => {
-      const r = Math.floor(k / cols), inRow = r === rows - 1 ? cells - r * cols : cols, c = k - r * cols, arc = big && rows === 1 && n > 2 ? ((c - (cols - 1) / 2) / ((cols - 1) / 2)) ** 2 * 34 : 0;
-      const x = (W - inRow * pw - (inRow - 1) * gap) / 2 + c * (pw + gap), yy = y + r * (cell + gap) + arc;
-      L.seat[i] = { x, y: yy, w: pw, h: ph, kind }; L.spot[i] = { x, y: yy + ph + 4, w: pw, h: Math.max(60, cell - ph - 4 - arc) };
-    });
-    L.spot[seat].cell = 0;
-    if (cells > n) { const r = rows - 1, inRow = cells - r * cols; L.spot[seat] = { x: (W - inRow * pw - (inRow - 1) * gap) / 2 + (inRow - 1) * (pw + gap), y: y + r * (cell + gap) + 24, w: pw, h: cell - 24, cell: 1 }; }
-    const rb = comp === "B" ? y + rows * cell + (rows - 1) * gap + 8 : under, room = (comp === "B" && cells === n ? L.spot[seat].y : L.say.y - 4) - rb;
-    L.decks = comp === "B" ? { ...deckRow(W / 2, rb, W - 2 * pad, clamp(room, 60, 130), { max: 70 }), off: room < 96 } : deckRow(W / 2, rb, W - 2 * pad, Math.max(44, room), { max: comp === "C" ? (big ? 150 : long ? 116 : 104) : big ? 128 : long ? 100 : 84, gap: big ? 28 : 12 });
-    L.end = { x: pad, y: rb, w: W - 2 * pad, h: (mine ? meY : H - sb) - rb - 8 }; if (comp === "D") { L.decks.off = true; L.say.y = H; }
-    L.table = { x: -W * .3, y: top + ph * .55, w: W * 1.6, h: H * 1.25 };
-  }
-  function topRow(L, { x0, x1, y, gap, max, ph, kind, arc = 0, spotH }) {
-    const { rv, n } = L, pw = Math.min(max, (x1 - x0 - gap * (n - 1)) / n), sx = (x0 + x1 - pw * n - gap * (n - 1)) / 2;
-    rv.forEach((i, k) => { const t = n > 1 ? (k - (n - 1) / 2) / ((n - 1) / 2) : 0, yy = y + t * t * arc, x = sx + k * (pw + gap); L.seat[i] = { x, y: yy, w: pw, h: ph, kind }; L.spot[i] = { x, y: yy + ph + 5, w: pw, h: spotH }; });
-  }
-  // a phone on its side: your plate left, hand in the middle, words and button right
-  function short(L) {
-    const { W, H, st, sb, n, noHand } = L, pad = 8, lw = clamp(W * .24, 176, 230), rw = clamp(W * .27, 200, 260), ph = 76, y0 = st + 6, base = H - sb - 8, top = y0 + ph + 6, meH = 124;
-    const cx = lw + pad + 8, cw = W - lw - rw - 2 * pad - 16;
-    topRow(L, { x0: pad + 50, x1: W - pad, y: y0, gap: 5, max: n === 1 ? 260 : 196, ph, kind: "slim", spotH: base - 142 - y0 - ph - 8 });
-    L.seat[seat] = { x: pad, y: base - meH, w: lw, h: meH, kind: "mebox" }; L.act = { x: W - pad - rw, y: base - 52, w: rw, h: 52 };
-    if (comp === "C") { const hh = noHand ? 0 : clamp((base - top) * .42, 104, 170); L.hand = { x: cx, y: base - hh, w: cw, h: hh }; L.decks = deckRow(cx + cw / 2, top, cw, base - hh - top - 4, { max: 96, gap: 16 }); }
-    else { L.hand = { x: cx, y: noHand ? H + 10 : top, w: cw, h: base - top }; L.decks = { ...deckRow(pad + lw / 2, top + 16, lw, base - meH - top - 20, { max: 62, gap: 8 }), off: comp !== "A" }; }
-    const sy = comp === "B" ? base - 128 : top + 28; L.say = { x: W - pad - rw, y: sy, w: rw, h: (comp === "B" && !watching ? base : L.act.y - 8) - sy };
-    L.spot[seat] = { x: cx + 20, y: base - 136, w: cw - 40, h: 136 }; L.end = { x: cx, y: top, w: W - cx - pad, h: base - top }; if (comp === "D") L.say.y = H;
-    L.table = { x: W * .06, y: y0 + ph * .5, w: W * .88, h: H * 1.3 };
-  }
-  // tablets on their side and laptops: the rivals arc round the far side of the table
-  function wide(L) {
-    const { W, H, st, sb, n, noHand } = L, pad = 20, lw = clamp(W * .2, 200, 262), rw = clamp(W * .235, 236, 310), ph = n === 1 ? 126 : 106, y0 = st + 14, base = H - sb - 16;
-    const playH = clamp(H * .2, 110, 190), cx = pad + lw + 16, cw = W - 2 * pad - lw - rw - 32, hh = clamp(H * .42, 240, 400) * (comp === "C" ? .8 : 1), meH = clamp(H * .2, 132, 160), sh = clamp(H * .2, 128, 168);
-    topRow(L, { x0: pad + 56, x1: W - pad - 56, y: y0, gap: 14, max: n === 1 ? 330 : 236, ph, kind: n === 1 ? "solo" : "side", arc: n > 2 ? clamp(H * .075, 24, 70) : 0, spotH: playH });
-    L.seat[seat] = { x: pad, y: base - meH, w: lw, h: meH, kind: "mebox" }; L.act = { x: W - pad - rw, y: base - 58, w: rw, h: 58 }; L.say = { x: W - pad - rw, y: L.act.y - 12 - sh, w: rw, h: sh };
-    L.hand = { x: cx, y: base - hh, w: cw, h: hh }; const myH = Math.min(clamp(H * .3, 170, 240), hh); L.spot[seat] = { x: cx + 20, y: base - myH, w: cw - 40, h: myH };
-    const bot = (comp === "B" ? L.spot[seat].y : L.hand.y) - 6, top = n % 2 && comp === "B" ? y0 + ph + playH + 12 : y0 + ph + 18;
-    L.decks = deckRow(W / 2, top, Math.min(W * .5, 620), Math.max(60, bot - top), { max: comp === "C" ? 128 : 104, gap: 26 }); if (bot - top < 96) L.decks.off = true;
-    if (noHand) L.hand.y = H + 10; if (comp === "D") { L.decks.off = true; L.say.y = H; }
-    const ew = Math.min(760, W - 2 * (pad + lw + 16)); L.end = { x: (W - ew) / 2, y: y0 + ph + 30, w: ew, h: base - y0 - ph - 30 }; L.table = { x: W * .07, y: y0 + ph * .62, w: W * .86, h: H * 1.12 };
   }
   function setPhase(p) { phase = p; bt.dataset.phase = p; if (COMP[p] === "B") bubbleOff?.(); layout(); for (const f of FACTIONS) deckCount(f, decks[f]._n); }
   const settle = () => sleep(still() ? 40 : 340);
@@ -546,7 +471,7 @@ function mount(root, app, { session, onEnd }) {
     const o = bt.getBoundingClientRect(), { W, H } = lay, w = Math.min(W * .56, (H - 150) * .6 / RATIO, 260), h = w * RATIO, el = mkBack(b.fac), to = { x: o.left + (W - w) / 2, y: o.top + Math.max(16, (H - h - 90) / 2), w, h }, veil = tag("div", "bt-veil"); bt.append(veil);
     await travel(el, box(decks[b.fac]), to, { ms: 420, keep: true }); if (dead) return;
     sfx(INFO[b.card].throne ? "throne" : "flip"); await attempt(() => C.flip(el, b.card, 420 / rate())); if (dead) return;
-    const words = attempt(() => C.cardText(b.card), ""), note = tag("div", "bt-new"); note.append(txt("b", "", b.card), txt("span", "", words)); note.style.top = to.y - o.top + h + 10 + "px"; bt.append(note);
+    const words = attempt(() => C.cardText(b.card), ""), note = tag("div", "bt-new"); note.append(txt("b", "", b.card), ...(C.thoughts?.(words) || [txt("span", "", words)])); note.style.top = to.y - o.top + h + 10 + "px"; bt.append(note);
     if (INFO[b.card].throne) attempt(() => { app.fx.spark(el, "#f0d68a"); }); speak(`You bought ${b.card}. ${words}`); say(line("", `You bought ${esc(b.card)}.`));
     await new Promise(r => { let t = 0; const end = () => { clearTimeout(t); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); r(); }; t = setTimeout(end, Math.max(900, 2400 / rate())); setTimeout(() => { addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 250); });
     note.remove(); veil.remove(); if (dead) return;

@@ -19,7 +19,7 @@ import { describe } from "../../js/battle.js";
 import { plan, goal } from "../../js/reveal.js";
 import { bark } from "../../js/barks.js";
 import { HotseatSession } from "../../js/hotseat.js";
-import { cardEl, backEl, emblem, statIcon, holdToInspect, RATIO } from "./cards.js";
+import { cardEl, backEl, emblem, statIcon, holdToInspect, inspect, RATIO } from "./cards.js";
 
 const { INFO, FACTIONS } = ET;
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -33,27 +33,22 @@ export const goldHtml = n => `${statIcon("gold")}<b>${n}</b>`;
 // the fourth choice: a card-sized purse, drawn shut
 export const PURSE = `<svg viewBox="0 0 120 130" aria-hidden="true"><path d="M44 40C18 58 8 84 14 104c5 15 24 20 46 20s41-5 46-20c6-20-4-46-30-64Z" fill="#8a5a33"/><path d="M76 40c26 18 36 44 30 64-5 15-24 20-46 20 30-14 34-50 16-84Z" fill="#6d4426"/><path d="M40 12c6 5 9 5 13 0 4 6 10 6 14 0 4 5 8 5 14 0l-7 26H47Z" fill="#a9713f"/><path d="M67 12c4 5 8 5 14 0l-7 26H62Z" fill="#8a5a33"/><path d="M42 36h37q4 4 0 8H42q-4-4 0-8Z" fill="#d9b65c"/><path d="M78 42q14 4 14 20M74 44q6 8 4 20" fill="none" stroke="#d9b65c" stroke-width="3.500" stroke-linecap="round"/><path d="M14 104c-6-20 4-46 30-64h32c26 18 36 44 30 64-5 15-24 20-46 20s-41-5-46-20Z" fill="none" stroke="#241709" stroke-width="3"/><path d="M47 36 40 12c6 5 9 5 13 0 4 6 10 6 14 0 4 5 8 5 14 0l-7 24" fill="none" stroke="#241709" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
-// the largest card width at which k cards fit a w × h space, and in how many columns
-export function fit(w, h, k, { gap = 6, max = 170 } = {}) { let best = { w: 0, cols: 1 }; for (let c = 1; c <= Math.max(1, k); c++) { const r = Math.ceil(Math.max(1, k) / c), x = Math.min((w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r / (669 / 440), max); if (x > best.w + 1) best = { w: Math.floor(x), cols: c }; } return best; }
 // the decks to buy from: three piles that hover in one row, each with how many cards are left in it, and "Don't buy" right under them
-export function stall(t, price = emblem("cost-2", "kc-cost")) {
+export function stall(t, price = emblem("cost-2", "pl-price")) {
   const row = el(`<div class="pl-row"></div>`); for (const f of ET.FACTIONS) {
-    const b = el(`<button type="button" class="pl" data-deck="${f}"><span class="pl-up"><i class="pl-edge"></i></span><span class="pl-n"></span></button>`), c = backEl(f); c.removeAttribute("aria-label"); c.firstElementChild.insertAdjacentHTML("beforeend", price); b.firstElementChild.append(c); b.onclick = () => t.buy(f); row.append(b);
+    const b = el(`<button type="button" class="pl" data-deck="${f}"><span class="pl-up"><i class="pl-edge"></i></span><span class="pl-n"></span></button>`), c = backEl(f); c.removeAttribute("aria-label"); c.querySelector(".card-obj").insertAdjacentHTML("beforeend", price); b.firstElementChild.append(c); b.onclick = () => t.buy(f); row.append(b);
   }
   const no = el(`<button type="button" class="btn pl-no" data-act="nobuy">${PURSE}<span>Don’t buy</span></button>`); no.onclick = () => t.buy(null); stock(t, row); return [row, no];
 }
 // the room that takes: how wide a pile can be in w × h, with the button under the row or, where it's low, beside it
-export function stallFit(w, h, max, gap = 14) { const extra = 56, under = Math.min((w - 2 * gap) / 3, (h - extra - 62) / RATIO, max), side = Math.min((w - 3 * gap - 190) / 3, (h - extra) / RATIO, max), beside = side > under * 1.2; return { w: Math.floor(Math.max(40, beside ? side : under)), beside }; }
+export function stallFit(w, h, max, gap = 14) { const extra = 52, under = Math.min((w - 2 * gap) / 3, (h - extra - 72) / RATIO, max), side = Math.min((w - 3 * gap - 220) / 3, (h - extra) / RATIO, max), beside = side > under * 1.2; return { w: Math.floor(Math.max(40, beside ? side : under)), beside }; }
 // how many are left, in the number and in the thickness of the pile
 export function stock(t, root) { for (const b of root.querySelectorAll(".pl")) { const f = b.dataset.deck, n = t.left(f); b.style.setProperty("--t", n ? 2 + Math.round(n * .8) + "px" : "0px"); b.classList.toggle("none", !n); if (!n) b.disabled = true; b.querySelector(".pl-n").textContent = `${n} left`; b.setAttribute("aria-label", n ? `Buy a ${f} card for 2 gold, ${n} left` : `The ${f} deck is empty`); } }
 // the choice is made: the others step back
 export function settled(root, fac) { for (const b of root.querySelectorAll("button")) { b.disabled = true; b.classList.toggle("off", fac ? b.dataset.deck !== fac : b.dataset.act !== "nobuy"); } }
-// under this a card shows only emblems and its name
-export const READABLE = 92;
-
 export class Table {
   constructor(root, app, { session, onEnd }, View) {
-    Object.assign(this, { root, app, session, onEnd, g: session.g, seat: session.seat, phase: "wait", hand: [], sel: new Set(), picks: [], need: 0, dead: false, skipping: false, h: {}, gold: {}, timers: new Set(), anims: new Set(), statusOf: {} });
+    Object.assign(this, { root, app, session, onEnd, g: session.g, seat: session.seat, phase: "wait", hand: [], sel: new Set(), picks: [], need: 0, dead: false, skipping: false, h: {}, gold: {}, timers: new Set(), anims: new Set(), statusOf: {}, rounds: [] });
     this.live = el(`<div class="tb-live" aria-live="polite"></div>`);
     this.v = new View(this, root); root.append(this.live);
   }
@@ -89,7 +84,7 @@ export class Table {
   status(i, s) { if (this.statusOf[i] === s) return; this.statusOf[i] = s; this.v.status?.(i, s); }
   quiet() { for (const p of this.g.players) this.status(p.id, ""); }
   show(g) { this.g = g; for (const p of g.players) { this.h[p.id] = p.h; this.gold[p.id] = p.g; } this.v.sync?.(); for (const p of g.players) this.v.mood?.(p.id, !p.alive ? "out" : p.h <= 1 ? "hurt" : "calm"); }
-  rebuild() { this.hush?.(); this.g = this.session.g; this.seat = this.g.players[this.session.seat] ? this.session.seat : -1; this.sel = new Set(); this.picks = []; this.hand = this.here ? this.me().hand.slice() : []; this.statusOf = {}; this.v.build(); this.show(this.g); }
+  rebuild() { this.hush?.(); this.g = this.session.g; this.seat = this.g.players[this.session.seat] ? this.session.seat : -1; this.sel = new Set(); this.picks = []; this.hand = this.here ? this.me().hand.slice() : []; this.statusOf = {}; this.v.build(); this.show(this.g); const r = this.g.reveal; if (r && !this.rounds.length && this.g.phase !== "over") this.rounds.push({ round: r.round, rows: r.rows, buys: (this.g.buyLog || []).map(b => ({ id: b.id, fac: b.fac })) }); }
 
   // ---------- choosing ----------
   can(i) { return ET.playCost(this.hand[i]) <= (this.me()?.g ?? 0); }
@@ -169,7 +164,7 @@ export class Table {
       else await this.sleep(350);
       if (!this.dead && !p.win) await this.call("clear");
     } finally { removeEventListener("pointerdown", tap, true); removeEventListener("keydown", tap, true); this.skipping = false; }
-    if (this.dead) return; this.show(this.session.g); this.say(this.words(reveal)); if (this.g.phase === "over") return;
+    if (this.dead) return; this.rounds.push({ round: reveal.round, rows: reveal.rows, buys: [] }); this.show(this.session.g); this.say(this.words(reveal)); if (this.g.phase === "over") return;
     this.hand = this.here ? this.me().hand.slice() : []; this.sel = new Set(); this.picks = []; this.setPhase(this.here ? "wait" : "watch"); this.v.cards("new"); if (!watching) this.remark(reveal);
   }
   hits(g) { return g.targets.some(t => t.to === this.seat && t.n) ? 1 : 0; }
@@ -188,7 +183,7 @@ export class Table {
     if (this.session.submitBuy(f) === false) return; this.sfx(f ? "buy" : "tap"); this.app.haptic(12); this.choice = f; this.setPhase("bought");
   }
   async bought(e) {
-    this.closeOwn(); this.quiet(); const log = e.log || [], mine = this.seat >= 0 ? log.filter(b => b.id === this.seat) : []; this.g = this.session.g; for (const b of log) this.setGold(b.id, this.g.players[b.id].g);
+    this.closeOwn(); this.quiet(); const log = e.log || []; if (this.rounds.length) this.rounds.at(-1).buys = log.map(b => ({ id: b.id, fac: b.fac })); const mine = this.seat >= 0 ? log.filter(b => b.id === this.seat) : []; this.g = this.session.g; for (const b of log) this.setGold(b.id, this.g.players[b.id].g);
     if (e.missed?.length) this.app.toast(`The ${e.missed[0].fac} deck ran out. ${e.missed.map(m => m.id === this.seat ? "You" : this.name(m.id)).join(" and ")} kept the gold.`);
     if (mine[0]) this.say(`You bought ${mine[0].card}.`); await this.call("bought", log, mine[0] || null); this.show(this.g);
   }
@@ -198,8 +193,8 @@ export class Table {
   }
   onStatus(e) { for (const k in e.seats || {}) { const s = e.seats[k]; this.status(+k, !s || s === "Bot" ? "" : /^(locked|done|ready)/i.test(s) ? "ready" : /choos|buy/i.test(s) ? "thinking" : s); } }   // a lesson may say what a lord will do: that is passed on as it is
   seatTurned() { this.phase = "wait"; this.rebuild(); this.v.phase?.("wait"); this.v.cards("new"); }
-  resync() {
-    this.closeOwn(); this.hush?.(); this.rebuild(); const p = this.me(), ask = this.session.ask?.kind; this.music();
+  resync(e) {
+    this.closeOwn(); this.hush?.(); if (e?.fresh) this.rounds = []; this.rebuild(); const p = this.me(), ask = this.session.ask?.kind; this.music();
     if (p && !p.alive) { this.setPhase("watch"); return this.v.cards("new"); }
     if (this.g.phase === "buy" && ask === "buy") return this.buying(); if (this.g.phase === "choose" && ask === "play") return this.choose();
     this.setPhase("wait"); this.v.cards("new");
@@ -220,7 +215,7 @@ export class Table {
       <div class="tb-fin"><h1>${esc(head)}</h1>${line ? `<p class="tb-quote">${talker === lords[0] ? "" : `<i class="tb-medal" style="background:${this.back(talker)}">${this.face(talker, won ? "hurt" : "smug")}</i>`}<span>${esc(line)}</span></p>` : ""}
       <ul class="tb-rank">${[...g.players].sort((a, b) => lords.includes(b.id) - lords.includes(a.id) || b.alive - a.alive || b.h - a.h || b.g - a.g).map(p => `<li class="${p.alive ? "" : "out"}" aria-label="${esc(this.name(p.id))}: ${many(p.h, "heart")}, ${p.g} gold"><i class="tb-medal" style="background:${this.back(p.id)}">${this.face(p.id, p.alive ? "calm" : "out")}</i><span class="tb-h">${heartsHtml(p.h, 0)}</span><span class="tb-g">${goldHtml(p.g)}</span></li>`).join("")}</ul>
       ${deeds.length ? `<p class="tb-deeds">${deeds.map(x => `<span>${this.app.parts.records.seal?.(x.id) || ""}${esc(x.name || "")}</span>`).join("")}</p>` : ""}<div class="tb-next"></div></div></div>`);
-    if (w.card) { const c = cardEl(w.card); d.querySelector(".tb-wincard").append(c); }
+    if (w.card) { const c = cardEl(w.card, { caption: true }); d.querySelector(".tb-wincard").append(c); }
     acts.forEach(([label, fn], k) => { const b = el(`<button type="button" class="btn ${k ? "" : "primary"}">${esc(label)}</button>`); b.dataset.act = k ? "leave" : "continue"; b.onclick = () => { if (this.left_) return; this.left_ = true; this.sfx("tap"); fn(); }; d.querySelector(".tb-next").append(b); });
     this.root.append(d); document.querySelector("#toasts")?.replaceChildren(); this.say(head); if (!this.modalUp()) d.querySelector(".btn").focus({ preventScroll: true }); if (won) try { this.app.fx.confetti(); } catch (e) {}
   }
@@ -258,7 +253,17 @@ export class Table {
     const p = this.g.players[i], m = this.meta(i), pile = (title, names) => { const by = new Map(); for (const n of [...names].sort()) by.set(n, (by.get(n) || 0) + 1); return `<h3>${title} <b>${names.length}</b></h3><div class="tb-pile" data-pile="${title}">${[...by].map(([n, k]) => `<span data-n="${esc(n)}" data-k="${k}"></span>`).join("")}</div>`; };
     this.sfx("page"); const d = el(`<div class="tb-lord"><div class="tb-bust" style="background:${this.back(i)}">${this.face(i, p.alive ? "calm" : "out", "bust")}</div><div class="tb-about"><h2>${esc(this.name(i))}</h2>${m.epithet ? `<p>${esc(m.epithet)}</p>` : ""}<div class="tb-nums"><span class="tb-h">${heartsHtml(p.h, 6)}</span><span class="tb-g">${goldHtml(p.g)}</span></div></div>
       <div class="tb-piles">${pile("Discards", p.disc)}${i === this.seat && p.deck.length ? pile("Deck", p.deck) : ""}</div><button type="button" class="btn" data-close="ok">Close</button></div>`);
-    for (const s of d.querySelectorAll("[data-n]")) { s.append(cardEl(s.dataset.n)); if (+s.dataset.k > 1) s.append(el(`<b>×${s.dataset.k}</b>`)); } return this.sheet(d);
+    for (const s of d.querySelectorAll("[data-n]")) this.fill(s); return this.sheet(d);
+  }
+  // a card in a sheet: its name beneath, how many, and a tap for a closer look
+  fill(s) { const n = s.dataset.n, c = cardEl(n, { button: true, caption: true }); c.removeAttribute("aria-pressed"); c.onclick = () => { this.sfx("tap"); inspect(n, this.app); }; s.append(c); if (+s.dataset.k > 1) s.append(el(`<b>×${s.dataset.k}</b>`)); }
+  // the cards that have left the game
+  goneSheet() { const by = new Map(); for (const n of this.g.gone) by.set(n, (by.get(n) || 0) + 1); this.sfx("page"); const d = el(`<div class="tb-lord"><div class="tb-piles"><h3>Removed from the game <b>${this.g.gone.length}</b></h3><div class="tb-pile">${[...by].map(([n, k]) => `<span data-n="${esc(n)}" data-k="${k}"></span>`).join("")}</div></div><button type="button" class="btn" data-close="ok">Close</button></div>`); for (const s of d.querySelectorAll("[data-n]")) this.fill(s); return this.sheet(d); }
+  // what happened, round by round, the latest first
+  log() {
+    this.sfx("page"); const ch = (a, b, icon, cls) => `<span class="${cls} ${a === b ? "same" : a < b ? "up" : "down"}">${statIcon(icon)} ${a === b ? b : `${a} to ${b}`}</span>`;
+    const d = el(`<div class="tb-log"><h2>What happened</h2>${this.rounds.length ? "" : "<p>Nothing yet.</p>"}${[...this.rounds].reverse().map(r => `<section class="bt-rlog"><h3>Round ${r.round}</h3>${r.rows.map(x => { const b = r.buys.filter(q => q.id === x.id); return `<div class="bt-lrow"><div class="tb-medal" style="background:${this.back(x.id)}">${this.face(x.id, x.out ? "out" : "calm")}</div><div><p class="n"><b>${esc(x.id === this.seat ? "You" : this.name(x.id))}</b> played ${esc(x.cards.join(" and ") || "nothing")}</p><p class="d">${ch(x.h0, x.h1, "heart", "h")}${ch(x.g0, x.g1, "gold", "g")}</p>${b.length ? `<p class="w">Bought from ${esc(b.map(q => q.fac).join(" and "))}.</p>` : ""}</div></div>`; }).join("")}</section>`).join("")}<button type="button" class="btn" data-close="ok">Close</button></div>`);
+    return this.sheet(d);
   }
   menu() { if (this.modalUp()) return; this.sfx("tap"); return this.app.parts.menus.openPause(this.app); }
 

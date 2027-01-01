@@ -41,7 +41,7 @@ export const screens = {
     if (!done) { const t = setTimeout(() => app.play(new TutorialSession(app, LESSONS), { onEnd: () => app.go("tutorial", { done: true }) })); return () => clearTimeout(t); }
     app.scene.set(skipped ? "title" : "victory");
     const d = el(`<div class="v-ready"><h1>Three thrones</h1><div class="v-row"></div><div class="v-go"><button type="button" class="btn primary" data-go="campaign">Campaign</button><button type="button" class="btn" data-go="setup">Quick game</button><button type="button" class="btn" data-go="title">Title</button></div></div>`);
-    d.querySelector(".v-row").append(...["The Conqueror's Throne", "The Castle Throne", "The Chest Throne"].map(n => cardEl(n)));
+    d.querySelector(".v-row").append(...["The Conqueror's Throne", "The Castle Throne", "The Chest Throne"].map(n => cardEl(n, { caption: true })));
     d.onclick = e => { const b = e.target.closest("[data-go]"); if (b) { app.audio.play("tap"); app.go(b.dataset.go); } }; root.append(d); d.querySelector(".btn").focus({ preventScroll: true });
   },
 };
