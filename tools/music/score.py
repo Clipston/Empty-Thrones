@@ -1,368 +1,288 @@
-"""THE EMPTY SEAT. The music of Empty Thrones, written down.
+"""THE WINDING STAIR. The music of Empty Thrones, written down.
 
-A courtly dance in three, D Dorian. Every fourth bar the strong beat is left empty: nobody plays on it, everything that
-was sounding stops before it, and the note that should have landed there arrives on beat two, stepping round the chair.
-At the last cadence the harmony turns to the major (F sharp): a raised eyebrow. In the victory music the beat is filled.
+It climbs. One guitar, picked with the fingers, over a bass that walks down by half steps (a lament bass, as old as the lute). Then recorders.
+Then an electric twelve-string, and a bass guitar. Then, late, the drums. Then everything, and a lead guitar that won't wait any longer.
+E minor, four in a bar. The tune, the picking, the harmony and the solo are this game's own.
 
-Notation: "D5:1.5 C5:.5 A4 | ..." is pitch:beats (one beat if left out), _ is a rest, | is only for reading."""
+Tunes:  "E4:1.5 G4:.5 B4:2 | ..." is pitch:beats; _ is a rest; | is only for reading. For the lead: ^2 bent up to the note from 2 semitones under it, ~ vibrato, / slurred on.
+Hands:  a chord is six frets, low string first ("x32000"). A picked bar is eight eighths, each the strings that sound (6 low … 1 high); 1:3 puts that string on fret 3."""
 import re, zlib, numpy as np
+from samples import midi
+OPEN = [40, 45, 50, 55, 59, 64]
+CH = {k: [None if c == "x" else int(c, 16) for c in v] for k, v in dict(zip("Em Em7 Em9 B/D# G/D A/C# Cmaj7 C G/B Am9 Am Am7 D/F# D Dsus G Bsus B7 E A Asus C#m7 Cadd9".split(),
+    "022000 022030 024000 xx1442 xx0433 x4x220 x32000 x32010 x20033 x02410 x02210 x02010 2x0232 xx0232 xx0233 320033 x24452 x21202 022100 x02220 x02230 x46454 x32030".split())).items()}
+# higher up the neck, for the twelve-string
+HI = {k: [None if c == "x" else int(c, 16) for c in v] for k, v in dict(zip("Em Em7 B/D# G/D A/C# Cmaj7 C G/B Am9 Am Am7 D/F# D Dsus G Bsus B7 E A C#m7 Cadd9".split(),
+    "xx9987 xx9787 xx9877 xxC787 xxB99x xxA987 xxA988 xx9787 xx7557 xx7555 xx7555 xx7775 xxC000 xx7785 xx5433 xx9977 xx7877 xx9997 xx7655 xx6454 xxA788".split())).items()}
+HI["A/C#"] = [None, None, 11, 9, 10, 9]; HI["G/D"] = [None, None, 12, 12, 12, 10]; HI["D"] = [None, None, 12, 11, 10, 10]; HI["G/B"] = [None, None, 9, 7, 8, 7]
+def notes_of(shape): return [(s, OPEN[s] + f) for s, f in enumerate(shape) if f is not None]
+def root(c): return midi((c.split("/")[1] if "/" in c else re.match("[A-G][#b]?", c)[0]).rstrip("h") + "2")
+def pcs(c): return {m % 12 for _, m in notes_of(CH[c])}
 
-# ---------- the tune ----------
-A1 = "D5:1.5 C5:.5 A4 | B4:1.5 A4:.5 G4 | A4 F4 G4 | _ E4:2"          # the question
-A2 = "F4:1.5 G4:.5 A4 | G4:1.5 A4:.5 B4 | C5 B4 G4 | _ A4:2"          # asked again, upward
-A3 = "D5:1.5 C5:.5 A4 | B4:1.5 A4:.5 G4 | A4 B4 C5 | _ D5 E5"         # climbs past the chair
-A4 = "F5:1.5 E5:.5 C5 | D5:1.5 C5:.5 A4 | G4 A4:.5 G4:.5 E4 | _ F#4:2" # and the answer, with a smile
-B1 = "A4:3 | C5:2 A4 | B4:1.5 C5:.5 D5 | _ B4 G4"
-B2 = "A4:3 | F4:1.5 G4:.5 Bb4 | G4:1.5 F4:.5 E4 | _ E4:2"
-B3 = "A4:3 | C5:2 F5 | E5:1.5 D5:.5 B4 | _ C5:2"
-B4 = "D5:2 C5 | Bb4:1.5 A4:.5 G4 | A4 G4:.5 F4:.5 E4 | _ D4:2"
-THEME, MIDDLE = " | ".join([A1, A2, A3, A4]), " | ".join([B1, B2, B3, B4])
-# a second voice for each, sung under (theme) or over (second half of the middle)
-UNDER = "A3:3 | G3:2 B3 | C4:2 A3 | _ A3:2 | A3:2 C4 | B3:2 D4 | E4:2 C4 | _ C4:2 | F4:2 D4 | D4:2 B3 | E4:2 C4 | _ B3:2 | A3:3 | F3:2 A3 | E3:2 G3 | _ D3:2"
-OVER = "C5:3 | F5:2 A5 | G5:2 E5 | _ E5:2 | F5:3 | D5:2 Bb4 | C#5:2 E5 | _ D5:2"
-# ---------- the harmony, one chord a bar ----------
-HA = "Dm G F Am  F G E3 Am  Dm G/B A5 G/B  F/A Dm/F C/G D"  # E3, A5: open chords, so the tune alone says which way they lean
-HB = "F F/A G Em  Dm Bb C A  F F/A Em/G Am  Bb Gm A Dm"
-HT = "Dm G F Am  F G E3 Am  Dm Bb C A  Bb Gm A Dm  Dm G/B A5 G/B  F/A Dm/F C/G D"  # the table: 24 bars, twice
-VOICE = {k: v.split() for k, v in {"Dm": "D3 A3 D4 F4", "G": "G2 G3 B3 D4", "G/B": "B2 G3 B3 D4", "F": "F2 A3 C4 F4", "F/A": "A2 F3 A3 C4", "Am": "A2 A3 C4 E4", "C": "C3 G3 C4 E4", "C/E": "E2 G3 C4 E4",
-    "C/G": "G2 G3 C4 E4", "Em": "E2 G3 B3 E4", "Em/G": "G2 G3 B3 E4", "Am/C": "C3 A3 C4 E4", "Dm/F": "F2 A3 D4 F4", "Bb": "Bb2 F3 Bb3 D4", "Gm": "G2 G3 Bb3 D4", "A": "A2 E3 A3 C#4", "D": "D3 A3 D4 F#4",
-    "D/F#": "F#2 A3 D4 F#4", "A7": "A2 G3 C#4 E4", "E3": "E2 E3 G3 E4", "A5": "A2 E3 A3 E4"}.items()}
+# ---------- the stair: sixteen bars ----------
+HA = "Em B/D# G/D A/C# Cmaj7 G/B Am9 D/F#".split(); HB = "C G Am Em C D Am7 Bsus,B7".split(); STAIR = HA + HB
+TA = "E4:1.5 G4:.5 B4:2 | A4:1.5 G4:.5 F#4:2 | G4 B4 D5:2 | C#5:1.5 B4:.5 A4:2 | G4:1.5 A4:.5 B4 E5 | D5:2 B4:2 | C5:1.5 B4:.5 A4 E4 | F#4:3 _"
+TB = "E5:2 D5 C5 | B4:2.5 G4:.5 A4:.5 B4:.5 | C5:2 B4 A4 | G4:1.5 F#4:.5 E4:2 | E4 G4 C5:1.5 B4:.5 | A4:1.5 B4:.5 D5:2 | C5:1.5 B4:.5 A4 G4 | F#4:1.5 E4:.5 D#4:2"
+# the solo over it
+SOLO = """E5^2~:1.5 D5:.25 B4/:.25 G4:.5 A4:.5 B4~ | F#5^2~:1.5 D#5:.5 B4:.5 A4:.5 F#4 | G4:.25 A4/:.25 B4:.25 D5:.25 G5~:2 F#5:.5 D5:.5 | E5:.5 C#5/:.25 B4:.25 A4~:1.5 A4:.25 B4:.25 C#5:.5 E5:.5
+G5^1~:2 E5:.25 D5/:.25 B4:.25 G4:.25 B4:.5 E5:.5 | D5~:1.5 B4:.25 D5:.25 G5:.5 B5^1~:1.5 | A5^2:.75 G5:.25 E5/:.25 D5:.25 C5:.25 A4:.25 C5:.25 D5/:.25 E5:.5 A4~ | F#5^2~:2.5 _:.5 A4:.25 B4/:.25 D5:.25 F#5:.25
+G5^1:.5 E5:.25 G5:.25 G5^1:.5 E5:.25 G5:.25 G5:.25 E5/:.25 D5:.25 E5/:.25 C5:.25 D5/:.25 E5:.25 G5:.25 | B5^2~:2 A5:.25 G5/:.25 D5:.25 B4:.25 D5:.5 G5:.5 | A5:.25 G5/:.25 E5:.25 C5:.25 E5:.25 D5/:.25 C5:.25 A4:.25 C5:.5 E5:.5 A5~ | B5^2~:3 G5:.5 E5:.5
+C6^1~:1.5 B5:.25 G5/:.25 E5:.5 G5:.5 B5 | A5~:1.5 F#5:.25 A5/:.25 D6^2~:2 | C6:.25 B5/:.25 A5:.25 G5:.25 E5:.25 G5/:.25 E5:.25 D5:.25 C5:.25 D5/:.25 C5:.25 A4:.25 G4:.25 A4/:.25 C5:.25 E5:.25 | F#5^2~:1.5 E5:.5 D#5~:2"""
+# before it has the floor: short answers
+CALLS = {3: "_:2 E4:.25 A4/:.25 B4:.25 C#5:.25 E5^2~:1", 4: "_:4", 7: "_:1.5 A4:.25 B4/:.25 D5:.5 F#5^2~:1.5", 11: "_:1 G4:.25 A4/:.25 B4:.5 D5:.5 E5^2~:1.5", 13: "_:2 F#5^2:.5 D5:.5 A4~:1", 14: "C5:.25 D5/:.25 E5:.5 G5^2~:1.5 E5:.5 D5:.5 C5:.5", 15: "B4~:2 D#5:.5 F#5:.5 A5^2~:1"}
+TWINS = "G5:2 F#5:1 E5:1 | D5:3 B4 | C5:2 D5 E5 | B4:3 _"      # bars 9-12: two guitars, a third apart
 
-PC = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
-def midi(s): m = re.match(r"([A-G])([#b]?)(-?\d)$", s); return PC[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]] + 12 * (int(m[3]) + 1)
-def notes(text, at=0., tr=0):
+# ---------- the road: sixteen bars, for the campaign map ----------
+RA = "G D/F# Em Em7 C G/B Am7 D".split(); RB = "Em D Cadd9 G/B Am7 Em C Dsus,D".split(); ROAD = RA + RB
+MA = "D5:1.5 B4:.5 G4 A4 | F#4:2 A4:2 | G4:1.5 A4:.5 B4 D5 | B4:3 _ | E5:1.5 D5:.5 C5 G4 | B4:2 D5:2 | C5 B4 A4 G4 | A4:3 _"
+MB = "B4 E5:2 D5 | F#5:1.5 E5:.5 D5:2 | E5:1.5 D5:.5 C5 E5 | D5:3 B4 | C5:1.5 B4:.5 A4 C5 | B4:1.5 A4:.5 G4:2 | E4 G4 C5 E5 | D5:3 _"
+
+def line(text, at=0., tr=0):
+    """-> [(beat, beats, midi, extras)]"""
     out = []
     for w in text.replace("|", " ").split():
-        n, _, d = w.partition(":"); d = float(d or 1)
-        if n != "_": out.append((at, d, midi(n) + tr))
+        m = re.match(r"(_|[A-G][#b]?\d)(?:\^(\d))?(~)?(/)?(?::([\d.]+))?$", w); assert m, w; d = float(m[5] or 1)
+        if m[1] != "_": k = {}; m[2] and k.update(bend=(float(m[2]), .16)); m[3] and k.update(vib=34); m[4] and k.update(slur=True); out.append((at, d, midi(m[1]) + tr, k))
         at += d
     return out
-def chord(c, tr=0): return [midi(n) + tr for n in VOICE[c]]
-def tones(c, lo, hi, tr=0): s = {(m + tr) % 12 for m in chord(c)}; return [m for m in range(lo, hi + 1) if m % 12 in s]
-def near(c, want, tr=0): return min(tones(c, 24, 100, tr), key=lambda m: (abs(m - want), m))
-def near_pc(c, up, want):
-    up = 3 if c == "E3" else up; pc = (chord(c)[0] + up) % 12 if "/" not in c else (midi(re.match("[A-G][#b]?", c)[0] + "2") + up) % 12; return min((m for m in range(30, 96) if m % 12 == pc), key=lambda m: abs(m - want))
-def led(chords, start, tr=0):
-    """smooth voice leading: each voice goes to the nearest free chord note"""
-    out = []; prev = start
-    for c in chords:
-        pool = tones(c, min(start) - 6, max(start) + 7, tr); cur = []
-        for v in prev: m = min([p for p in pool if p not in cur], key=lambda p: abs(p - v)); cur.append(m)
-        prev = sorted(cur); out.append(prev)
-    return out
+def beats(text): return sum(float((w.split(":") + ["1"])[1]) for w in text.replace("|", " ").split())
+for n, t, b in (("TA", TA, 32), ("TB", TB, 32), ("SOLO", SOLO, 64), ("MA", MA, 32), ("MB", MB, 32), ("TWINS", TWINS, 16), *((f"call {k}", v, 4) for k, v in CALLS.items())):
+    assert all(abs(beats(x) - 4) < 1e-9 for x in re.split(r"\||\n", t) if x.strip()) and abs(beats(t) - b) < 1e-9, (n, [beats(x) for x in re.split(r"\||\n", t)])
 
 class Track:
-    """beats in, seconds out. feel(bar) stretches bars; the whole is then fitted to `period` seconds exactly (a multiple of 1/300 s, so a whole number of samples at 44.1 and 48 kHz)."""
-    def __init__(s, name, bars, period, gaps=None, feel=None, gap_stretch=1., loop=True, filled=()):
-        s.name, s.bars, s.period, s.loop, s.parts, s.cfg = name, bars, period, loop, {}, {}
-        s.gaps = [b for b in range(bars) if b % 4 == 3] if gaps is None else gaps
-        w = np.ones(bars * 3)
-        for b in range(bars): w[b * 3:b * 3 + 3] *= feel(b) if feel else 1
-        for b in s.gaps: w[b * 3] *= gap_stretch
-        s.grid = np.concatenate([[0], np.cumsum(w)]); s.grid *= period / s.grid[-1]
-    def sec(s, beat): n = s.bars * 3; k = np.floor(beat / n); return float(np.interp(beat - k * n, np.arange(n + 1), s.grid) + k * s.period)
-    def part(s, name, **cfg): s.cfg[name] = cfg; s.parts.setdefault(name, []); return lambda at, d, m, v, **k: s.parts[name].append(dict(at=at, dur=d, m=m, v=v, **k))
-    def line(s, put, ns, v, leg=.97, shape=True, swell=True, **k):
-        """a melody: phrases of four bars that rise to their third bar and settle, longer notes a little stronger"""
-        for at, d, m in ns:
-            x = (at / 3) % 4; sh = (.84 + .16 * np.sin(np.pi * min(1, x / 3.4))) if shape else 1; put(at, d * leg, m, min(1, v * sh * (1.05 if d >= 1.5 else .97) * (1.04 if at % 3 in (0, 1) else .94)), **({"sw": (.7, 1, .62) if d > 1.2 else (.85, 1, .8)} if swell else {}), **k)
-    def finish(s):
-        """the empty seat: nothing may begin on it, and what is sounding stops before it"""
-        for name, ev in s.parts.items():
-            for e in ev:
-                if s.cfg[name].get("through"): continue
-                for b in s.gaps:
-                    g = b * 3
-                    assert not (g - 1e-6 <= e["at"] < g + 1 - 1e-6), (s.name, name, "plays on the empty beat", b, e)
-                    if e["at"] < g < e["at"] + e["dur"]: e["dur"] = g - e["at"] - .04; e["cut"] = True
-        return s
-    def timed(s, name, lead=0.):
-        c = s.cfg[name]; r = np.random.default_rng(zlib.crc32((s.name + name).encode())); out = []; h = c.get("hum", 7) / 1000; lean = 0.
+    """beats in, seconds out. `bar` seconds a bar (a multiple of 1/300 s: a whole number of samples at 44.1 and 48 kHz)"""
+    def __init__(s, name, bars, bar, loop=True, feel=None):
+        s.name, s.bars, s.loop, s.parts, s.cfg = name, bars, loop, {}, {}; w = np.ones(bars * 4) * bar / 4
+        if feel: w = np.array([bar / 4 * feel(b // 4, b % 4) for b in range(bars * 4)])
+        s.grid = np.concatenate([[0], np.cumsum(w)]); s.period = bars * bar if loop else float(s.grid[-1])
+        if loop: s.grid *= s.period / s.grid[-1]
+    def sec(s, b): n = s.bars * 4; k = np.floor(b / n); return float(np.interp(b - k * n, np.arange(n + 1), s.grid) + k * s.grid[-1])
+    def part(s, name, who, hum=6, vhum=.06, push=0, **strip): s.cfg[name] = dict(who=who, hum=hum, vhum=vhum, push=push, strip=strip); ev = s.parts.setdefault(name, []); return lambda at, d, m, v, **k: ev.append(dict(at=at, dur=d, m=m, v=v, **k))
+    def timed(s, name, lead):
+        """the hand drifts a few thousandths ahead and behind, and comes back; no two strokes weigh the same"""
+        c = s.cfg[name]; r = np.random.default_rng(zlib.crc32((s.name + name).encode())); out = []; lean = 0.; h = c["hum"] / 1000; last = None
         for e in sorted(s.parts[name], key=lambda e: e["at"]):
-            lean = .8 * lean + .2 * r.normal(0, h * 1.6); t = s.sec(e["at"]) + c.get("push", 0) / 1000 + lean + r.normal(0, h * .6); t2 = s.sec(e["at"] + e["dur"])
-            o = {k: v for k, v in e.items() if k not in ("at", "dur")}; o.update(t=t + lead, d=max(.04, t2 - s.sec(e["at"])), v=float(np.clip(e["v"] * (1 + r.normal(0, c.get("vhum", .05))), .03, 1)))
-            if "s" in e and e.get("cut"): o["cut"] = o["d"]
-            else: o.pop("cut", None)
-            out.append(o)
+            if last is None or e["at"] - last > .06: lean = .75 * lean + r.normal(0, h * .6); last = e["at"]
+            o = {k: v for k, v in e.items() if k not in ("at", "dur")}; t = s.sec(e["at"]); o.update(t=max(.01, t + lean + c["push"] / 1000 + r.normal(0, h * .25) + lead), d=max(.03, s.sec(e["at"] + e["dur"]) - t), v=float(np.clip(e["v"] * (1 + r.normal(0, c["vhum"])), .05, 1))); out.append(o)
         return out
 
-# ---------- hands: ways of playing a chord ----------
-def roll(put, at, ms, d, v, spread=.045, **k):
-    for i, m in enumerate(ms): put(at + i * spread, d - i * spread, m, v * (.86 + .14 * (i == len(ms) - 1)), **k)
-def lute_bar(put, at, c, kind, v, gap=False, tr=0):
-    b, t, a, s = chord(c, tr)
-    if gap: kind = "gap2" if kind in "bc" else "gap"
-    P = dict(a=[(0, 3, b, 1), (1, 1.9, t, .62), (1.03, 1.9, a, .66), (2, 1, t, .5)],
-             b=[(0, 3, b, 1), (.5, 1.2, t, .5), (1, 1.5, a, .74), (2, 1, s, .5), (2.5, .5, a, .42)],
-             c=[(0, 3, b, 1), (1, 1, t, .66), (1.5, 1, a, .54), (2, 1, s, .6), (2.5, .5, a, .46)],
-             d=[(0, 3, b, 1), (1.5, 1.5, a, .55), (2, 1, t, .5)],
-             gap=[(1, 2, b, .95), (1.06, 1.9, t, .6), (1.12, 1.9, a, .66), (2, 1, s, .46)], gap2=[(1, 2, b, .9), (1.5, 1.5, t, .5), (2, 1, a, .6), (2.5, .5, s, .46)])[kind]
+# ---------- hands ----------
+def halves(c): return c.split(",") if "," in c else [c]
+def pick(put, bar, chord, pattern, v=.5, book=CH, ring=True):
+    """eight eighths; the thumb a little heavier, the top string singing"""
+    cs = halves(chord); toks = pattern.split(); assert len(toks) == 8, pattern; at = bar * 4
+    for i, t in enumerate(toks):
+        if t == "-": continue
+        shape = book[cs[i * len(cs) // 8]]; end = at + (4 if len(cs) == 1 else 2 * (1 + i // 4)); t, _, f = t.partition(":")
+        for q, ch in enumerate(t):
+            s = 6 - int(ch); fr = int(f) if f and q == len(t) - 1 else shape[s]
+            if fr is None: continue
+            put(at + i * .5 + q * .012, end - at - i * .5 + (.1 if ring else 0), OPEN[s] + fr, v * (1.12 if s < 3 and i in (0, 4) else 1.06 if s == 5 else .88) * (1.04 if i % 4 == 0 else .97), s=s)
+def strum(put, at, chord, v, d=1., up=False, spread=.03, book=CH, strings=None):
+    ns = notes_of(book[chord]); ns = ns if strings is None else [n for n in ns if n[0] in strings]; ns = ns[::-1][:4] if up else ns
+    for i, (s, m) in enumerate(ns): put(at + i * spread * (.7 if up else 1), d - i * spread, m, v * (.8 if up else 1) * (1 - .035 * i if up else .9 + .02 * i), s=s)
+def strums(put, bar, chord, pattern, v=.5, book=CH):
+    """sixteen sixteenths: D U strokes, d u lighter, x choked, . let ring"""
+    cs = halves(chord); hits = [i for i, c in enumerate(pattern) if c != "."] + [16]
+    for a, b in zip(hits, hits[1:]): c = pattern[a]; ch = cs[a * len(cs) // 16]; strum(put, bar * 4 + a / 4, ch, v * dict(D=1., U=.9, d=.68, u=.62, x=.5)[c], .07 if c == "x" else max(.2, (b - a) / 4), c in "Uu", .02 if c in "DU" else .014, book)
+def sing(put, ns, v, leg=1., swell=True):
+    """phrases of four bars that rise to their third and settle"""
+    for i, (at, d, m, k) in enumerate(ns):
+        x = (at / 4) % 4; near = i and abs(ns[i - 1][0] + ns[i - 1][1] - at) < .01; k = dict(k)
+        if swell and near and d <= .5 and abs(m - ns[i - 1][2]) <= 4: k["slur"] = True
+        put(at, d * leg, m, v * ((.86 + .14 * np.sin(np.pi * min(1, x / 3.5))) if swell else 1) * (1.04 if at % 2 == 0 else .97), **k)
+def second(ns, chords, lo=3, hi=9, sign=1):
+    """a second voice: the nearest chord note a third to a sixth away"""
+    out = []; last = None
+    for at, d, m, k in ns:
+        c = halves(chords[int(at // 4) % len(chords)]); c = c[int(at % 4 * len(c) // 4)]; pool = [m + sign * i for i in range(lo, hi + 1) if (m + sign * i) % 12 in pcs(c)] or [m + sign * 12]; q = min(pool, key=lambda p: abs(p - m) + .6 * abs(p - (last or p))); last = q; out.append((at, d, q, k))
+    return out
+def led(chords, start, lo=50, hi=84):
+    """smooth voice leading: each voice goes to the nearest free chord note"""
+    out = []; prev = list(start)
+    for c in chords:
+        pool = [m for m in range(lo, hi) if m % 12 in pcs(c)]; cur = []
+        for v in prev: cur.append(min([p for p in pool if p not in cur], key=lambda p: abs(p - v)))
+        prev = sorted(cur); out.append(prev)
+    return out
+def pad(t, puts, chords, bar0, start, v):
+    """held chords, one voice to a player; a note that stays is not played again"""
+    V = []
+    for b, c in enumerate(chords):
+        for h, x in enumerate(halves(c)): V.append((bar0 * 4 + b * 4 + h * 2, 4 / len(halves(c)), x))
+    L = led([x for *_, x in V], start)
+    for k, put in enumerate(puts):
+        i = 0
+        while i < len(V):
+            at, d, _ = V[i]; j = i + 1
+            while j < len(V) and L[j][k] == L[i][k] and V[j][0] + V[j][1] - at <= 8: d += V[j][1]; j += 1
+            put(at, d * .97, L[i][k], v * (.9 + .1 * np.sin(i * 1.3))); i = j
+def bassline(put, bar, chord, nxt, kind, v):
+    cs = halves(chord); r = root(cs[0]) - 12; r = r + 12 if r < 28 else r; n = root(halves(nxt)[0]) - 12; n = n + 12 if n < 28 else n; five = r + 7 if r + 7 <= 47 else r - 5; five = five if five % 12 in pcs(cs[0]) else r + 12; step = next(q for q in ((n + 1, n + 2) if r > n else (n - 2, n - 1)) if q % 12 in (4, 6, 7, 9, 11, 0, 2)); step += 12 * (step < 28); at = bar * 4
+    if len(cs) == 2: put(at, 1.9, r, v); put(at + 2, 1.4, r, v * .95); put(at + 3.5, .5, step, v * .8); return
+    P = dict(long=[(0, 2.9, r, 1), (3, .95, five, .72)], walk=[(0, 1.4, r, 1), (1.5, .45, r, .7), (2, .95, five, .82), (3, .95, step, .78)], sync=[(0, .7, r, 1), (.75, .7, r, .78), (1.5, .45, r + 12, .8), (2, .95, r, .95), (3, .45, five, .8), (3.5, .45, step, .82)],
+             gallop=[(0, .45, r, 1), (.5, .22, r, .7), (.75, .22, r, .76), (1, .45, r, .86), (1.5, .45, r + 12 if r + 12 <= 52 else r, .8), (2, .45, r, .97), (2.5, .22, r, .7), (2.75, .22, r, .76), (3, .45, five, .86), (3.5, .45, step, .86)])[kind]
     for o, d, m, k in P: put(at + o, d, m, v * k)
-def harp_bar(put, at, c, v, gap=False, shape=(0, 2, 3, 4, 3, 2), lo=50, tr=0, step=.5):
-    T = tones(c, lo, 90, tr); root = chord(c, tr)[0] % 12; i0 = next(i for i, m in enumerate(T) if m % 12 == root)
-    for i, k in enumerate(shape):
-        o = i * step
-        if k is None or (gap and o < 1): continue
-        put(at + o, 3 - o, T[i0 + k], v * (1 if i == 0 or (gap and o == 1) else .72 + .1 * (k == max(x for x in shape if x is not None))))
-DRUM = dict(  # one line a bar: (beat, stroke, strength)
-    A=[[(0, "dum", .8), (1, "tek", .5), (1.5, "brush", .3), (2, "tek", .36)], [(0, "dum", .62), (1, "tek", .55), (2, "dum", .36), (2.5, "brush", .3)],
-       [(0, "dum", .74), (.5, "brush", .28), (1, "tek", .46), (1.5, "tek", .32), (2, "tek", .5), (2.25, "ka", .34), (2.5, "ka", .5), (2.75, "ka", .62)], [(1, "dum", .9), (2, "tek", .46), (2.5, "brush", .3)]],
-    B=[[(0, "dum", .8), (1, "tek", .42), (2, "dum", .6), (2.5, "brush", .26)], [(0, "tek", .44), (1, "dum", .62), (1.5, "brush", .26), (2, "tek", .5)],
-       [(0, "dum", .72), (.5, "tek", .3), (1, "tek", .42), (1.5, "dum", .5), (2, "tek", .5), (2.5, "ka", .62)], [(1, "dum", .86), (1.5, "tek", .34), (2, "tek", .5)]],
-    S=[[(0, "dum", .6), (1, "brush", .34)], [(1, "tek", .34), (2, "brush", .26)], [(0, "dum", .5), (1, "brush", .32), (2, "tek", .4), (2.5, "tek", .5)], [(1, "dum", .7)]],
-    C=[[(0, "dum", .85), (.5, "tek", .28), (1, "tek", .5), (1.5, "brush", .3), (2, "tek", .42), (2.5, "tek", .3)], [(0, "dum", .7), (.5, "tek", .3), (1, "tek", .56), (1.5, "ka", .3), (2, "dum", .5), (2.5, "tek", .36)],
-       [(0, "dum", .8), (.5, "tek", .36), (1, "tek", .5), (1.25, "ka", .3), (1.5, "ka", .42)] + [(2 + i / 6, "ka", .34 + .07 * i) for i in range(6)], [(1, "dum", 1.), (1.5, "tek", .4), (2, "tek", .55), (2.5, "ka", .36)]],
-    R=[[(0, "dum", .8), (1, "tek", .46), (1.5, "brush", .34), (2, "tek", .5), (2.5, "brush", .3)], [(0, "dum", .66), (.5, "brush", .28), (1, "tek", .5), (2, "tek", .42), (2.5, "ka", .36)],
-       [(0, "dum", .74), (1, "tek", .5), (1.5, "tek", .34), (2, "ka", .5), (2.5, "ka", .62)], [(1, "dum", .88), (1.5, "brush", .34), (2, "tek", .52), (2.5, "brush", .3)]])
-def drum4(put, bar, kind, k=1., f0=92):
-    for i, l in enumerate(DRUM[kind]):
-        for o, st, v in l: put((bar + i) * 3 + o, .9, 0, v * k, s=st, f0=f0)
+# one bar of the kit: sixteen sixteenths for each piece; 1-9 is how hard
+GROOVE = dict(
+    half=dict(kick="7.....5.........", stick="........6.......", hh="5...3...5...3..."), soft=dict(kick="7.....5..5......", stick="....6.......6...", hh="5.3.4.3.5.3.4.3."),
+    main=dict(kick="9.....6.8.......", snare="....8.......8...", ghost=".......2.2.....2", hh="6.4.5.4.6.4.5.4."), push=dict(kick="9..6..7...8.....", snare="....8.......8...", ghost=".......2.2.....3", hh="6.4.5.4.6.4.5.4."),
+    ride=dict(kick="9.....7.8..6....", snare="....9.......9...", ghost=".......2.3.....2", ride="6.4.6.4.6.4.6.4.", pedal="....4.......4..."),
+    fill=dict(kick="9.....6.8.......", snare="....8...7.56....", tom="............8.7.", floor="..............89"[:16], hh="6.4.5.4........."),
+    roll=dict(kick="9.....6.8...8...", snare="....8...6789....", tom="............887.", floor=".............. 9".replace(" ", "8"), hh="6.4.5.4........."),
+    trip=dict(kick="9..7..8.9..7..8.", snare="....9..5....9..5", hho="7...6...7...6..."))
+def groove(put, bar, kind, v=1.):
+    for p, row in GROOVE[kind].items():
+        for i, c in enumerate(row):
+            if c not in ". ": put(bar * 4 + i / 4, .5, 0, min(1, int(c) / 9 * v), s=p)
+
+# ---------- strips ----------
+STEEL = dict(low=75, eq=[(230, -3.5, .9), (520, -1.5, 1), (4800, 5, .7)], air=7, comp=(3, 2, 20), plate_=-15, booth_=-12)
+WOOD = dict(low=190, eq=[(900, -1, .8), (3200, 4, .7)], high=14000, plate_=-9, booth_=-13)
+TWELVE = dict(low=130, eq=[(450, -2, .8), (3200, 2, .8)], air=3, comp=(3, 2), plate_=-13, booth_=-16)
+LOW = dict(low=35, high=7000, eq=[(260, -2.5, 1), (1000, 6, .7)], plate_=-40, booth_=-22)
+CRUNCH = dict(low=85, high=9500, eq=[(240, -1.5, 1), (2400, 1, .9)], plate_=-20, booth_=-13)
+SOLOIST = dict(low=160, high=9500, eq=[(800, 1, .8), (3000, 1, 1)], comp=(4, 2), plate_=-11, booth_=-18)
 
 # ---------- the arrangements ----------
-LUTE, LUTE2 = [("lute", 0), ("nylon", -8)], [("lute_far", 0), ("nylon", -9)]
+# the intro figure, bar by bar: the thumb walks down while the top string climbs
+P1 = ["64 3 2 1 3 2 1:3 2", "4 3 2 1 2 3 1 2", "4 3 2 1 3 2 1:7 2", "5 3 2 1 2 3 1:5 2", "5 4 3 2 1 2 1:3 3", "5 3 2 1 2 3 1 2", "5 4 3 2 1 2 3 4", "6 4 3 2 1 2 3 2"]
+P2 = ["5 4 3 2 1 2 3 2", "6 4 3 2 1 2 3 2", "5 4 3 2 1 2 1:3 2", "6 4 3 2 1 3 2 3", "5 4 3 2 1:3 2 1 2", "4 3 2 1 2 3 1:3 2", "5 4 3 2 1 2 3 4", "5 4 3 2 5 4 3 2"]
+P3 = ["61 3 2 4 1:3 3 2 1:7", "41 3 2 1 3 2 1:5 2", "41 3 2 1:7 3 2 1:3 2", "51 3 2 1:5 2 3 1:0 2", "51 4 3 2 1:3 2 1:0 3", "51 3 2 1 2 3 1:7 2", "52 4 3 1 2 4 3 1", "61 4 3 2 1:5 3 2 3"]
+P4 = ["51 4 3 2 1:3 2 3 1", "61 4 3 2 1 2 3 2", "51 4 3 2 1:5 2 1:3 2", "61 4 3 2 1:3 2 3 1:2", "51 4 3 2 1:3 2 3 2", "41 3 2 1:5 2 3 1:2 2", "52 4 3 1 2 4 3 2", "51 4 3 2 51 4 3 2"]
+def rig(t):
+    """the same players in every room"""
+    return dict(steel=lambda n="steel", pan=0., level=-20, **k: t.part(n, ("steel", 1 + len(n)), level=level, pan=pan, **{**STEEL, **k}), rec=lambda size, pan, level, **k: t.part("recorder " + size.lower(), ("rec", size), hum=9, level=level, pan=pan, **{**WOOD, **k}),
+        twelve=lambda pan=.0, level=-22, **k: t.part("twelve-string", ("twelve", 3), level=level, pan=pan, **{**TWELVE, **k}), bass=lambda level=-20, style="Finger", drive=7, **k: t.part("bass", ("bass", style, drive), hum=5, push=4, level=level, **{**LOW, **k}),
+        kit=lambda level=-17, n="kit", room=-6, **k: t.part(n, ("kit", 5), hum=4, vhum=.07, push=3, level=level, room=room, **k), crunch=lambda side, level=-19, drive=25, **k: t.part(f"crunch {'left' if side < 0 else 'right'}", ("rhythm", 7 + side, drive), hum=6, level=level, pan=side * .82, **{**CRUNCH, **k}),
+        lead=lambda n="lead", pan=.05, level=-17, drive=31, **k: t.part(n, ("lead", len(n), drive), hum=7, level=level, pan=pan, **{**SOLOIST, **k}))
 def title():
-    t = Track("title", 44, 94.0, feel=lambda b: [1.0, .985, 1.01, 1.03][b % 4] * (1.05 if b in (43,) else 1), gap_stretch=1.10)
-    H = "Dm G F Am".split() + HA.split() + HB.split() + HA.split()[8:]
-    mel = t.part("melody lute", layers=LUTE, level=-20, pan=-.08, send=-9, push=-6, eq=[(240, -1.5, 1), (2800, 1, .8)])
-    acc = t.part("lute", layers=LUTE2, level=-25, pan=.12, send=-9, eq=[(230, -2, 1)])
-    pno = t.part("felt piano", layers=[("piano", 0)], level=-27, pan=.18, send=-8, high=2600, eq=[(300, -2, .8)], hum=9)
-    hrp = t.part("harp", layers=[("harp", 0)], level=-28, pan=-.36, send=-7, low=90, high=7000, eq=[(260, -2, 1), (2600, 3, .7)], hum=9)
-    vdg = t.part("viol", layers=[("cello", 0), ("celli", -9)], level=-22.5, pan=.2, send=-8, high=5200, eq=[(260, -2.5, 1), (2600, -2, 1)], push=8)
-    rec = t.part("recorder", layers=[("recorder", 0)], level=-23, pan=-.14, send=-6, low=200, high=8000, push=5)
-    cho = t.part("breath", layers=[("ooh", 0), ("choir", -4)], level=-33, pan=0, send=-4, low=130, high=2400)
-    dro = t.part("wheel", layers=[("gurdy", 0)], level=-36, pan=-.25, send=-8, high=2600)
-    for b, c in enumerate(H):
-        at, gap = b * 3, b % 4 == 3; sec = b - 4
-        if b < 4: lute_bar(acc, at, c, "bbc."[b] if not gap else "a", .86, gap)
-        elif sec < 16: lute_bar(acc, at, c, "adac adbc".replace(" ", "")[sec % 8], .5 if sec < 8 else .56, gap)
-        elif sec < 32:
-            if gap: roll(pno, at + 1, chord(c), 2, .42)
-            else: pno(at, 2.9, chord(c)[0], .5); roll(pno, at + 1, chord(c)[1:3], 1.9, .32)
-            harp_bar(hrp, at, c, .5, gap, [(0, 2, 3, 4, 3, 2), (0, 2, 3, 5, 4, 3)][b % 2])
-        else: lute_bar(acc, at, c, "cbab"[b % 4], .55, gap); harp_bar(hrp, at, c, .44, gap, (0, None, 3, 4, 5, None) if b % 2 else (0, 2, 3, None, 4, None))
-        if 8 <= sec < 16: harp_bar(hrp, at, c, .4, gap, (None, None, 3, 4, 5, None) if b % 2 else (None, None, 4, None, 3, None))
-    t.line(mel, notes(THEME, 12), .74, swell=False)
-    t.line(pno, notes(A3 + "|" + A4, 36, -12), .34, swell=False)
-    for at, d, m in notes("D3:9 | _ D3:2 | D3:9 | _ D3:2 | A2:9 | _ D3:2", 0): (dro(at, d, m, .7), dro(at, d, m + 7, .6)) if at < 12 else None
-    t.line(vdg, notes("D3:3 | B2:3 | A2:3 | _ B2:2 | A2:3 | F2:3 | G2:3 | _ D3:2", 36), .4)
-    t.line(vdg, notes(MIDDLE, 60, -12), .72)
-    t.line(rec, notes(OVER, 84), .5)
-    for i, v in enumerate(led(HB.split()[8:], [57, 60, 65])):
-        b = 28 + i; gap = b % 4 == 3
-        for m in v: cho(b * 3 + gap, 3 - gap, m, .5, sw=(.5, .9, .8))
-    t.line(rec, notes(A3 + "|" + A4, 108), .62)
-    t.line(vdg, notes("F3:3 | G3:2 D3 | A3:2 E3 | _ G3:2 | A3:3 | F3:2 D3 | E3:2 G3 | _ D3:2", 108), .5)
-    return t.finish()
-
-TABLE_BARS, TABLE_SEC = 48, 94.0
+    """the whole climb in two minutes, and back to one guitar"""
+    t = Track("title", 38, 3.1, feel=lambda b, q: 1.0 if 10 <= b < 34 else 1.015 if b < 10 else 1.02 + .012 * (b - 34)); R = rig(t); g = R["steel"](level=-21.5); H = ["Em", "Em9"] + HA + HA + HB + HA
+    for b, p in enumerate(["6 4 3 2 1 2 3 2", "6 4 3 2 1 2 4 3"] + P1 + P3): pick(g, b, H[b], p, .42 if b < 10 else .46)
+    for b in range(8): pick(g, 18 + b, HB[b], P2[b], .52)
+    for b in range(8): pick(g, 26 + b, HA[b], P3[b], .56)
+    for b, (c, p) in enumerate(zip(["Cmaj7", "G/B", "Am9", "Bsus,B7"], [P1[4], P1[5], P1[6], P2[7]])): pick(g, 34 + b, c, p, .5 - .03 * b)
+    ten, alt, low, sop = R["rec"]("Tenor", -.2, -26), R["rec"]("Alto", .28, -28.5), R["rec"]("Bass", .05, -31), R["rec"]("Soprano", .42, -31)
+    A = line(TA, 40); sing(ten, A, .74); sing(alt, second([n for n in A if n[1] >= 1], ["Em", "Em"] + HA + HA), .6); pad(t, [low], HA, 10, [55], .6)
+    B = line(TB, 72); sing(alt, B, .7); sing(ten, second(B, H, 3, 9, -1), .6); pad(t, [low], HB, 18, [55], .6)
+    tw = R["twelve"](.34, -23.5)
+    for b in range(8): pick(tw, 18 + b, HB[b], "- 1 2 3 1 2 3 1" if b % 2 else "4 1 2 3 1 2 3 1", .5, HI)
+    for b in range(8): strum(tw, (26 + b) * 4, HA[b], .58, 2, book=HI); strum(tw, (26 + b) * 4 + 2, HA[b], .46, 2, book=HI, spread=.05)
+    bs = R["bass"](-20.5)
+    for b in range(16): bassline(bs, 18 + b, H[18 + b], H[19 + b] if b < 15 else "C", "long" if b < 8 else "walk", .62 if b < 8 else .7)
+    for n, pan in (("strum left", -.7), ("strum right", .7)):
+        s = R["steel"](n, pan, -23.5, eq=[(250, -5, .8), (5000, 5, .7)], low=130)
+        for b in range(8): strums(s, 26 + b, HA[b], "D...d.u...d.d.u." if b % 2 else "D...d.ud..d.d.u.", .58)
+    k = R["kit"](-18, room=-5)
+    for b in range(8): groove(k, 26 + b, ["soft", "soft", "main", "soft", "main", "main", "main", "fill"][b], .8)
+    k(26 * 4, 1, 0, .55, s="crash"); k(34 * 4, 1, 0, .5, s="crash"); k(34 * 4, 1, 0, .8, s="kick"); R_ = R["lead"](level=-18.5, drive=22, pan=.1)
+    sing(R_, [(a, d, m, {**k_, **({"vib": 30} if d >= 1 else {})}) for a, d, m, k_ in line(TA, 104, 12)], .8, swell=False); sing(sop, line("B5:2 A5 G5 | F#5:3 _", 136), .5)
+    return t
 def table():
-    H = HT.split() * 2
-    base = Track("table-base", 48, 94.0); gap = lambda b: b % 4 == 3
-    lut = base.part("lute", layers=LUTE2, level=-23, pan=-.16, send=-9, high=9000, eq=[(230, -2, 1)])
-    hrp = base.part("harp", layers=[("harp", 0)], level=-25.5, pan=.34, send=-7, low=80, high=8500, eq=[(260, -2, 1), (2600, 3, .7)], hum=9)
-    pno = base.part("felt piano", layers=[("piano", 0)], level=-26, pan=.12, send=-7, high=3600, eq=[(300, -2, .8)], hum=10)
-    vdg = base.part("viol", layers=[("cello", 0), ("celli", -6)], level=-27, pan=.16, send=-7, high=6000, eq=[(260, -2.5, 1), (2600, -2, 1)])
-    rec = base.part("recorder", layers=[("recorder", 0)], level=-27.5, pan=-.24, send=-4, low=200, high=8000)
-    cho = base.part("breath", layers=[("ooh", 0), ("choir", -4)], level=-34, send=-3, low=130, high=2000)
-    for b, c in enumerate(H):
-        at, g = b * 3, gap(b); q = b // 8
-        if q in (0, 1, 2, 5): lute_bar(lut, at, c, ["bcba", "abdb", "cbab", 0, 0, "bcab"][q][b % 4], [.58, .5, .58, 0, 0, .6][q], g)
-        if q == 3: harp_bar(hrp, at, c, .5, g, (0, 2, None, 3, 4, None) if b % 2 else (0, None, 2, 3, None, 4)); (lut(at + g, 2.5, chord(c)[0], .5))
-        if q == 4 and not g: (hrp(at, 3, chord(c)[0], .5), roll(hrp, at + 1, [m + 12 for m in chord(c)[1:3]], 2, .32))
-        if q == 4 and g: roll(hrp, at + 1, chord(c), 2, .42)
-        if q in (2, 5): harp_bar(hrp, at, c, .36, g, (None, None, 3, None, 4, None) if b % 2 else (None, None, 4, None, None, None))
-    # fragments of the tune, with plenty of air between
-    base.line(rec, notes("D5:1.5 C5:.5 A4 | Bb4:1.5 A4:.5 F4 | G4:2", 24), .45)
-    base.line(hrp, notes("D5 F5 D5 | Bb4 D5 G4 | A4:2", 36), .42, swell=False)
-    base.line(pno, notes(A3 + "|" + A4, 48), .5, swell=False); base.line(pno, notes("D4:3 | D4:3 | E4:3 | _ D4:2 | C4:3 | A3:3 | C4:3 | _ A3:2", 48), .26, swell=False)
-    base.line(vdg, notes("D3:6 | C3:3 | _ C3:2 | C3:3 | B2:3 | E3:3 | _ A2:2", 0), .42)
-    base.line(vdg, notes(A1 + "|" + A2, 72, -12), .62)
-    for i, v in enumerate(led(H[32:40], [57, 62, 65])):
-        b = 32 + i
-        for m in v: cho(b * 3 + gap(b), 3 - gap(b), m, .5, sw=(.5, .9, .8))
-    base.line(pno, notes("_:3 | _ D5 F5 | E5:3 | _:3 | _:3 | _ Bb4 D5 | C#5:3 | _ A4:2", 96), .42, swell=False)
-    base.line(rec, notes("F5:1.5 E5:.5 C5 | D5:1.5 C5:.5 A4 | G4 A4:.5 G4:.5 E4 | _ F#4:2", 132), .46)
-    base.line(vdg, notes("F3:3 | G3:2 D3 | A3:2 E3 | _ G3:2 | A3:3 | F3:2 D3 | E3:2 G3 | _ D3:2", 120), .44)
-
-    pul = Track("table-pulse", 48, 94.0)
-    drm = pul.part("frame drum", layers=[("drum", 0)], level=-20.5, comp=(3, 2.5), pan=-.06, send=-11, low=45, high=7500, hum=5, vhum=.07)
-    bas = pul.part("plucked bass", layers=[("pizz_bass", 0)], level=-23, pan=.05, send=-13, low=40, high=2600, eq=[(180, -2, 1)])
-    cel = pul.part("short bows", layers=[("celli_fast", 0)], level=-24.5, pan=.26, send=-10, low=70, high=4200, eq=[(240, -3, 1), (2800, -2, 1)], vhum=.07)
-    vlp = pul.part("plucked violas", layers=[("pizz_violas", 0)], level=-27, pan=-.3, send=-9, low=150, high=5200)
-    for i, k in enumerate("AABACC" "ABSSBC"): drum4(drm, i * 4, k)
-    for b, c in enumerate(H):
-        at, g, x = b * 3, gap(b), b % 4; r = chord(c)[0]; r = r - 12 if r > 45 else r; f = near(c, r + 7); thin = 32 <= b < 40; up = [.72, .8, 1, .85][x]
-        if g: bas(at + 1, .9, r, .8); bas(at + 2, .8, f, .55)
-        else: bas(at, 1.2, r, .8); bas(at + 2, .8, [f, r, near(c, r + 4), 0][x], .56)
-        if not thin:
-            R = chord(c)[0]; R = R + 12 if R < 45 else R; F = near(c, R + 7); O = [R, R, F, R, R, F] if b % 2 else [R, F, R, R, F, R]
-            for i, m in enumerate(O):
-                if g and i < 2: continue
-                cel(at + i * .5, .3, m, up * (.95 if i % 2 == 0 else .7), sw=(1, .9, .5))
-        if b >= 16 and not thin:
-            T = tones(c, 60, 72)[:2]
-            for o in ((1, 2) if x in (0, 3) else (1, 1.5, 2.5)):
-                for m in T: vlp(at + o, .4, m, .6 * up)
-
-    per = Track("table-peril", 48, 94.0)
-    tik = per.part("muted dulcimer", layers=[("dulci", 0), ("pizz_violas", -6)], level=-24, pan=.3, send=-11, low=120, high=5600, eq=[(3200, -3, 1)], hum=4, vhum=.08)
-    trm = per.part("shivering violas", layers=[("violas_trem", 0), ("celli_trem", -4)], level=-24, pan=-.28, send=-8, low=110, high=4200, eq=[(2800, -2, 1)])
-    hi = per.part("high thread", layers=[("violins_trem", 0)], level=-29, pan=.16, send=-5, low=300, high=5200, eq=[(3000, -3, 1)])
-    low = per.part("low swell", layers=[("basses_trem", 0), ("basses", -4)], level=-24, send=-10, low=36, high=1600, eq=[(200, -2, 1)])
-    whl = per.part("wheel", layers=[("gurdy", 0)], level=-26, pan=-.1, send=-10, low=110, high=3800, eq=[(2600, -2, 1)])
-    big = per.part("great drum", layers=[("bassdrum", 0), ("taiko", -5)], level=-24, send=-9, low=52, high=3600)
-    tmp = per.part("kettledrum", layers=[("timpani", 0)], level=-26, pan=.12, send=-8, low=45, high=2600)
-    for b, c in enumerate(H):
-        at, g, x, q = b * 3, gap(b), b % 4, b // 8; T = tones(c, 55, 72); r = near(c, 62 if b % 8 < 4 else 57); i = T.index(r); f = T[i - 1]; n = r + (1 if (c in ("A", "Am", "Em", "D") or x == 2) and (r + 1) % 12 not in {m % 12 for m in chord(c)} else 2); up = [.55, .7, .95, .7][x]
-        cell = [r, f, r, n] if q % 2 == 0 else [r, r + 12 if r < 60 else r, f, r]
-        for k in range(12):
-            if g and k < 4: continue
-            acc = 1 if (k % 3 == 0 if q % 2 == 0 else k % 4 == 0) else .55
-            if q == 4 and k % 2: continue
-            tik(at + k * .25, .16, cell[k % 4], up * acc)
-        fifth = near_pc(c, 7, 64); s0, s1 = [(.25, .45), (.45, .7), (.7, 1), (.3, .2)][x]
-        if g: trm(at + 1, 2, fifth, .6, sw=(.7, .5, .3)); trm(at + 1, 2, near(c, 57), .5, sw=(.7, .5, .3))
-        else: trm(at, 2, fifth, .8, sw=(s0, (s0 + s1) / 2, s1)); trm(at + 2, 1, fifth + (x == 2), .8, sw=(s1, s1, s1)); trm(at, 3, near(c, 57), .7, sw=(s0, (s0 + s1) / 2, s1))
-        R = chord(c)[0]; R = R - 12 if R > 45 else R
-        if g: low(at + 1, 2, R, .8, sw=(1, .6, .3)); tmp(at + 1, 1.5, R + 12 if R < 38 else R, .75); big(at + 1, 1.5, 38, .95)
-        else: low(at, 3, R, .9, sw=(s0, (s0 + s1) / 2, s1))
-        if x == 2:
-            for k in range(14): o = 1.2 + 1.72 * (1 - (1 - k / 14) ** 1.25) * .98; big(at + o, .2, 36, .2 + .55 * (k / 13) ** 1.6)
-        elif x == 0: big(at, 1, 38, .6)
-    for p in range(12):
-        both = [m for m in range(74, 88) if m in tones(H[p * 4], 74, 88) and m in tones(H[p * 4 + 1], 74, 88)] or tones(H[p * 4], 76, 86); m = min(both, key=lambda m: abs(m - 80)); m2 = near(H[p * 4 + 2], 82)
-        hi(p * 12, 6, m, .8, sw=(.15, .35, .5)); hi(p * 12 + 6, 3, m2, .9, sw=(.5, .8, 1))
-    buzz = []
-    for b, c in enumerate(H):
-        at, g, x = b * 3, gap(b), b % 4; R = chord(c)[0]; R = R + 12 if R < 45 else R; d = 3 - g
-        for m in (R, near(c, R + 7)): whl(at + g, d * .995, m, .7, sw=(.8, .9, 1) if not g else (1, .8, .6))
-        buzz += [(at + o, .5 + .18 * x) for o in ([(0, 1, 2), (0, 1, 1.5, 2), (0, .5, 1, 1.5, 2, 2.25, 2.5, 2.75), (1, 2, 2.5)][x])]
-    per.buzz = buzz
-    return [base.finish(), pul.finish(), per.finish()]
-
+    """one stair, four landings. The same 32 bars, four recordings that fit on top of each other: calm, stir, drive, blaze"""
+    H = STAIR * 2; N, BAR = 32, 2.9
+    a = Track("table-calm", N, BAR); R = rig(a); g = R["steel"](level=-21)
+    for b in range(N): pick(g, b, H[b], (P1 + P2 + P3 + P4)[b], .5 if b % 16 < 8 else .54)
+    ten, alt, low = R["rec"]("Tenor", -.22, -27), R["rec"]("Alto", .3, -29.5), R["rec"]("Bass", .08, -31)
+    pad(a, [low, ten, alt], HA[4:], 4, [55, 64, 71], .5); B = line(TB, 32); sing(ten, B, .7); pad(a, [low], HB, 8, [55], .6); sing(alt, second(line(TB, 32), H)[13:], .55)
+    A = line(TA, 64); sing(ten, A, .72); sing(alt, second([n for n in A if n[1] >= 1], H), .55); pad(a, [low], HA, 16, [55], .6); sing(alt, line("_:4 | _:2 D5 B4 | C5:3 _ | _:4 | E5:2 D5 C5 | D5:3 _ | _:4 | _:4", 96), .6)
+    s = Track("table-stir", N, BAR); R = rig(s); tw = R["twelve"](.3, -21); bs = R["bass"](-20.5)
+    for b in range(N):
+        if b < 16 or b % 4 == 3: pick(tw, b, H[b], ["4 1 2 3 1 2 3 1", "- 2 3 1 2 3 1 2"][b % 2], .52, HI)
+        else: strum(tw, b * 4, halves(H[b])[0], .6, 1.5, book=HI); strum(tw, b * 4 + 1.5, halves(H[b])[0], .46, 1.5, True, book=HI); strum(tw, b * 4 + 3, halves(H[b])[-1], .5, 1, book=HI)
+        bassline(bs, b, H[b], H[(b + 1) % N], ["long", "walk", "walk", "walk"][b // 8], .68)
+    el = R["lead"]("swells", -.35, -28.5, 9, plate_=-7)
+    for b in range(0, N, 2): m = led([halves(H[b])[0]], [71])[0][0]; el(b * 4 + 1, 2.8, m, .5, vib=22)
+    d = Track("table-drive", N, BAR); R = rig(d); k = R["kit"](-17.5)
+    for b in range(N): groove(k, b, ["main", "push", "main", "push", "main", "push", "main", "fill", "push", "main", "push", "main", "push", "main", "push", "roll", "main", "push", "main", "push", "main", "push", "main", "fill", "push", "push", "push", "push", "push", "push", "push", "roll"][b])
+    for b in (0, 8, 16, 24): k(b * 4, 1, 0, .8, s="crash")
+    for n, pan in (("strum left", -.8), ("strum right", .8)):
+        q = R["steel"](n, pan, -22.5, eq=[(250, -5, .8), (5000, 5, .7)], low=130)
+        for b in range(N): strums(q, b, H[b], ["D...d.ud..d.D.u.", "D..ud.ud..ud.udu"][b % 2], .62)
+    z = Track("table-blaze", N, BAR); R = rig(z)
+    for side in (-1, 1):
+        c = R["crunch"](side, -18.5)
+        for b in range(N): riff(c, b, H[b], "chug" if b % 16 < 8 else "ring", .85)
+    L = R["lead"](level=-17); L2 = R["lead"]("lead two", -.4, -20.5)
+    for b, x in CALLS.items(): sing(L, line(x, b * 4), .88, swell=False)
+    W = line(TWINS, 32); W = [n for n in W if n[0] < 45]; vib = lambda ns: [(p, q, m, {**k_, "vib": 30} if q >= 1 else k_) for p, q, m, k_ in ns]; sing(L, vib(W), .8, swell=False); sing(L2, vib(second(W, H, 3, 6, -1)), .8, swell=False)
+    sing(L, line(SOLO.replace("\n", " | "), 64), .9, swell=False); k = R["kit"](-20.5, "cymbals", room=-9)
+    for b in range(N):
+        for q in range(4): k(b * 4 + q, .5, 0, .62 if q % 2 == 0 else .5, s="ride" if b % 16 < 8 else "hho")
+        if b % 4 == 0 or b % 16 in (13, 14, 15): k(b * 4, 1, 0, .9, s="crash")
+        if b % 8 == 7: [k(b * 4 + 2 + i / 4, .3, 0, .55 + .05 * i, s="tom" if i < 4 else "floor") for i in range(8)]
+        else: k(b * 4, .5, 0, .8, s="floor"); k(b * 4 + 2.5, .5, 0, .6, s="floor")
+    bs = R["bass"](-20.5, "Pick", 14)
+    for b in range(N): bassline(bs, b, H[b], H[(b + 1) % N], "gallop" if b % 16 >= 8 else "sync", .9)
+    return [a, s, d, z]
+FIVE = {k: [(0 if r + o < 45 else 1 if r + o < 50 else 2 if r + o < 55 else 3, r + o) for o in (0, 7, 12)] for k, r in dict(Em=40, D=50, C=48, G=43, Am=45, Am7=45, Am9=45, Cmaj7=48, Bsus=47, B7=47, E=40, A=45, Cadd9=48).items()}
+FIVE = {k: [(i, m) for i, (_, m) in zip(([0, 1, 2] if v[0][1] < 45 else [1, 2, 3] if v[0][1] < 50 else [2, 3, 4]), v)] for k, v in FIVE.items()}
+FIVE.update({"B/D#": [(1, 51 - 0), (2, 54), (3, 59)], "G/D": [(1, 50), (2, 55), (3, 59)], "A/C#": [(1, 49), (2, 52), (3, 57)], "G/B": [(1, 47), (2, 50), (3, 55)], "D/F#": [(0, 42), (1, 45), (2, 50)], "Dsus": [(2, 50), (3, 57), (4, 62)], "Em7": [(0, 40), (1, 47), (2, 52)]})
+def riff(put, bar, chord, kind, v):
+    """two fingers and the heel of the hand"""
+    cs = halves(chord); at = bar * 4
+    P = dict(chug=[(0, .7, 1, 0), (.75, .2, .7, 1), (1, .2, .74, 1), (1.5, .45, .9, 0), (2, .2, .76, 1), (2.25, .2, .68, 1), (2.5, .45, .95, 0), (3, .2, .76, 1), (3.25, .2, .7, 1), (3.5, .45, .92, 0)], ring=[(0, 1.45, 1, 0), (1.5, .45, .85, 0), (2, .95, .95, 0), (3, .45, .85, 0), (3.5, .45, .9, 0)], hold=[(0, 3.9, 1, 0)])[kind]
+    for o, d, k, mute in P:
+        ns = FIVE[cs[int(o * len(cs) // 4)]]
+        for i, (s, m) in enumerate(ns[:1 if mute else 3]): put(at + o + i * .006, d, m, v * k, s=s, **({"mute": True} if mute else {}))
 def halls():
-    """24 bars each, going round twice under the table's 48"""
-    H = HT.split(); out = []; gap = lambda b: b % 4 == 3
-    t = Track("hall-iron", 24, 47.0)
-    anv = t.part("anvil", layers=[("anvil", 0)], level=-25, pan=.3, send=-8, low=150, high=6000, eq=[(3200, -4, .8)], hum=5)
-    drm = t.part("low drum", layers=[("taiko", 0), ("bassdrum", -3)], level=-22, pan=-.1, send=-10, low=36, high=2200)
-    hrn = t.part("far horns", layers=[("horns", 0)], level=-29, pan=-.3, send=-3, low=80, high=1500)
-    for b, c in enumerate(H):
-        at, x = b * 3, b % 4; m = near(c, 69) if x != 1 else near(c, 64)
-        for o, v in [[(1, .8)], [(1, .6), (2, .42)], [(1, .62), (2, .5), (2.5, .74)], [(1, .95)]][x]: anv(at + o, 1, m, v)
-        for o, v, k in [[(0, .8, 40)], [(2, .4, 43)], [(0, .62, 40), (2, .44, 43), (2.5, .6, 43)], [(1, .9, 40)]][x]: drm(at + o, .9, k, v)
-        R = near(c, 46)
-        if b % 8 >= 4: [hrn(at + (x == 3), 3 - (x == 3), m, .5, sw=(.5, .8, .8) if x < 2 else (.8, 1, .5)) for m in (R, near(c, R + 7))]
-    out.append(t.finish())
-    t = Track("hall-stone", 24, 47.0)
-    bel = t.part("bronze", layers=[("bronze", 0)], level=-27, pan=.24, send=-5, low=90, high=4200)
-    far = t.part("far tower", layers=[("churchbell", 0)], level=-31, pan=-.4, send=-1, low=90, high=1800)
-    cho = t.part("breathy choir", layers=[("ooh", 0), ("choir", -2)], level=-26, send=-4, low=130, high=2800, eq=[(400, -1.5, 1)])
-    air = t.part("breath", layers=[("breath", 0)], level=-34, send=-5, low=300, high=5000)
-    for b, (c, v) in enumerate(zip(H, led(H, [57, 62, 65, 69]))):
-        at, g, x = b * 3, gap(b), b % 4
-        for m in v: cho(at + g, 3 - g, m, .6, sw=[(.3, .6, .75), (.7, .8, .85), (.85, 1, .9), (.7, .6, .35)][x])
-        if g: bel(at + 1, 2, near(c, 62 if b % 8 == 3 else 57), .8, pan=.1); air(at - .9, .86, 0, .8)
-        if x == 1 and b % 8 == 5: bel(at + 2, 1, near(c, 69), .36, pan=-.2)
-        if b % 8 == 0: far(at, 3, near(c, 50), .6)
-    out.append(t.finish())
-    t = Track("hall-gold", 24, 47.0)
-    dul = t.part("dulcimer", layers=[("dulci", 0), ("dulcimer", -3)], level=-24, pan=.28, send=-8, low=160, high=7000, eq=[(3000, -2.5, .8)], hum=6, vhum=.08)
-    hrp = t.part("high harp", layers=[("harp", 0)], level=-26.5, pan=-.38, send=-6, low=180, high=7500, hum=8, eq=[(2600, 3, .7)])
-    zil = t.part("finger cymbal", layers=[("zill", 0)], level=-35, pan=.1, send=-5, low=900, high=9000)
-    for b, c in enumerate(H):
-        at, g, x = b * 3, gap(b), b % 4; T = tones(c, 60, 84 if len(tones(c, 60, 84)) > 5 else 92); p = [[0, None, 2, 3, None, 2], [0, 1, 2, None, 3, None], [1, 2, 3, 4, 3, 4], [None, None, 3, 2, 1, None]][x]
-        for i, k in enumerate(p):
-            if k is not None: dul(at + i * .5, min(.9, 3 - i * .5), T[min(k, len(T) - 1)], .62 if i % 2 == 0 else .42)
-        if x == 2: [dul(at + 2 + j / 6, .2, T[4 if j % 2 else 3], .26 + .05 * j) for j in range(1, 6)]
-        if g: roll(hrp, at + 1, tones(c, 62, 86)[:6], 1.9, .5, .07)
-        elif x == 1: hrp(at + 1, 2, near(c, 81), .4); hrp(at + 1.5, 1.5, near(c, 77), .32)
-        if x in (0, 3): zil(at + 2, 1, 86 if c in ("Dm", "G", "G/B", "Bb", "Gm", "D", "Dm/F") else near(c, 88), .5 if x else .36)
-    out.append(t.finish()); return out
-
+    """the three halls of the campaign lean on one colour each; 16 bars, twice round for the table's 32"""
+    i = Track("hall-iron", 16, 2.9); R = rig(i); k = R["kit"](-19, "toms", room=-2); c = R["crunch"](-1, -24, 22, plate_=-10); c2 = R["crunch"](1, -24, 22, plate_=-10)
+    for b in range(16):
+        for o, v in ((0, .8), (1.5, .5), (2, .66), (3.5, .45)) if b % 4 != 3 else ((0, .8), (1, .5), (2, .6), (2.5, .5), (3, .66), (3.5, .7)): k(b * 4 + o, 1, 0, v, s="floor")
+        k(b * 4, 1, 0, .7, s="kick"); r = FIVE[halves(STAIR[b])[0]][0]
+        for c_ in (c, c2): [c_(b * 4 + o, .3, r[1], .7, s=r[0], mute=True) for o in (0, .5, 1, 1.5, 2, 2.5, 3, 3.5)]
+    s = Track("hall-stone", 16, 2.9); R = rig(s); pad(s, [R["rec"]("Bass", -.3, -23, plate_=-4), R["rec"]("Tenor", .3, -24, plate_=-4), R["rec"]("Alto", 0, -26, plate_=-4)], STAIR, 0, [52, 59, 67], .55); e = R["lead"]("bowed", 0, -25, 14, plate_=-5)
+    for b in range(16): e(b * 4 + .5, 3.4, root(halves(STAIR[b])[0]) + 12, .6, vib=14)
+    o = Track("hall-gold", 16, 2.9); R = rig(o); tw = R["twelve"](0, -22, plate_=-7)
+    for b in range(16): pick(tw, b, STAIR[b], ["1 2 3 1 2 3 1 2", "2 1 3 2 1 3 2 1"][b % 2], .48, HI); strum(tw, b * 4, halves(STAIR[b])[0], .4, .5, book=HI, strings=(2,))
+    m = R["steel"]("high guitar", .4, -25, low=250)
+    for b in range(16):
+        for j, x in enumerate([0, 1, 2, 1] * 2): n = sorted(x_ + 12 for _, x_ in notes_of(CH[halves(STAIR[b])[j * len(halves(STAIR[b])) // 8]]) if x_ >= 55)[:3]; m(b * 4 + j * .5 + .25, .6, min(84, n[x % len(n)]), .4)
+    return [i, s, o]
 def campaign():
-    U = 2; t = Track("campaign", 52, 87.0, feel=lambda b: [1, .995, 1, 1.005][b % 4]); H = "Dm G F Am".split() + HA.split() + HB.split() + HA.split(); gap = lambda b: b % 4 == 3
-    rec = t.part("recorder", layers=[("recorder", 0)], level=-20.5, pan=-.12, send=-8, low=200, high=8500, push=-4)
-    gtr = t.part("strummed lute", layers=[("lute", 0), ("nylon", -4)], level=-24, pan=.26, send=-11, low=90, high=7000, eq=[(240, -3, 1)])
-    dul = t.part("dulcimer", layers=[("dulci", 0), ("dulcimer", -3)], level=-25.5, pan=-.34, send=-9, low=160, high=7000, eq=[(3000, -2, .8)])
-    vdg = t.part("viol", layers=[("cello", 0), ("celli", -7)], level=-22.5, pan=.14, send=-9, high=5000, eq=[(260, -2.5, 1), (2600, -2, 1)], push=6)
-    bas = t.part("plucked bass", layers=[("pizz_bass", 0)], level=-23.5, send=-13, low=40, high=2600, eq=[(180, -2, 1)])
-    drm = t.part("frame drum", layers=[("drum", 0)], level=-23, pan=-.05, send=-12, low=50, high=8000, hum=5, vhum=.07)
-    hrp = t.part("harp", layers=[("harp", 0)], level=-27, pan=-.4, send=-7, low=100, high=7000, eq=[(2600, 3, .7)])
-    zil = t.part("finger cymbal", layers=[("zill", 0)], level=-37, pan=.4, send=-8, low=900, high=9000)
-    dro = t.part("wheel", layers=[("gurdy", 0)], level=-31, pan=-.2, send=-9, low=90, high=3200)
-    for i, k in enumerate("R" "RARA" "SSSB" "RCRC"): drum4(drm, i * 4, k, 1 if i < 5 or i > 8 else .8, 98)
-    for b, c in enumerate(H):
-        at, g, x = b * 3, gap(b), b % 4; V = chord(c, U); mid = 20 <= b < 36; r = V[0] - 12 if V[0] > 45 else V[0]; nx = chord(H[(b + 1) % 52], U)[0]; nx = nx - 12 if nx > 45 else nx
-        if g: bas(at + 1, .9, r, .85); bas(at + 2, .8, near(c, r + 7, U), .6)
-        else: bas(at, .95, r, .85); bas(at + 1, .8, near(c, r + (7 if x != 1 else 4), U), .5); bas(at + 2, .8, near(c, (r + nx) / 2 + 3, U) if x != 2 else r, .58)
-        k = .62 if not mid else .48
-        if not g: gtr(at, 1, V[0], k)
-        for o, v, up in ([(1, 1, 0), (2, .7, 0)] if g else [(1, .95, 0), (1.5, .5, 1), (2, .7, 0)] if x != 1 else [(1, .95, 0), (2, .7, 0), (2.5, .5, 1)]): roll(gtr, at + o, V[:0:-1] if up else V[1:], .46 if up else .9, k * v, .022)
-        if mid: harp_bar(hrp, at, c, .5, g, (None, None, 3, 4, 5, 4) if b % 2 else (None, None, 3, 4, None, 5), tr=U)
-        if b < 4 or b >= 36:
-            for m in (52, 59): dro(at + g, 2.99 - g, m, .7)
-        if b >= 36 and not g: zil(at + 2, 1, 88, .4)
-    orn = lambda ns, every: [n for i, (a, d, m) in enumerate(ns) for n in ([(a, .12, m + (2 if (m - 2) % 12 in (0, 2, 5, 7, 9) else 1)), (a + .12, d - .12, m)] if d >= 1.5 and i % every == 0 and a % 3 == 0 else [(a, d, m)])]
-    t.line(rec, orn(notes(THEME, 12, U), 4), .68, leg=.93)
-    t.line(dul, notes(A3 + "|" + A4, 36, U), .5, swell=False)
-    t.line(vdg, notes(UNDER, 12, U)[12:], .42)
-    t.line(vdg, notes(MIDDLE, 60, U - 12), .74)
-    t.line(rec, notes(OVER, 84, U), .52)
-    t.line(rec, orn(notes(THEME, 108, U), 3), .74, leg=.93); t.line(dul, notes(THEME, 108, U), .55, swell=False); t.line(vdg, notes(UNDER, 108, U), .52)
-    return t.finish()
-
+    """on the road, by daylight: strummed steel, twelve strings, a recorder, a light hand on the drums"""
+    t = Track("campaign", 36, 2.7); R = rig(t); H = ["G", "Cadd9", "G", "Dsus,D"] + ROAD + ROAD; g = R["steel"](level=-22)
+    Q = ["6 4 3 2 1 2 3 2", "5 4 3 2 1 2 3 2"]; qf = lambda c: Q[1] if CH[halves(c)[0]][0] is None else Q[0]
+    for b, c in enumerate(H): pick(g, b, c, "4 3 2 1 2 3 1 2" if CH[halves(c)[0]][1] is None and CH[halves(c)[0]][0] is None else qf(c), .5)
+    for n, pan in (("strum left", -.75), ("strum right", .75)):
+        s = R["steel"](n, pan, -24, eq=[(250, -5, .8), (5000, 5, .7)], low=130)
+        for b in range(4, 36): strums(s, b, H[b], "D...d.ud..d.d.u." if b < 20 else "D..ud.ud..ud.udu", .5 if b < 12 else .56)
+    ten, alt, low = R["rec"]("Tenor", -.2, -25), R["rec"]("Alto", .25, -26), R["rec"]("Bass", .1, -31); sing(alt, line(MA, 16), .7); sing(ten, line(MB, 48), .74); sing(alt, second(line(MB, 48), H)[::1], .55); pad(t, [low], ROAD[8:], 12, [55], .6)
+    ld = R["lead"](level=-21, drive=22, pan=.15); sing(ld, [(p, q, m, {**k, "vib": 28} if q >= 1 else k) for p, q, m, k in line(MA, 80, 0)], .8, swell=False); sing(alt, line(MB, 112), .72); sing(ten, second(line(MB, 112), H, 3, 9, -1), .62); pad(t, [low], ROAD[8:], 28, [55], .6)
+    tw = R["twelve"](.35, -24.5)
+    for b in range(4, 36): pick(tw, b, H[b], "4 1 2 3 1 2 3 1" if b % 2 else "- 2 1 3 2 1 3 2", .46, HI) if b >= 12 else strum(tw, b * 4, halves(H[b])[0], .5, 3.5, book=HI, spread=.05)
+    bs = R["bass"](-22)
+    for b in range(4, 36): bassline(bs, b, H[b], H[(b + 1) % 36], "walk" if b >= 12 else "long", .68)
+    k = R["kit"](-22)
+    for b in range(12, 36): groove(k, b, "fill" if b in (19, 27) else "soft" if b < 20 else "main", .75)
+    [k(b * 4, 1, 0, .6, s="crash") for b in (20, 28)]; return t
 def victory():
-    """eight bars that fill the seat, then eight quiet ones that go round"""
-    t = Track("victory", 8, 15.6, gaps=[], loop=False, feel=lambda b: [1, 1, 1.02, 1.0, 1, 1, 1.06, 1.45][b]); H = "Dm G/B A5 D D/F# Em/G A D".split()
-    W = "D5:1.5 C5:.5 A4 | B4:1.5 A4:.5 G4 | A4 B4 C5 | D5:2 E5 | F#5:1.5 E5:.5 D5 | E5:1.5 D5:.5 B4 | A4 B4 C#5 | D5:3"
-    rec = t.part("recorder", layers=[("recorder", 0)], level=-20, pan=-.14, send=-8, low=200, high=8500)
-    dul = t.part("dulcimer", layers=[("dulci", 0), ("dulcimer", -3)], level=-21, pan=.3, send=-8, low=150, high=7500, eq=[(3000, -2, .8)])
-    lut = t.part("lute", layers=LUTE, level=-22.5, pan=.1, send=-9, eq=[(230, -2, 1)])
-    vln = t.part("fiddles", layers=[("violins", 0), ("violas", -3)], level=-22.5, pan=-.3, send=-7, low=180, high=6000, eq=[(2800, -2, 1)])
-    vdg = t.part("viol", layers=[("cello", 0), ("celli", -3)], level=-22, pan=.22, send=-8, high=5000, eq=[(260, -2.5, 1)])
-    bas = t.part("low strings", layers=[("basses", 0), ("pizz_bass", 0)], level=-23, send=-10, low=36, high=2000)
-    cho = t.part("choir", layers=[("choir", 0), ("ooh", -3)], level=-25, send=-4, low=120, high=3600)
-    hrn = t.part("horns", layers=[("horns", 0)], level=-24.5, pan=-.2, send=-5, low=80, high=3000)
-    drm = t.part("frame drum", layers=[("drum", 0)], level=-22, send=-11, low=50, high=8000)
-    big = t.part("great drum", layers=[("bassdrum", 0), ("timpani", -6)], level=-22, send=-8, low=34, high=3000)
-    bel = t.part("bell", layers=[("bronze", 0)], level=-25, pan=.2, send=-4, low=120, high=6000)
-    hrp = t.part("harp", layers=[("harp", 0)], level=-23, pan=-.34, send=-7, low=70, high=7500, eq=[(2600, 3, .7)])
-    early = lambda ns, k: [n for n in ns if (n[0] < 9) == k]
-    t.line(rec, early(notes(W), 1), .5); t.line(rec, early(notes(W), 0), .85, shape=False); t.line(dul, early(notes(W), 1), .4, swell=False); t.line(dul, early(notes(W), 0), .75, shape=False, swell=False); t.line(vln, notes(W)[8:], .8, shape=False)
-    t.line(vdg, notes("A3:3 | G3:2 D3 | E3:3", 0), .36); t.line(vdg, notes("_:9 | F#3:2 A3 | A3:2 F#3 | B3:2 G3 | E3:2 G3 | F#3:3"), .7, shape=False)
-    for b, c in enumerate(H[:8]):
-        at = b * 3; V = chord(c); lute_bar(lut, at, c, "babcbcba"[b], .72 if b >= 3 else .5); r = V[0] - 12 if V[0] > 45 else V[0]; f = b >= 3
-        bas(at, 2.9 if b != 7 else 3, r, .9 if f else .36)
-        if f:
-            for m in led(H[3:8], [57, 62, 66, 69])[b - 3]: cho(at, 2.95, m, .8 if b in (3, 7) else .62, sw=(1, .9, .8))
-            if b in (3, 4, 7): [hrn(at, 2.9, m, .7, sw=(1, .8, .6)) for m in (near(c, 50), near(c, 57))]
-    for i, l in enumerate(DRUM["R"][:2] + [[(0, "dum", .7), (.5, "tek", .4), (1, "tek", .5), (1.5, "ka", .5)] + [(2 + k / 6, "ka", .4 + .08 * k) for k in range(6)]] + [[(0, "dum", 1.), (1, "tek", .5), (1.5, "brush", .4), (2, "tek", .6)]] + DRUM["R"][:2] + [DRUM["A"][2]] + [[(0, "dum", 1.)]]):
-        for o, st, v in l: drm(i * 3 + o, .9, 0, v * (1 if i >= 3 else .5 + .1 * i), s=st)
-    for k in range(18): big(6 + 1 + k / 9, .2, 38, .15 + .6 * (k / 17) ** 1.8)
-    for at in (9, 21): big(at, 2, 38, 1.); bel(at, 3, 74, .9); bel(at, 3, 62, .8)
-    roll(hrp, 9, tones("D", 50, 86), 2.5, .7, .03); roll(hrp, 20.55, tones("D", 50, 86), 3, .7, .04)
-    return t.finish()
+    """the top of the stair"""
+    t = Track("victory", 9, 2.4, loop=False, feel=lambda b, q: 1 if b < 6 else [1.0, 1.05 + .05 * q, 1.3][b - 6]); R = rig(t); H = "Em C G D Em C Am7 Bsus,B7 E".split()
+    for side in (-1, 1):
+        c = R["crunch"](side, -18)
+        for b in range(8): riff(c, b, H[b], "ring", .9)
+        [c(32, 3.9, m, 1, s=s) for s, m in notes_of(CH["E"])]
+    for n, pan in (("strum left", -.8), ("strum right", .8)):
+        s = R["steel"](n, pan, -22.5, low=130)
+        for b in range(8): strums(s, b, H[b], "D..ud.ud..ud.udu", .7)
+        strum(s, 32, "E", .75, 4, spread=.05)
+    L = R["lead"](level=-15.5); sing(L, line("E5^2~:1.5 D5:.25 B4/:.25 G5^1~:2 | E5:.25 G5/:.25 C6^1~:1.5 B5:.5 G5:.5 E5 | D5:.25 G5/:.25 B5^2~:2 A5:.5 G5:.5 D5:.5 | F#5:.25 A5/:.25 D6^2~:2.5 A5:.5 F#5:.5 | G5:.25 A5/:.25 B5^2~:2 G5:.25 A5/:.25 B5:.25 A5:.25 G5:.25 E5:.25 | E5:.25 G5/:.25 C6^1:.5 E5:.25 G5:.25 C6^1:.5 B5:.5 G5:.5 E5:.5 D5:.5 | C5:.25 D5/:.25 E5:.25 G5:.25 A5:.25 C6/:.25 B5:.25 A5:.25 G5:.5 E5:.5 A5^2~ | F#5^2~:2 A5:.5 B5:.5 D#5~ | B5^2~:4"), .92, swell=False)
+    tw = R["twelve"](.1, -23); [strum(tw, b * 4, H[b] if b != 7 else "Bsus", .65, 3.8, book=HI) for b in range(9)]; b_ = R["bass"](-19, "Pick", 12); [bassline(b_, b, H[b], H[b + 1], "gallop", .9) for b in range(8)]; b_(32, 4, 28, .95)
+    k = R["kit"](-16)
+    for b in range(8): groove(k, b, ["ride", "ride", "ride", "trip", "ride", "ride", "ride", "roll"][b])
+    [k(b * 4, 1, 0, .95, s="crash") for b in (0, 2, 4, 6, 8)]; k(32, 1, 0, 1, s="kick"); k(32, 1, 0, .9, s="floor"); return t
 def after():
-    """the quiet bars that follow the victory, going round"""
-    t = Track("after", 8, 18.0, gaps=[], feel=lambda b: [1, 1, 1.01, 1.02][b % 4]); H = "D G/B D/F# A D/F# G A D".split()
-    Q = "A4:1.5 B4:.5 D5 | B4:1.5 A4:.5 G4 | A4 F#4 G4 | E4:3 | F#4:1.5 G4:.5 A4 | G4:1.5 A4:.5 B4 | A4 G4 E4 | D4:3"
-    ql = t.part("lute", layers=LUTE2, level=-26.5, pan=.1, send=-8, eq=[(230, -2, 1)]); qh = t.part("harp", layers=[("harp", 0)], level=-25, pan=-.3, send=-6, low=80, high=8000, eq=[(2600, 3, .7)]); qb = t.part("bell", layers=[("bronze", 0)], level=-35, pan=.2, send=-3, low=120, high=3500)
-    t.line(qh, notes(Q), .5, swell=False)
-    for b, c in enumerate(H): lute_bar(ql, b * 3, c, "badabcda"[b], .5)
-    for b, m in ((3, 69), (7, 62)): qb(b * 3, 3, m, .7)
-    return t.finish()
-
+    """and the view from there"""
+    t = Track("after", 8, 3.0); R = rig(t); H = "E C#m7 A B7 E C#m7 Asus,A E".split(); g = R["steel"](level=-21)
+    for b, c in enumerate(H): pick(g, b, c, ["6 4 3 2 1 2 3 2", "5 4 3 2 1 2 3 2", "5 4 3 2 1 2 3 2", "5 4 3 2 1 2 3 2"][b % 4] if b != 7 else "6 4 3 2 1 2 3 1", .46)
+    ten, alt, low = R["rec"]("Tenor", -.2, -25), R["rec"]("Alto", .25, -27.5), R["rec"]("Bass", .05, -27.5); A = line("B4:2.5 G#4:.5 A4:.5 B4:.5 | C#5:2 B4 G#4 | A4:1.5 B4:.5 C#5 E5 | D#5:3 _ | E5:2 D#5 B4 | C#5:2 B4 G#4 | A4:1.5 G#4:.5 F#4 A4 | G#4:3 _"); sing(ten, A, .68); sing(alt, second([n for n in A if n[1] >= 1], H), .5); pad(t, [low], H, 0, [56], .55)
+    tw = R["twelve"](.35, -27); [strum(tw, b * 4, halves(c)[0].replace("sus", ""), .42, 3.8, book=HI, spread=.09) for b, c in enumerate(H)]; return t
 def defeat():
-    t = Track("defeat", 7, 20.5, gaps=[3, 6], loop=False, feel=lambda b: [1, 1, 1.05, 1.1, 1.05, 1.15, 1.25][b], gap_stretch=1.25); H = "Dm Gm F A Dm/F A Dm".split()
-    vdg = t.part("viol", layers=[("cello", 0), ("celli", -9)], level=-20, pan=.1, send=-6, high=4800, eq=[(260, -2.5, 1), (2600, -2, 1)])
-    pno = t.part("felt piano", layers=[("piano", 0)], level=-23, pan=-.14, send=-6, high=2400, eq=[(300, -2, .8)], hum=12)
-    lut = t.part("lute", layers=LUTE, level=-27, pan=.2, send=-10); drm = t.part("frame drum", layers=[("drum", 0)], level=-29, pan=-.2, send=-9, low=50, high=5000)
-    t.line(vdg, notes("D4:1.5 C4:.5 A3 | Bb3:1.5 A3:.5 G3 | A3 F3 G3 | _ E3:2 | F3:1.5 G3:.5 A3 | G3:2 E3"), .75)
-    for b, c in enumerate(H[:6]):
-        g = b == 3; V = chord(c); pno(b * 3 + g, 2.9 - g, V[0], .5); roll(pno, b * 3 + 1 + g * .5, V[1:], 1.9 - g * .5, .34, .06)
-    roll(lut, 19, [50, 57, 62], 2, .8, .03)                     # the last note comes late, alone
-    drm(20, .5, 0, .5, s="tek")                                 # and somebody taps the empty chair
-    return t.finish()
-
+    """down again, in the dark"""
+    t = Track("defeat", 7, 3.1, loop=False, feel=lambda b, q: [1, 1, 1.02, 1.05, 1.1, 1.2, 1.25][b]); R = rig(t); g = R["steel"](level=-20.5); H = ["Em", "B/D#", "G/D", "A/C#", "Cmaj7", "B7", "Em"]
+    for b in range(6): pick(g, b, H[b], [P1[0], P1[1], "4 3 2 1 3 2 1 2", P1[3].replace(":5", ""), "5 4 3 2 1 2 3 2", "5 4 3 2 1 - - -"][b], .48 - .02 * b)
+    strum(g, 24, "Em", .42, 4, spread=.16); ten, low = R["rec"]("Tenor", -.15, -25.5), R["rec"]("Bass", .2, -28); sing(ten, line("_:4 | _:4 | B4:1.5 A4:.5 G4:2 | A4:1.5 G4:.5 E4:2 | G4 F#4 E4:2 | F#4:2 D#4:2 | E4:3.5"), .66); pad(t, [low], H[2:], 2, [55], .55); return t
 def all_tracks(): return [title(), *table(), *halls(), campaign(), victory(), defeat()]
