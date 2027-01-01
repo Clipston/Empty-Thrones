@@ -1,8 +1,9 @@
 // The table of the new versions: the classic game's board (js/places.js says where things go, css/battle.css how they look), played by v2/js/table.js.
-// What the new versions add to it: the result of a choice shown on the real numbers, the redrawn lords and their moods, blows, coins and hearts that go from
-// card to lord, decks that hover with "Don't buy" right beside them. Each version (tables/*.js) is this board with touches of its own.
+// What the new versions add to it: what a choice adds or takes shown beside the real numbers, the redrawn lords and their moods, cards that act on each other
+// (clash.js), decks that hover with "Don't buy" right beside them. Each version (tables/*.js) is this board with touches of its own.
 import { el, esc, clamp, uniq, heartsHtml, goldHtml, stall, stallFit, stock, settled } from "./table.js";
 import { cardEl, backEl, emblem, flip, setCard, setCount, cardText, thoughts, statIcon, moveIcon, facIcon, FAN, RATIO } from "./cards.js";
+import { Clash } from "./clash.js";
 import { describe } from "../../js/battle.js";
 import { places } from "../../js/places.js";
 import ET from "../../js/engine.js";
@@ -23,7 +24,7 @@ const rect = e => { const r = e?.getBoundingClientRect?.(); return r && r.width 
 const line = (title, text = "") => `${title ? `<h2>${esc(title)}</h2>` : ""}${text ? `<p>${esc(text)}</p>` : ""}`;
 
 export class Board {
-  constructor(t, root) { this.t = t; this.root = root; this.seats = {}; this.held = []; this.crop = "face"; this.kind = ""; }
+  constructor(t, root) { this.t = t; this.root = root; this.seats = {}; this.held = []; this.crop = "face"; this.kind = ""; this.clash = new Clash(this, this.art?.()); }
   // ---------- drawing ----------
   build() {
     const t = this.t; if (this.hand) FAN.release(this.hand); this.el?.remove(); this.seats = {}; this.held = []; this.hang = null; this.stay = ""; this.names_ = {};
@@ -62,9 +63,26 @@ export class Board {
   // ---------- hearts and gold ----------
   drawHearts(s, n) { s.hearts.innerHTML = heartsHtml(n); s.hearts.dataset.n = n; }
   drawGold(s, n) { s.gold.innerHTML = goldHtml(n); }
-  by(s, e, n) { const d = el(`<i class="bd-by ${n > 0 ? "up" : "down"}">${n > 0 ? "+" : "−"}${Math.abs(n)}</i>`), a = rect(e), o = this.el.getBoundingClientRect(); if (!a) return; d.style.left = a.left - o.left + Math.min(a.width, 50) / 2 + "px"; d.style.top = a.top - o.top + "px"; this.el.append(d); setTimeout(() => d.remove(), 1400); this.t.anim(e, [{ transform: "scale(1.35)" }, { transform: "none" }], 380); }
-  setHearts(i, n, by) { const s = this.seats[i]; if (!s) return; s.h = n; this.drawHearts(s, n, by); s.el.classList.toggle("low", n === 1); this.label(i); if (by) this.by(s, s.hearts, by); }
-  setGold(i, n, by) { const s = this.seats[i]; if (!s) return; s.g = n; this.drawGold(s, n, by); s.el.classList.toggle("rich", n >= ET.COIN_GOAL - 3); this.label(i); if (by) this.by(s, s.gold, by); }
+  setHearts(i, n, by) { const s = this.seats[i]; if (!s) return; s.h = n; this.tally(s, "hearts", n, by); s.el.classList.toggle("low", n === 1); this.label(i); }
+  setGold(i, n, by) { const s = this.seats[i]; if (!s) return; s.g = n; this.tally(s, "gold", n, by); s.el.classList.toggle("rich", n >= ET.COIN_GOAL - 3); this.label(i); }
+  // a change is never just there: "+2" or "−1" comes up beside the number, then runs out into it, one by one. More that comes meanwhile is added to it
+  tally(s, kind, n, by) {
+    const c = (s.tally ||= {})[kind] ||= { shown: n }, draw = v => { c.shown = v; this[kind === "gold" ? "drawGold" : "drawHearts"](s, v); }, t = this.t; c.goal = n;
+    if (!by || t.still || t.skipping) { c.run = null; c.chip?.remove(); c.chip = null; draw(n); if (by) { const d = c.chip = this.chip(s[kind], by); setTimeout(() => d.remove(), 1000); } return; }
+    c.owed = (c.run ? c.owed : 0) + by; if (c.run) return void this.chipText(c.chip, c.owed); const run = c.run = {}, mine = () => c.run === run && !t.dead; c.chip?.remove(); const chip = c.chip = this.chip(s[kind], by);
+    (async () => {
+      await t.sleep(320); while (mine() && c.shown !== c.goal) {
+        const gap = c.goal - c.shown, step = Math.sign(gap) * Math.ceil(Math.abs(gap) / 9), ms = clamp(480 / Math.abs(gap), 70, 190), last = kind === "hearts" && s.hearts.children.length > 1 && s.hearts.lastElementChild;
+        if (step < 0 && last && last.localName !== "b") await t.anim(last, [{ transform: "none", opacity: 1 }, { transform: "scale(1.25)", opacity: 1, offset: .3 }, { transform: "scale(0)", opacity: 0 }], ms); if (!mine()) return;
+        draw(c.shown + step); c.owed -= step; if (c.owed * step > 0) this.chipText(chip, c.owed); else chip.classList.add("done");
+        const b = s[kind].querySelector("b") || step > 0 && s[kind].lastElementChild; if (b) t.anim(b, b.localName === "b" ? [{ transform: `translateY(${step > 0 ? 55 : -55}%)`, opacity: .1 }, { transform: "none", opacity: 1 }] : [{ transform: "scale(0)" }, { transform: "scale(1.3)", offset: .6 }, { transform: "none" }], Math.max(ms, 130)); await t.sleep(ms);
+      }
+      if (mine()) { c.run = null; c.chip = null; chip.classList.add("done"); setTimeout(() => chip.remove(), 300); }
+    })();
+  }
+  chipText(chip, n) { chip.textContent = `${n > 0 ? "+" : "−"}${Math.abs(n)}`; chip.classList.toggle("up", n > 0); chip.classList.toggle("down", n < 0); }
+  // always on its own lord's plate: under the hearts where there's no room beside them
+  chip(e, n) { const d = el(`<i class="bd-by" aria-hidden="true"></i>`), a = rect(e), o = this.el.getBoundingClientRect(); this.chipText(d, n); this.el.append(d); if (a) { const end = Math.max(...[...e.children].map(c => c.getBoundingClientRect().right), a.left); const q = rect(e.closest(".bt-seat")), most = q.right - o.left - d.offsetWidth - 3, x = end - o.left + 5; d.style.left = Math.min(x, most) + "px"; d.style.top = a.top - o.top + a.height / 2 + (x > most + 6 && e === this.seats[e.closest(".bt-seat").dataset.seat].hearts ? 20 : 0) + "px"; } return d; }
   status(i, v) { const s = this.seats[i]; if (!s || s.me) return; const k = !v ? "" : v === "ready" ? "lock" : v === "thinking" ? "dots" : "text"; s.badge.dataset.kind = k; if (k === "text") s.badge.textContent = v; else s.badge.innerHTML = ICON[k] || ""; }
 
   // ---------- where everything goes: js/places.js ----------
@@ -127,7 +145,7 @@ export class Board {
     this.previewMine(mine, me, d); if (d.shield) mine.face.append(el(`<i class="bd-pre bd-guard">${this.guard || emblem("move-shield")}</i>`));
     if (d.hit) for (const i of t.rivals()) if (t.g.players[i].alive) this.seats[i].face.append(this.hitMark(d, i));
   }
-  previewMine(mine, me, d) { for (const [e, was, now] of [[mine.hearts, me.h, d.hearts], [mine.gold, me.g, d.gold]]) if (was !== now) e.append(el(`<i class="bd-pre bd-to ${now > was ? "up" : "down"}">${now}</i>`)); }
+  previewMine(mine, me, d) { for (const [e, was, now] of [[mine.hearts, me.h, d.hearts], [mine.gold, me.g, d.gold]]) if (was !== now) e.append(el(`<i class="bd-pre bd-to ${now > was ? "up" : "down"}">${now > was ? "+" : "−"}${Math.abs(now - was)}</i>`)); }
   hitMark(d) { return el(`<i class="bd-pre bd-hit${d.sure >= d.hit ? " sure" : ""}"><b>−${d.hit}</b>${statIcon("heart")}</i>`); }
   refuse(i, text) {
     const t = this.t, c = this.held[i]; if (text) this.say(line("", text), "bad", 2600); if (!c) return; t.anim(c.el, [0, -7, 7, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 300); t.anim(this.seats[t.seat]?.gold, [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], 420);
@@ -152,21 +170,21 @@ export class Board {
   }
   async turn(rows) { const t = this.t; await Promise.all(rows.filter(r => r.id !== t.seat).flatMap(r => (this.seats[r.id]?.played || []).map((c, k) => flip(c, r.cards[k], t.skipping || t.still ? 0 : 480 / t.rate())))); for (const i in this.seats) this.title(this.seats[i]); }
   find(i, card, nth = 0) { const s = this.seats[i], a = (s?.played || []).filter(c => c.dataset.card === card); return a[nth] || a[0] || s?.face; }
-  pay() {}
-  async strike(g) {
-    const t = this.t, hits = g.volleys.filter(v => v.shots.length), from = uniq(hits.map(v => this.find(g.from, v.card, v.nth))), who = this.seats[g.from]; if (!who) return; who.el.classList.add("acting"); for (const c of from) t.anim(c, [{ transform: "none" }, { transform: "scale(1.09)" }, { transform: "scale(1.09)", offset: .7 }, { transform: "none" }], 620); await t.sleep(140); let first = true;
-    await Promise.all(g.targets.map(async x => {
-      const s = this.seats[x.to]; if (!s) return; await this.blow(from[0] || who.face, who, s, x); if (t.dead) return; if (x.n && s.me) t.app.fx.shake?.(Math.min(.8, .25 + x.n * .15));
-      if (first || s.me) { first = false; t.land(g.from, x.to, x.n, x.pierce); } else if (x.n) { t.setHearts(x.to, t.h[x.to] - x.n); this.mood(x.to, "hurt"); } else this.mood(x.to, "smug");
-      if (x.n) await t.anim(s.face, [0, -6, 5, -3, 0].map(d => ({ transform: `translateX(${d}px)` })), 260);
-    })); await t.sleep(140); who.el.classList.remove("acting");
-  }
-  async blow(card, from, to, x) { await this.t.fx("slash", card, to.face, { n: x.n || 1, pierce: x.pierce, rate: 1.35 }); x.n ? this.t.fx("hearts", to.face, x.n) : this.t.fx("block", to.face); }
-  async gold(list) { await Promise.all(list.map(x => { const s = this.seats[x.seat]; return s && this.t.fx("coins", this.find(x.seat, x.cards[0] || x.bonus[0]?.card), s.gold, x.total); })); }
-  async heal(list) { await Promise.all(list.map(x => { const s = this.seats[x.seat]; return s && this.t.fx("heal", s.hearts, x.n); })); }
-  // a card thrown away is seen, then goes onto its owner's discards
-  async drop(list) { const t = this.t; if (t.still || t.skipping) return; await Promise.all(list.map(async x => { const s = this.seats[x.seat], a = rect(s?.face), o = this.el.getBoundingClientRect(); if (!a || !INFO[x.card]) return; const c = cardEl(x.card), w = 64; c.style.cssText = `--card-w:${w}px;left:${clamp(a.left - o.left + a.width / 2 - w / 2, 6, o.width - w - 6)}px;top:${clamp(a.top - o.top - 10, 6, o.height - 110)}px`; this.fly.append(c); await t.from(c, s.face, 240); await t.sleep(480); await t.away(c, s.el.querySelector(".bt-disc"), 240); })); }
-  async out(list) { await Promise.all(list.map(i => { const s = this.seats[i]; if (!s) return; s.el.classList.add("out"); return this.t.fx("knockout", s.face); })); }
+  // ---------- what the cards do to each other: clash.js ----------
+  pay(list) { return this.clash.pay(list); }
+  raise(seats) { return this.clash.raise(seats); }
+  strike(g) { return this.clash.strike(g); }
+  lower() { return this.clash.lower(); }
+  gold(list) { return this.clash.gold(list); }
+  heal(list) { return this.clash.heal(list); }
+  drop(list) { return this.clash.toll(list); }
+  unmet(list) { return this.clash.unmet(list); }
+  // coins from one place on the board to another, and a heart that breaks: each version has its own
+  coins(a, b, n) { return this.t.fx("coins", this.clash.page(a), this.clash.page(b), n); }
+  struck(s, n) { this.t.fx("hearts", s.hearts, n); }
+  // a loose card in the air, its middle at x, y
+  card(name, w, x, y) { const c = cardEl(name); c.style.cssText = `--card-w:${w}px;left:${clamp(x - w / 2, 6, this.L.W - w - 6)}px;top:${clamp(y - w * RATIO / 2, 6, this.L.H - w * RATIO - 6)}px`; this.fly.append(c); return c; }
+  async out(list) { await Promise.all([this.clash.fall(list), ...list.map(i => { const s = this.seats[i]; if (!s) return; s.el.classList.add("out"); return this.t.fx("knockout", s.face); })]); }
   async burn(list) { await Promise.all(list.map(async x => { const c = this.find(x.seat, x.card); if (!c?.dataset?.card) return; await this.t.fx("burn", c.querySelector(".card-obj")); c.style.visibility = "hidden"; })); }
   async won(w) { for (const i of w.seats) this.seats[i]?.el.classList.add("won"); const s = this.seats[w.seats[0]], c = w.card && this.find(w.seats[0], w.card); if (c?.dataset?.card) { c.style.zIndex = 9; this.t.anim(c, [{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "scale(1.08)" }], 700, { fill: "forwards" }); } if (s) await this.t.fx("crown", s.face, INFO[w.card]?.fac); }
   async clear() { const t = this.t, jobs = []; for (const i in this.seats) { const s = this.seats[i], to = s.el.querySelector(".bt-disc"); s.names.textContent = ""; for (const c of s.played) if (c.style.visibility !== "hidden") jobs.push(t.away(c, to, 280)); } await Promise.all(jobs); this.sweep(); }
@@ -174,12 +192,13 @@ export class Board {
   // ---------- buying ----------
   async bought(log, mine) {
     const t = this.t, pile = f => this.shop.hidden ? this.decks[f].querySelector(".card-obj") : this.shop.querySelector(`[data-deck="${f}"] .card-obj`); if (!this.shop.hidden) { settled(this.shop, mine?.fac); stock(t, this.shop); } for (const f of FACTIONS) this.count(f, t.left(f));
+    const paid = b => { const s = this.seats[b.id], p = pile(b.fac); return s && rect(p) ? this.coins(this.clash.box(s.gold.firstElementChild || s.gold), this.clash.box(p), b.paid ?? ET.BUY ?? 2) : null; };
     const others = log.filter(b => b.id !== t.seat).map(async (b, k) => {
-      const s = this.seats[b.id], from = rect(pile(b.fac)), a = rect(s?.face), o = this.el.getBoundingClientRect(), p = t.g.players[b.id]; if (!a) return;
-      if (from) { const c = backEl(b.fac), w = 40; c.style.cssText = `--card-w:${w}px;left:${a.left - o.left + a.width / 2 - w / 2}px;top:${a.top - o.top + a.height / 2 - w * RATIO / 2}px`; this.fly.append(c); await t.from(c, from, 460, { delay: k * 90 }); c.remove(); } if (t.dead) return;
+      const s = this.seats[b.id], from = rect(pile(b.fac)), a = rect(s?.face), o = this.el.getBoundingClientRect(), p = t.g.players[b.id]; if (!a) return; await t.sleep(k * 90); await paid(b); if (t.dead) return;
+      if (from) { const c = backEl(b.fac), w = 40; c.style.cssText = `--card-w:${w}px;left:${a.left - o.left + a.width / 2 - w / 2}px;top:${a.top - o.top + a.height / 2 - w * RATIO / 2}px`; this.fly.append(c); await t.from(c, from, 460); c.remove(); } if (t.dead) return;
       this.counts(b.id, p.hand.length, p.deck.length, p.disc); const m = el(`<i class="bt-flag" data-fac="${b.fac}">${facIcon(b.fac)}</i>`); s.el.append(m); setTimeout(() => m.remove(), 2600);
     });
-    if (mine) await this.arrive(mine, rect(pile(mine.fac))); await Promise.all(others); await t.sleep(log.length > (mine ? 1 : 0) ? 420 : 150);
+    if (mine) { await paid(mine); if (t.dead) return; await this.arrive(mine, rect(pile(mine.fac))); } await Promise.all(others); await t.sleep(log.length > (mine ? 1 : 0) ? 420 : 150);
   }
   // your new card: up from the deck, turned over for you, then into your hand
   async arrive(b, from) {

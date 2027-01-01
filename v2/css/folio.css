@@ -7,19 +7,13 @@
 .fo .bt-mid .bt-n,.fo .pl-n,.fo .bt-names{color:var(--chart);text-shadow:none}.fo[data-shape=short] .bt-mid .bt-n{color:var(--text);text-shadow:0 1px 2px #000}
 .fo .bt-spot[data-cell="1"]:has(.bt-laid)::before{color:var(--chart);text-shadow:none}
 .fo .bt-gone-pile{background:rgba(70,40,15,.16);box-shadow:inset 0 0 0 1.5px rgba(70,40,15,.5)}
-.fo s{position:relative;text-decoration:none;font-weight:700;font-size:17px;color:var(--text-2);margin:0 2px 0 4px}.fo s svg{position:absolute;left:-3px;right:-3px;top:0;width:calc(100% + 6px)!important;height:100%!important;overflow:visible}.fo s path{stroke:#ff6b55}
-.fo b.up{color:#a6e892!important}.fo b.down{color:#ff9a88!important}
 .fo-wax{display:inline-block;width:32px;height:32px;margin:-8px 9px -9px -6px}.fo-wax svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px rgba(50,15,5,.6))}.fo-wax .bed,.fo .bt-badge .bed{display:none}.fo [disabled] .fo-wax{opacity:.4;filter:grayscale(.7)}
 .fo .bt-badge[data-kind=lock]{background:none;box-shadow:none}.fo .bt-badge[data-kind=lock] svg{width:28px;height:28px;filter:drop-shadow(0 1px 2px #000)}
 .fo-cut{position:absolute;inset:0}.fo-cut>svg{position:absolute;inset:4%;width:92%;height:92%;opacity:.92}
-.fo .bt-seat.me:has(.fixed) .bt-counts{opacity:0}
 .fo-cut b{position:absolute;left:-4px;bottom:-5px;padding:2px 7px 3px;border-radius:14px;background:#f4e8cb;box-shadow:0 0 0 1.8px var(--red);color:var(--red);font:700 16px/1 var(--body)}.fo-cut.sure b{background:var(--red);color:#fbe9cc;box-shadow:0 0 0 1.5px #4d0e07}
 .fo .bd-guard svg{border-radius:0;overflow:visible}
-.fo-ink{inset:0;z-index:7;width:100%;height:100%;pointer-events:none}.fo-blow{fill:#b3261c;stroke:#4d0e07;stroke-width:.9;stroke-linejoin:round;opacity:.95;transition:opacity .25s}.fo-blow.old{opacity:.4}.fo-blow.stopped{fill:#b9614d;stroke:#6b2317}
-.fo-mark{position:absolute;pointer-events:none}.fo-mark svg{display:block;width:100%;height:100%}.fo-gash{inset:10%}.fo-held{right:-5px;bottom:-5px;width:46%;height:52%}.fo-gone{inset:0}
+.fo-mark{position:absolute;pointer-events:none}.fo-mark svg{display:block;width:100%;height:100%}.fo-gone{inset:0}
 .fo-say{z-index:30;margin:0;width:max-content;max-width:min(270px,calc(100% - 44px));padding:8px 15px 9px;color:#3b2413;font:italic 600 18px/1.18 var(--body);text-align:center;text-wrap:balance;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(20,10,5,.6))}
 .fo-say .fo-scroll{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);overflow:visible}.fo-say span{position:relative}
 .fo[data-shape=short][data-comp=C] .bt-round{color:var(--chart);text-shadow:none}
-/* no room for both numbers on the smallest plates: the new one alone, in its colour */
-.fo:is([data-n="4"],[data-n="5"]) .bt-seat:is([data-kind=slim],[data-kind=mini]) .gold s,.fo:is([data-n="4"],[data-n="5"]) .bt-seat[data-kind=slim] .hearts s,.fo .bt-seat:is([data-kind=slim],[data-kind=mini]) .long s{display:none}
 .fo[data-shape=short][data-comp=C] .bt-round{color:var(--chart);text-shadow:none}
