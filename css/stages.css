@@ -45,9 +45,10 @@
 @media (prefers-reduced-motion:reduce){[data-part=walk2] .cp-map::before{animation:none}}
 
 /* ---- walk3: Midsummer ---- */
-[data-part=walk3] .ms-fire{transform-box:fill-box;transform-origin:50% 100%;animation:ms-fire 2.6s ease-in-out infinite}
-[data-part=walk3] .ms-fire+*~.ms-fire{animation-duration:1.9s}
-@keyframes ms-fire{50%{transform:scaleY(1.035) skewX(-1deg)}}
+/* a few drawings, not a glide: it looks drawn, and the sheet is painted again three times a second instead of sixty */
+[data-part=walk3] .ms-fire{transform-box:fill-box;transform-origin:50% 100%;animation:ms-fire 2.4s steps(4) infinite}
+[data-part=walk3] .ms-fire+*~.ms-fire{animation-duration:1.6s}
+@keyframes ms-fire{50%{transform:scaleY(1.05) skewX(-1.5deg)}}
 
 /* ---- kitchen2: Where's Pim? ---- */
 /* the bell with no label */
@@ -56,3 +57,6 @@
 @keyframes kb-ring{0%,7%,100%{transform:rotate(0)}1%{transform:rotate(-24deg)}2.200%{transform:rotate(18deg)}3.400%{transform:rotate(-12deg)}4.600%{transform:rotate(7deg)}5.800%{transform:rotate(-3deg)}}
 
 /* ---- kitchen3: Breakfast ---- */
+/* the dots stay dots on a floor with the sun on it */
+[data-part=kitchen3] .cp-map .cp-art .cp-road{stroke:#fff1cc;opacity:.62}
+[data-part=kitchen3] .cp-map .cp-art .cp-road.gone{opacity:0}
