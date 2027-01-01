@@ -1,0 +1,85 @@
+/* Court: the rivals across from you, your cards under your thumb. */
+.ct{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;gap:10px;padding:calc(10px + var(--safe-t)) 10px calc(12px + var(--safe-b))}
+.ct-menu{position:absolute;z-index:20;right:10px;bottom:calc(18px + var(--safe-b));width:44px;height:44px;padding:9px;border:0;border-radius:8px;background:rgba(20,14,10,.82);color:var(--brass-hi)}
+/* the rivals: each in a tall niche of the hall */
+.ct-rivals{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px;justify-content:center;min-height:0}
+.ct-lord{position:relative;display:flex;flex-direction:column;gap:6px;min-height:0}
+.ct-face{position:relative;display:block;flex:1;min-height:0;width:100%;padding:0;border:0;border-radius:min(70px,18vw) min(70px,18vw) 8px 8px;background:var(--back);box-shadow:inset 0 0 0 2px #1a110a,inset 0 0 0 5px var(--brass-lo),inset 0 10px 50px 6px rgba(0,0,0,.55),0 6px 16px rgba(0,0,0,.45)}
+.ct-bust{position:absolute;inset:5px;overflow:hidden;border-radius:inherit;container-type:size}.ct-bust svg{position:absolute;left:50%;bottom:0;height:min(100%,250cqw);aspect-ratio:4/5;width:auto;transform:translateX(-50%)}
+.ct-medal{display:none;position:absolute;inset:0;overflow:hidden;border-radius:50%}.ct-medal svg{display:block;width:100%;height:100%}
+.ct-plate{display:grid;justify-items:center;gap:4px;flex:none}
+.ct-name{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 18px/1.1 var(--display);color:var(--text);text-shadow:0 1px 3px #000}
+.ct-nums{display:flex;align-items:center;gap:12px}
+.ct .hearts,.ct .gold{position:relative;display:inline-flex;align-items:center;gap:2px;font:700 22px/1 var(--body);text-shadow:0 1px 3px #000}.ct .hearts b,.ct .gold b{font-weight:700;margin-left:1px;font-size:inherit;font-variant-numeric:lining-nums}
+.ct .hearts>svg{width:19px;height:19px;color:#e0473b}.ct .gold>svg{width:20px;height:20px;color:var(--gather)}.ct .nil svg{width:19px;height:19px;color:#8a7c6a;opacity:.5}
+.ct .gold.rich b{color:#ffd976;text-shadow:0 0 12px rgba(255,200,80,.9)}
+.ct-note{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:6px;background:#ecdcb9;color:var(--ink);font-size:16px}
+.ct-spot{display:none}
+/* has chosen: a card waits face down before them */
+.ct-lord:not(.you) .ct-face::after{content:"";position:absolute;right:8px;bottom:8px;width:26px;height:39px;border-radius:3px;background:#2a231d;box-shadow:inset 0 0 0 2px #15110e,inset 0 0 0 3px #8d7340,0 3px 8px rgba(0,0,0,.6);transform:translateY(14px) rotate(8deg);opacity:0;transition:.25s var(--ease)}
+.ct-lord.ready .ct-face::after{opacity:1;transform:rotate(8deg)}
+.ct-lord.out .ct-face{filter:grayscale(.9) brightness(.5)}.ct-lord.out .ct-plate{opacity:.45}
+.ct-lord.king .ct-face{box-shadow:0 0 0 4px var(--brass-hi),0 0 44px rgba(240,214,138,.75)}
+/* drawn back, to leave room for the cards */
+.ct.close .ct-rivals .ct-lord{align-items:stretch}
+.ct.close .ct-rivals .ct-face{flex:none;align-self:center;width:min(64px,80%);height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #1a110a,0 0 0 4px var(--brass-lo)}
+.ct.close .ct-bust{display:none}.ct.close .ct-medal{display:block}.ct.close .ct-rivals .ct-name{display:none}
+.ct.close .ct-rivals .ct-face::after{right:-8px;bottom:-4px;width:20px;height:30px}
+.ct[data-phase=reveal] .ct-rivals .ct-spot,.ct[data-phase=over] .ct-rivals .ct-spot{flex:none;min-height:0;display:grid;grid-template-columns:repeat(var(--n,1),auto);justify-content:center;align-content:start;gap:6px;padding-top:2px}
+.ct-lord.acting .ct-face{box-shadow:0 0 0 2px #1a110a,0 0 0 5px var(--brass-hi)!important}
+/* you */
+.ct-me .ct-lord{flex-direction:row;align-items:center;justify-content:center;gap:14px}
+.ct-me .ct-face{flex:none;width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 2px #1a110a,0 0 0 4px var(--brass)}.ct-me .ct-bust,.ct-me .ct-name{display:none}.ct-me .ct-medal{display:block}
+.ct-me .ct-nums{gap:26px}.ct-me .hearts,.ct-me .gold{font-size:32px;gap:3px}.ct-me .hearts>svg{width:28px;height:28px}.ct-me .gold>svg{width:30px;height:30px}
+.ct-me .hearts .nil svg{width:28px;height:28px}
+/* a change, as it happens */
+.ct-by{position:absolute;left:50%;top:-4px;font:700 26px/1 var(--body);font-style:normal;color:#9ee08c;text-shadow:0 0 4px #000,0 2px 3px #000;transform:translate(-50%,-100%);animation:ct-by 1.300s var(--ease) forwards;pointer-events:none;white-space:nowrap}.ct-by.down{color:#ff8a78}
+@keyframes ct-by{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}20%,70%{opacity:1;transform:translate(-50%,-90%)}100%{opacity:0;transform:translate(-50%,-150%)}}
+/* before it happens: what your choice would do */
+.ct-pre{font-style:normal;pointer-events:none}
+.ct-to{display:inline-flex;align-items:center;margin-left:8px;color:#9ee08c}.ct-to::before{content:"";width:16px;height:12px;margin-right:8px;background:var(--text-2);clip-path:polygon(0 38%,58% 38%,58% 0,100% 50%,58% 100%,58% 62%,0 62%)}.ct-to.down{color:#ffb35c}
+.ct-guard{display:inline-block;margin-left:8px;line-height:0}.ct-guard img{width:36px;height:36px;border-radius:50%}
+.ct-hit{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px 11px;border-radius:99px;background:rgba(30,10,7,.9);color:#ff9a88;font:700 23px/1 var(--body);box-shadow:inset 0 0 0 2px #a8382b}.ct-hit svg{width:19px;height:19px}.ct-hit.sure{background:#a8281d;color:#fff}
+/* your hand */
+.ct-hand{display:flex;justify-content:center;gap:8px;min-height:calc(var(--card-w)*1.5205);align-items:flex-end}
+.ct-hand .kc{transition:opacity .2s}.ct-hand .kc-obj{transition:transform .2s var(--ease),box-shadow .2s,filter .2s}
+@media (hover:hover){.ct-hand button.kc:not(:disabled):hover .kc-obj{transform:translateY(-5px)}}
+.ct-hand .kc.selected .kc-obj{transform:translateY(-14px);box-shadow:0 0 0 3px #ffe7a6,0 0 26px rgba(255,214,120,.75),0 14px 20px rgba(0,0,0,.5)}
+.ct-hand .kc.off .kc-obj{filter:brightness(.5) saturate(.6)}
+.ct-hand .kc.poor .kc-cost{filter:none;outline:3px solid #ff7a66;border-radius:50%}
+.ct-hand .kc.wins .kc-obj{box-shadow:0 0 0 4px #ffe7a6,0 0 44px 8px rgba(255,214,120,.95)}.ct-hand .kc.unmet .win{opacity:.35}
+.ct-hand .kc.giving .kc-obj{transform:translateY(-14px) rotate(-3deg);box-shadow:0 0 0 3px #ff8a78}
+.ct[data-phase=discard] .kc.selected .kc-obj{transform:none;filter:brightness(.5);box-shadow:none}
+.ct[data-phase=locked] .kc.selected .kc-obj{transform:translateY(-14px)}
+/* one button, always in the same place */
+.ct-act{padding:0 54px;display:flex;gap:10px;justify-content:center;min-height:56px}.ct-act .btn{flex:1;max-width:420px;min-height:56px;font-size:25px}.ct-act [data-act=back]{flex:0 1 110px}
+.ct[data-phase=reveal] .ct-act,.ct[data-phase=buy] .ct-act,.ct[data-phase=bought] .ct-act{display:none}
+.ct:is([data-phase=reveal],[data-phase=bought],[data-phase=wait],[data-phase=over]) .ct-menu{visibility:hidden}
+/* buying: three decks and a purse */
+.ct[data-phase=buy],.ct[data-phase=bought]{grid-template-rows:auto minmax(0,1fr) auto auto}
+.ct[data-phase=buy] .ct-rivals,.ct[data-phase=bought] .ct-rivals{grid-template-columns:repeat(auto-fit,minmax(0,92px))}.ct.close .ct-rivals{gap:8px}.ct.close .ct-rivals .ct-nums{gap:8px}
+.ct[data-phase=buy] .ct-spot,.ct[data-phase=bought] .ct-spot{display:none}
+.ct-buy{display:grid;grid-template-columns:repeat(var(--n,2),auto);gap:12px;place-content:center;min-height:0}
+.ct-buy[hidden]{display:none}
+.ct-buy .kc{transition:opacity .25s}.ct-buy .kc.off{opacity:.25}
+@media (hover:hover){.ct-buy .kc:not(:disabled):hover .kc-obj{transform:translateY(-6px);box-shadow:0 0 0 3px #ffe7a6,0 12px 20px rgba(0,0,0,.5)}}
+.ct-buy .kc:active .kc-obj{transform:scale(.97)}
+.ct-none .kc-obj{display:grid;place-content:center;justify-items:center;gap:7cqw;background:linear-gradient(#4a3a2b,#2c2119);box-shadow:inset 0 0 0 2cqw #15110e,inset 0 0 0 3cqw #8d7340,0 2cqw 4cqw rgba(0,0,0,.5)}.ct-none svg{width:52cqw}.ct-none b{font:700 16cqw/1 var(--body);color:#f2e6cd}
+.ct-new{position:fixed;z-index:45}.ct-got{position:absolute!important;--card-w:34px;right:-12px;bottom:-10px}
+/* a wide screen: you, your hand and the button in one row */
+.ct.wide .ct-menu{right:auto;left:calc(8px + env(safe-area-inset-left,0px));bottom:auto;top:calc(8px + var(--safe-t))}.ct.wide .ct-act{padding:0}
+.ct.wide{grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(140px,1fr) auto minmax(140px,1fr);column-gap:20px}
+.ct.wide .ct-rivals{grid-column:1/-1;grid-template-columns:repeat(var(--cols),minmax(0,250px));padding:0 50px;gap:16px}
+.ct.wide .ct-me{align-self:center;grid-row:2;grid-column:1}.ct.wide .ct-me .ct-lord{gap:18px}.ct.wide .ct-me .ct-face{border-radius:50%}.ct.wide .ct-me .ct-nums{flex-direction:column;align-items:flex-start;gap:14px}.ct.wide .ct-hand{grid-row:2;grid-column:2}.ct.wide .ct-act{grid-row:2;grid-column:3;align-self:center;flex-direction:column-reverse;align-items:center}.ct.wide .ct-act .btn{flex:none;width:100%;max-width:240px}
+.ct:is(.wide,.rows).close .ct-rivals .ct-lord{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:auto auto;justify-content:center;gap:10px 14px}.ct.wide.close .ct-rivals .ct-face{width:60px}.ct:is(.wide,.rows).close .ct-rivals .ct-plate{align-content:center}.ct:is(.wide,.rows).close .ct-rivals .ct-spot{grid-column:1/-1}
+.ct.wide[data-phase=buy],.ct.wide[data-phase=bought]{grid-template-rows:auto minmax(0,1fr) auto}.ct.wide[data-phase=buy] .ct-rivals,.ct.wide[data-phase=bought] .ct-rivals{grid-template-columns:repeat(var(--cols),auto);justify-content:center;gap:34px}.ct.wide .ct-buy{grid-column:1/-1;grid-row:2}.ct.wide[data-phase=buy]>:is(.ct-me,.ct-hand),.ct.wide[data-phase=bought]>:is(.ct-me,.ct-hand){grid-row:3}
+@media (max-height:480px){.ct.wide.close .ct-rivals .ct-face{width:44px}.ct.wide .ct-face{border-radius:40px 40px 8px 8px}.ct.wide.close .ct-face{border-radius:50%}.ct-me .hearts,.ct-me .gold{font-size:27px}.ct{gap:6px;padding-top:calc(6px + var(--safe-t));padding-bottom:calc(8px + var(--safe-b))}.ct.wide .ct-plate{grid-auto-flow:column;gap:10px}}
+@media (max-height:700px) and (orientation:portrait){.ct{gap:7px}.ct-act,.ct-act .btn{min-height:48px}.ct.close .ct-rivals .ct-face{width:50px}}
+.ct.rows.close .ct-rivals .ct-lord{gap:6px 12px}.ct.rows.close .ct-rivals .ct-face{width:48px}.ct.rows.close .ct-rivals .ct-nums{flex-direction:column;align-items:flex-start;gap:5px}
+/* five across: three and two, the two in the middle */
+.ct[data-n="5"]:not(.wide):not([data-phase=buy]):not([data-phase=bought]) .ct-rivals{grid-template-columns:repeat(6,minmax(0,1fr))}.ct[data-n="5"]:not(.wide):not([data-phase=buy]):not([data-phase=bought]) .ct-rivals .ct-lord{grid-column:span 2}.ct[data-n="5"]:not(.wide):not([data-phase=buy]):not([data-phase=bought]) .ct-rivals .ct-lord:nth-child(4){grid-column:2/span 2}
+.ct:is([data-n="4"],[data-n="5"]):not(.wide):is([data-phase=buy],[data-phase=bought]) .ct-rivals{grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px}.ct:is([data-n="4"],[data-n="5"]):not(.wide):is([data-phase=buy],[data-phase=bought]) .ct-rivals .ct-nums{gap:4px}.ct:is([data-n="4"],[data-n="5"]):not(.wide):is([data-phase=buy],[data-phase=bought]) .ct-rivals :is(.hearts,.gold){font-size:19px}.ct:is([data-n="4"],[data-n="5"]):not(.wide):is([data-phase=buy],[data-phase=bought]) .ct-rivals :is(.hearts,.gold)>svg{width:16px;height:16px}
+.ct[data-phase=discard] .ct-menu{visibility:hidden}.ct[data-phase=discard]:not(.wide) .ct-act{padding:0 10px}.ct-act .btn{white-space:nowrap}
+.ct.nobody .ct-hand{min-height:0}.ct.nobody .ct-me:empty{display:none}
+.ct.wide .ct-hand{padding-top:16px}
+@media (max-height:480px){.ct.wide:is([data-n="4"],[data-n="5"]) .ct-rivals .ct-name{display:none}}

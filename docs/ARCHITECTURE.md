@@ -6,6 +6,7 @@ A static page with native ES modules. No build step, no dependencies, no network
 **The rules belong to the designer.** `js/engine.js` is the playtest's engine (v131), checked against the original in
 `tests/fixtures/playtest-engine.cjs`. Never change a rule, a cost, a card or a card's text to suit the game around it.
 Card faces are the designer's art in `cards/*.webp` (440×669) and are always shown as they are: no redrawing, no overlays that hide text.
+(That holds for the classic game. At the designer's wish the other versions, in `v2/`, set the same frame with larger, shorter words: `docs/V2.md`.)
 
 ## Look
 A torch-lit throne hall at night: iron frames, brass edges, parchment, and the three factions' colours from the cards
@@ -41,6 +42,7 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/hotseat.js` | `screens.hotseat`, `HotseatSession`, `resume(app, save)` | |
 | `js/codex.js` `css/codex.css` | `screens.codex`, `openRules(app)` | cards and rules |
 | `js/records.js` | `screens.records`, `record(session, app)` | tallies and deeds |
+| `v2/` | `version(id, app)` in `v2/js/index.js` | the other versions: parts and screens laid over these by `app.setVersion(id)`, see `docs/V2.md` |
 
 A screen is `(root, app, params) => cleanup?`. `root` is an empty `<section class="screen NAME">`. Scope CSS under `.NAME` (or a prefix) so parts don't collide.
 Each part must import without side effects on the page, and must survive any other part missing (`app.fx`, `app.scene`, `app.audio` are inert stand-ins when absent;

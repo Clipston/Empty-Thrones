@@ -20,6 +20,16 @@ export const app = {
     const root = document.createElement("section"); root.className = "screen " + name; root.dataset.screen = name;
     $("#stage").replaceChildren(root); app.screen = name;
     try { app.current = await mount(root, app, params); } catch (e) { console.error("screen", name, e); app.toast("Something went wrong opening that."); }
+    if (name === "title") versionButton(root);
+  },
+  // the other versions of the game (docs/V2.md): each brings its own parts and screens, over the same rules, saves and hall
+  version: "classic",
+  async setVersion(id) {
+    let v2 = null; if (id !== "classic") { const m = await part("../v2/js/index.js"); v2 = await m.version?.(id, app); if (!v2) { id = "classic"; app.toast("That version didn't load."); } }
+    const was = app.audio; app.version = id; document.documentElement.dataset.version = id; store.set("version", id);
+    app.parts = { ...classic.parts, ...v2?.parts }; for (const k in SCREENS) delete SCREENS[k]; Object.assign(SCREENS, classic.screens, v2?.screens);
+    app.audio = v2?.audio || classic.audio; if (was !== app.audio) { was.music(null); was.stop?.(); app.audio.unlock(); }
+    app.parts.cards.preload?.();
   },
   // run a session on the battle screen. onEnd({session, winner, won}) decides what follows; default is the results screen
   play(session, { onEnd, onOver } = {}) {
@@ -32,9 +42,9 @@ export const app = {
   startLocal(cfg, opts) { const s = settings.all(); return app.play(new LocalSession({ player: { name: s.name, crest: s.crest }, ...cfg }), opts); },
   save() { const d = app.session?.serialize?.(); if (d) store.set("save", { mode: app.session.mode, ...d }); },
   hasSave() { const s = store.get("save"); return !!(s && s.g && s.g.v === ET.VERSION); },
-  resume() {
+  async resume() {
     const s = store.get("save"); if (!app.hasSave()) return;
-    if (s.mode === "campaign") return app.parts.campaign.resume(app, s);
+    if (s.mode === "campaign") { if (s.cfg?.battle?.saga && app.version === "classic") await app.setVersion("court"); return app.parts.campaign.resume(app, s); }   // the newer campaigns live in the newer versions
     if (s.mode === "hotseat") return app.parts.hotseat.resume(app, s);
     return app.play(new LocalSession(s.cfg, s.g));
   },
@@ -64,7 +74,10 @@ export const app = {
   haptic(ms = 12) { if (settings.get("haptics")) try { navigator.vibrate?.(ms); } catch (e) {} },
   reduced: () => settings.get("reduceMotion") || matchMedia("(prefers-reduced-motion:reduce)").matches,
 };
-const SCREENS = {};
+const SCREENS = {}, classic = { parts: {}, screens: {}, audio: nothing };
+function versionButton(root) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "vr-open"; b.textContent = "Versions"; b.onclick = async () => { app.audio.play("tap"); (await part("../v2/js/versions.js")).choose?.(app); }; root.prepend(b);
+}
 // byKey: the player moves with the keyboard. Only then is a card or deck focused for them: its bright ring would look like a choice
 for (const [type, on] of [["keydown", true], ["pointerdown", false]]) addEventListener(type, e => { if (!on || ["Tab", "Enter", " "].includes(e.key)) app.byKey = on; }, true);
 
@@ -73,15 +86,20 @@ async function boot(data) {
   const backup = createBackup(store, { busy: () => !!app.session });
   const names = ["scene", "fx", "audio", "ai", "cards", "portraits", "reveal", "battle", "menus", "campaign", "tutorial", "online", "hotseat", "codex", "records"];
   const mods = await Promise.all(names.map(n => part(`./${n}.js`)));
-  names.forEach((n, i) => { app.parts[n] = mods[i]; Object.assign(SCREENS, mods[i].screens || {}); });
+  names.forEach((n, i) => { classic.parts[n] = mods[i]; Object.assign(classic.screens, mods[i].screens || {}); }); 
+  // the redrawn animals are for every version; the classic lords keep their faces
+  const was = classic.parts.portraits, drawn = await part("../v2/js/portraits.js"); if (was?.face && drawn.face) classic.parts.portraits = { ...was, crest: (crest, o) => drawn.face({ crest }, o?.mood), face: (m, mood, o) => !m?.rosterId && m?.crest ? drawn.face(m, mood) : was.face(m, mood, o) };
+  app.parts = { ...classic.parts }; Object.assign(SCREENS, classic.screens);
   app.scene = app.parts.scene.createScene?.($("#scene"), app) || nothing;
   app.fx = app.parts.fx.createFx?.($("#fx"), app) || nothing;
-  app.audio = app.parts.audio.createAudio?.(app) || nothing;
+  app.audio = classic.audio = app.parts.audio.createAudio?.(app) || nothing;
   app.parts.ai.install?.(ET);
   const still = () => document.documentElement.classList.toggle("still", app.reduced()); still(); settings.on(still);
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.app = app;   // for tests
   // progress kept elsewhere is worth a short wait; if it comes later, it shows on the title then
   const early = await Promise.race([backup.ready.then(() => true), new Promise(r => setTimeout(r, store.at() ? 600 : 1200, false))]);
+  await part("../v2/js/roster.js");   // the lords of the new campaigns, in case a saved game has them
+  const last = new URLSearchParams(location.search).get("version") || store.get("version", "classic"); if (last !== "classic") await app.setVersion(last);
   await app.go("title");
   if (!early) backup.ready.then(took => { if (took && (app.screen === "campaign" || ["title", "records"].includes(app.screen) && !app._close)) app.go(app.screen); });   // the map holds the old progress, and would save it over the newer
   app.parts.cards.preload?.();

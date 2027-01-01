@@ -124,7 +124,7 @@
 .mn-crests>div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .mn-crests label{position:relative;display:grid;justify-items:center;gap:8px;padding:5px 0;font-size:15px;line-height:1;color:var(--text-2);cursor:pointer}
 .mn-crests input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.mn-crests .mn-face{width:min(100% - 8px,62px);filter:brightness(.7)}
+.mn-crests .mn-face{width:min(100% - 8px,62px);filter:brightness(.85)}
 .mn-crests input:checked~.mn-face{filter:none;box-shadow:0 0 0 2px #0a0705,0 0 0 4px var(--brass-hi),0 0 16px 4px rgba(240,190,90,.45)}
 .mn-crests input:checked~span:last-child{color:var(--brass-hi)}
 .mn-slider{display:grid;grid-template-columns:1fr auto;font-size:18px}

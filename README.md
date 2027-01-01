@@ -14,6 +14,8 @@ There is nothing to install or build: it is a static page (`index.html`, `js/`, 
 - **Quick game**: 1 to 5 computer lords at three levels (squire, knight, king)
 - **Pass and play**: 2 to 6 people on one device
 - **Play online**: only where the page runs on claude.ai, which stores the shared tables
+- **Versions** (top left of the title): the classic game, and three others with the same rules, the same saves, readable cards,
+  redrawn lords, new music and two more campaigns. They differ in how the table works: `docs/V2.md`
 
 ## Changing a card or a rule
 
@@ -27,7 +29,7 @@ The rules live in `js/engine.js`. They began as version 131 of the playtest. Cha
 1. Edit the card in `CARDS` (and `COPIES`, or the other tables just below it) and raise `VERSION`, so that saved games from older rules start fresh.
 2. A new kind of effect also goes in `resolveCards()`. Add an `ev(...)` for it so that the reveal can show it.
 3. Replace the card's picture in `cards/` (440×669 WebP).
-4. Check the words that describe cards elsewhere: `js/codex.js` (rules), `js/cards.js` (tips), `js/tutorial.js`.
+4. Check the words that describe cards elsewhere: `js/codex.js` (rules), `js/cards.js` (tips), `js/tutorial.js`, and the card faces of the new versions: `FACE` in `v2/js/cards.js` (`tests/v2.test.mjs` plays every line against the engine).
 5. Run `npm test`. `tests/parity.test.mjs` compares the engine with the playtest's, so it will fail after a deliberate change:
    note the change at the top of that file, as was done for version 132.
 6. The bots read most of a card's effect from the tables, but the king was trained on today's cards. `tools/train-king/` has the training scripts.
@@ -38,5 +40,7 @@ The rules live in `js/engine.js`. They began as version 131 of the playtest. Cha
     node tools/simulate.mjs 3000 4    # how games are won, and by which faction (3000 games, 4 lords)
     node tools/arena.mjs              # bot levels against each other
     node tools/campaign-odds.mjs      # win rate of every campaign battle
+    node tools/campaign-odds-v2.mjs   # the same for the new versions' campaigns
+    python3 tools/cards-v2.py         # takes the printed cards apart for the new versions' card faces
 
 `docs/ARCHITECTURE.md` explains how the parts fit together.
