@@ -19,7 +19,7 @@ import { describe } from "../../js/battle.js";
 import { plan, goal } from "../../js/reveal.js";
 import { bark } from "../../js/barks.js";
 import { HotseatSession } from "../../js/hotseat.js";
-import { cardEl, statIcon } from "./cards.js";
+import { cardEl, statIcon, holdToInspect } from "./cards.js";
 
 const { INFO, FACTIONS } = ET;
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -258,9 +258,9 @@ export class Table {
   }
   run() {
     const on = { start: () => this.start(), choose: () => this.choose(), spectate: () => this.spectate(), reveal: e => this.reveal(e), buy: () => this.buying(), bought: e => this.bought(e), draw: e => this.draw(e), over: e => this.over(e), status: e => this.onStatus(e), seat: () => this.seatTurned(), resync: e => this.resync(e), handoff: e => this.handoff(e) };
-    const key = e => this.key(e), off = this.session.on(e => this.dead ? undefined : on[e.type]?.(e)); addEventListener("keydown", key); let raf = 0, size = ""; const ro = new ResizeObserver(() => { const s = this.root.clientWidth + "x" + this.root.clientHeight; if (s === size) return; size = s; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!this.dead) try { this.v.layout?.(); } catch (e) { console.error(e); } }); }); ro.observe(this.root);
+    const key = e => this.key(e), off = this.session.on(e => this.dead ? undefined : on[e.type]?.(e)); addEventListener("keydown", key); let raf = 0, size = ""; const ro = new ResizeObserver(() => { const s = this.root.clientWidth + "x" + this.root.clientHeight; if (s === size) return; size = s; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!this.dead) try { this.v.layout?.(); } catch (e) { console.error(e); } }); }); ro.observe(this.root); const unhold = holdToInspect(this.root, this.app);
     this.session.start();
-    return () => { this.dead = true; off?.(); removeEventListener("keydown", key); ro.disconnect(); cancelAnimationFrame(raf); for (const t of [...this.timers]) { clearTimeout(t.id); t.done(); } this.hush?.(); this.v.gone?.(); try { this.app.fx.clear(); } catch (e) {} };
+    return () => { this.dead = true; off?.(); unhold(); removeEventListener("keydown", key); ro.disconnect(); cancelAnimationFrame(raf); for (const t of [...this.timers]) { clearTimeout(t.id); t.done(); } this.hush?.(); this.v.gone?.(); try { this.app.fx.clear(); } catch (e) {} };
   }
 }
 export const mountTable = (root, app, params, View) => { const t = new Table(root, app, params, View); if (/^(localhost|127\.)/.test(location.hostname)) window.table = t; return t.run(); };

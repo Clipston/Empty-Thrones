@@ -31,4 +31,4 @@ def disc(card, cx, cy, r, name, size=None):
 for c, n in dict(strike="helmet", shield="castle", gather="chest").items(): disc(c, 220, 112, 73, n)
 for c, n in {"the-conquerors-throne": "throne-helmet", "the-castle-throne": "throne-castle", "the-chest-throne": "throne-chest"}.items(): disc(c, 220, 112, 73, n)
 for c in ("strike", "shield", "gather"): disc(c, 220, 288, 91, "move-" + c)
-disc("strike", 354, 87, 35, "cost-1"); disc("assassin", 354, 87, 35, "cost-2")
+disc("shield", 354, 87, 35, "cost-0"); disc("strike", 354, 87, 35, "cost-1"); disc("assassin", 354, 87, 35, "cost-2")

@@ -10,33 +10,41 @@ export const img = n => `${IMG}${n}.webp`;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const still = () => document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion:reduce)").matches;
 export const emblem = (n, cls = "") => `<img class="em ${cls}" src="${img(n)}" alt="" draggable="false">`;
-export const ICON = { h: `<i class="kh">${statIcon("heart")}</i>`, g: `<i class="kg">${statIcon("gold")}</i>`, S: emblem("move-strike"), D: emblem("move-shield"), G: emblem("move-gather") };
+const HEART = "M12 21C5.500 16 2 12.200 2 8a5.200 5.200 0 0 1 10-2.200A5.200 5.200 0 0 1 22 8c0 4.200-3.500 8-10 13z";
+const mark = (body, cls = "") => `<i class="${cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg></i>`;
+export const ICON = { h: `<i class="kh">${statIcon("heart")}</i>`, g: `<i class="kg">${statIcon("gold")}</i>`, S: emblem("move-strike"), D: emblem("move-shield"), G: emblem("move-gather"),
+  x: mark(`<path fill="currentColor" d="${HEART}"/><path d="M12.500 3.500 9 9l5.500 3L11 21.500" fill="none" stroke="#ecdcc0" stroke-width="2.600" stroke-linejoin="bevel"/>`, "kh"),
+  W: mark(`<path fill="currentColor" d="M4 18 2 6.500l6 4.300L12 4l4 6.800 6-4.300L20 18zM4.500 19.500h15V22h-15z"/>`, "kw"),
+  F: mark(`<path fill="currentColor" d="M12.500 1.500c1 4.500 6.500 6.500 6.500 13A7 7 0 0 1 5 15c0-3.200 1.700-5 3-7.200.6 1.500 1.200 2.400 2.200 2.900C9.800 7 10.500 4 12.500 1.500z"/>`, "kf") };
 
-// What each card does, as printed here. {h} heart, {g} gold, {S} Strike, {D} Shield, {G} Gather. tests/v2.test.mjs plays every line against the engine.
-const HIT = "Others lose 1 {h}", BLOCK = "Blocks every {S}", TAKE = "Gain 2 {g}";
+// What each card does: the printed wording, with the move's own rule first and symbols for the words that repeat.
+// {S} Strike, {D} Shield, {G} Gather, {x} a heart lost (damage), {h} a heart gained or held, {g} gold.
+// "(…" is a smaller aside; "?when|then" is a condition and what it gives; "!…" is how a Throne wins. tests/v2.test.mjs plays every line against the engine.
+const HIT = "Each other player loses 1 {x}", BLOCK = "You lose no {h} this turn", TAKE = "Gain 2 {g}";
 export const FACE = {
-  "Strike": [HIT], "Shield": [BLOCK], "Gather": [TAKE],
-  "Assassin": [HIT, "{D} can’t block it", TAKE],
-  "Battle Standard": [BLOCK, "Your {S} hit for 1 more {h}"],
-  "Plunder": [TAKE, "With {S}: 1 more {g}"],
-  "The Conqueror's Throne": [TAKE, "!Deal one lord 2 damage"],
-  "Levy": [HIT, "With another card: 2 {g}"],
-  "The Castle Throne": [HIT, "!End 3 {h} ahead of everyone"],
+  "Strike": [HIT, "(unless they play a {D}"], "Shield": [BLOCK, "(except from cards you can’t block"], "Gather": [TAKE],
+  "Assassin": [HIT, "A {D} can’t block this", TAKE],
+  "Battle Standard": [BLOCK, "Each of your {S} deals 1 additional {x}"],
+  "Plunder": [TAKE, "?If played with a {S}|Gain 1 additional {g}"],
+  "The Conqueror's Throne": [TAKE, "!If you dealt 2 {x} to a player, you win"],
+  "Levy": [HIT, "?If played with another card|Gain 2 {g}"],
+  "The Castle Throne": [HIT, "!If you have 3 more {h} than each other player, you win"],
   "Infirmary": [BLOCK, "Gain 2 {h}"],
-  "Harvest": [TAKE, "With {S} or another {G}: 1 {h}"],
-  "Hired Blades": ["With another {S}: others lose 10 {h}", "Alone: nothing"],
-  "Toll Gate": [BLOCK, "Gain 3 {g}", "Discard a card"],
-  "The Chest Throne": [BLOCK, "!End with 15 {g}"],
-  "War Loan": [TAKE, "With another {G}: 3 more {g}"],
+  "Harvest": [TAKE, "?If played with a {S} or another {G}|Gain 1 {h}"],
+  "Hired Blades": ["?If played with another {S}|Each other player loses 10 {x}", "?Without another {S}|No damage"],
+  "Toll Gate": [BLOCK, "Gain 3 {g}", "Discard a card from your hand if you are able to"],
+  "The Chest Throne": [BLOCK, "!If you have 15+ {g}, you win"],
+  "War Loan": [TAKE, "?If played with another {G}|Gain 3 additional {g}"],
 };
-export const rich = t => esc(t).replace(/(\S+) \{([hg])\}/g, `<span class="nb">$1 {$2}</span>`).replace(/\{([SDG])\}:/g, `<span class="nb">{$1}:</span>`).replace(/\{(\w)\}/g, (m, k) => ICON[k] || m);
+export const rich = t => esc(t).replace(/(\S+) \{([hgx])\}([,.]?)/g, `<span class="nb">$1 {$2}$3</span>`).replace(/\{([SDG])\}:/g, `<span class="nb">{$1}:</span>`).replace(/\{(\w)\}/g, (m, k) => ICON[k] || m);
 const shortName = n => n.replace(/^The /, "");
-const line = t => t[0] === "!" ? `<p class="win"><b>Win</b> ${rich(t.slice(1))}</p>` : `<p>${rich(t)}</p>`;
+const line = t => { const [a, b] = t.slice(1).split("|");
+  return t[0] === "!" ? `<p class="win"><small>${ICON.W}At end of turn</small>${rich(a)}</p>` : t[0] === "?" ? `<p class="when"><small>${rich(a)}</small>${rich(b)}</p>` : t[0] === "(" ? `<p class="aside">${rich(a)}</p>` : `<p>${rich(t)}</p>`; };
 function faceHtml(name) {
   const c = INFO[name], f = c.fac.toLowerCase(), m = c.move.toLowerCase(), n = shortName(name);
   return `<span class="kc-obj f-${f} m-${m}${c.throne ? " throne" : ""}"><img class="kc-bg" src="${img("face-" + f)}" alt="" draggable="false">
-    ${emblem(c.throne ? "throne-" + f : f, "kc-fac")}${emblem("move-" + m, "kc-move")}${c.pc ? emblem("cost-" + c.pc, "kc-cost") : ""}
-    <span class="kc-sheet${FACE[name].length < 2 ? " one" : ""}"><b class="kc-name${n.length > 13 ? " long" : ""}">${esc(n).replace("&#39;", "’")}</b>${FACE[name].map(line).join("")}</span>${c.oneUse ? `<span class="kc-once">One use</span>` : ""}</span>`;
+    ${emblem(c.throne ? "throne-" + f : f, "kc-fac")}${emblem("move-" + m, "kc-move")}${emblem("cost-" + c.pc, "kc-cost")}
+    <span class="kc-sheet${c.start ? " first" : ""}"><b class="kc-name${n.length > 15 ? " long" : ""}">${esc(n).replace("&#39;", "’")}</b><span class="kc-text">${FACE[name].map(line).join("")}</span>${c.oneUse ? `<span class="kc-once">${ICON.F}After played:<br>Remove from the game</span>` : c.start ? `<span class="kc-once start">Starting card</span>` : ""}</span></span>`;
 }
 function shell(cls, { button } = {}) { const e = document.createElement(button ? "button" : "div"); e.className = "kc " + cls; if (button) e.type = "button"; else e.setAttribute("role", "img"); return e; }
 
@@ -68,4 +76,15 @@ export async function flip(el, name, ms = 320) {
 // a closer look: the card alone, as large as the screen allows
 export function inspect(name, app) { const e = cardEl(name); e.style.setProperty("--card-w", "min(320px,76vw,58vh)"); const d = document.createElement("div"); d.className = "kc-look"; d.append(e); d.insertAdjacentHTML("beforeend", `<button class="btn" data-close="ok">Close</button>`); return app.modal(d, { cls: "kc-lookbox" }); }
 export function attachInspect() {}
-export function preload() { for (const n of ["face-helmet", "face-castle", "face-chest", "helmet", "castle", "chest", "throne-helmet", "throne-castle", "throne-chest", "move-strike", "move-shield", "move-gather", "cost-1", "cost-2"]) { const i = new Image(); i.src = img(n); } }
+// press and hold (or right-click) any card inside `root` for that closer look; the press then doesn't count as a tap. Returns how to stop
+export function holdToInspect(root, app) {
+  let t = 0, at = null, held = false; const stop = () => { clearTimeout(t); at = null; }, face = e => e.target.closest?.(".kc-face[data-card]");
+  const look = name => { stop(); held = true; app.haptic?.(); inspect(name, app); }, on = {
+    pointerdown: e => { held = false; stop(); const c = face(e); if (!c || e.button) return; at = [e.clientX, e.clientY]; t = setTimeout(() => look(c.dataset.card), 420); },
+    pointermove: e => { if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 10) stop(); }, pointercancel: stop,
+    click: e => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } },
+    contextmenu: e => { const c = face(e); if (!c) return; e.preventDefault(); if (!held) look(c.dataset.card); } };
+  const up = () => { stop(); setTimeout(() => held = false, 60); }; addEventListener("pointerup", up, true);   // it may be let go over the closer look
+  for (const k in on) root.addEventListener(k, on[k], true); return () => { stop(); removeEventListener("pointerup", up, true); for (const k in on) root.removeEventListener(k, on[k], true); };
+}
+export function preload() { for (const n of ["face-helmet", "face-castle", "face-chest", "helmet", "castle", "chest", "throne-helmet", "throne-castle", "throne-chest", "move-strike", "move-shield", "move-gather", "cost-0", "cost-1", "cost-2"]) { const i = new Image(); i.src = img(n); } }
