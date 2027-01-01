@@ -19,8 +19,8 @@ const AT = {
   hearts: i => hook(`[data-seat="${i}"] .hearts`, `[data-seat="${i}"]`),
   gold: i => hook(`[data-seat="${i}"] .gold`, `[data-seat="${i}"]`),
   seat: i => hook(`[data-seat="${i}"]`),
-  hand: hook(".hand .card", ".hand"),
-  card: name => hook(`.hand .card[data-card="${name}"]`),
+  hand: hook(".hand .card", ".hand [data-card]", ".hand"),
+  card: name => hook(`.hand [data-card="${name}"]`),
   play: hook("[data-act=play]", ".play-btn"),
   deck: f => hook(`[data-deck="${f}"]`),
   decks: hook("[data-deck]"),
@@ -189,8 +189,8 @@ export const LESSONS = [
 ];
 
 export class TutorialSession extends Session {
-  constructor(app) {
-    super("tutorial"); this.app = app; this.open = null;
+  constructor(app, lessons = LESSONS) {
+    super("tutorial"); this.app = app; this.open = null; this.lessons = lessons;
     const s = settings.all();
     this.metas = [{ name: s.name, crest: s.crest, you: true, bot: false }, ...["garrick", "osric"].map(id => ({ ...ROSTER[id], rosterId: id, bot: true }))];
     this.g = ET.newGame(this.metas.map(m => m.name), { seed: 131 });
@@ -217,7 +217,7 @@ export class TutorialSession extends Session {
   async start() {
     this.coach = new Coach(this.app, { onSkip: () => this.skip() });
     await this.emit("start");
-    for (const L of LESSONS) { if (this.dead) return; await this.lesson(L); }
+    for (const L of this.lessons) { if (this.dead) return; await this.lesson(L); }
   }
   // the words around a step; if the player leaves meanwhile, whatever is left never runs
   async say(fn) { if (fn && !this.dead) await fn(this.coach, this); }
@@ -272,6 +272,7 @@ export class TutorialSession extends Session {
     return p;
   }
 }
+export { AT, both, only };
 const rank = (order, c) => { const i = order.indexOf(c); return i < 0 ? 99 : i; };
 
 // ---------- the pages before and after ----------

@@ -1,0 +1,36 @@
+/* The readable card. Sizes inside are in cqw (1% of the card's width), so a card looks the same at every size. */
+@font-face{font-family:"ET Crimson";font-weight:600;font-display:swap;src:url(../fonts/crimson-text-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"ET Crimson";font-weight:700;font-display:swap;src:url(../fonts/crimson-text-latin-700-normal.woff2) format("woff2")}
+.kc{position:relative;display:block;width:var(--card-w,120px);aspect-ratio:440/669;padding:0;border:0;background:none;color:#241709;container-type:inline-size;text-align:center;font-family:"ET Crimson","Crimson Text",Georgia,serif;flex:none}
+.kc-obj{position:absolute;inset:0;border-radius:4.3cqw;overflow:hidden;display:block;background:#1b1917;box-shadow:0 2cqw 4cqw rgba(0,0,0,.5),0 .6cqw 1.2cqw rgba(0,0,0,.6);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,filter .2s}
+.kc-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.kc .em{display:inline-block;border-radius:50%}
+.kc-fac{position:absolute;left:8cqw;top:8cqw;width:25cqw}
+.kc-move{position:absolute;left:50%;top:9.500cqw;width:38cqw;margin-left:-19cqw;filter:drop-shadow(0 1cqw 1.200cqw rgba(0,0,0,.45))}
+.kc-cost{position:absolute;right:7cqw;top:8cqw;width:21cqw}
+.kc-sheet{position:absolute;left:6cqw;right:6cqw;top:58.500cqw;bottom:7cqw;display:flex;flex-direction:column;align-items:center;gap:2.600cqw}
+.kc-name{font-weight:700;font-size:13.400cqw;line-height:1;letter-spacing:-.01em}
+.kc-name.long{font-size:10.200cqw;line-height:1.260;letter-spacing:-.025em;white-space:nowrap}
+.kc-sheet p{margin:0;font-weight:700;font-size:11.400cqw;line-height:1.120;text-wrap:balance}
+.kc-sheet p+p{padding-top:2.600cqw;position:relative}
+.kc-sheet p+p::before{content:"";position:absolute;left:50%;top:0;width:16cqw;margin-left:-8cqw;border-top:max(1px,.5cqw) solid #8b6d45}
+.kc-sheet.one{gap:6cqw;padding-top:3cqw}.kc-sheet.one .kc-name{font-size:17cqw}.kc-sheet.one p{font-size:14.500cqw}
+.kc-sheet .nb{white-space:nowrap}
+.kc-sheet i{display:inline-block;font-style:normal;line-height:0;vertical-align:-.12em}
+.kc-sheet i svg{width:1em;height:1em;display:block}
+.kc-sheet .kh{color:#b3261c}.kc-sheet .kg{color:#a87413}
+.kc-sheet .em{width:1.450em;height:1.450em;vertical-align:-.38em}
+.kc-sheet .win{color:#5a1408}.kc-sheet .win b{display:block;font-size:1.250em;line-height:1}
+.kc-once{position:absolute;left:0;right:0;bottom:5.200cqw;font-weight:600;font-size:10cqw;line-height:1;color:#6a4c28}
+.kc .throne{box-shadow:0 2cqw 4cqw rgba(0,0,0,.5),0 0 0 1.400cqw #d9b65c}
+/* too small to read: emblems and a name */
+.kc.mini .kc-fac,.kc.mini .kc-cost,.kc.mini .kc-once,.kc.mini p{display:none}
+.kc.mini .kc-move{top:5cqw;width:48cqw;margin-left:-24cqw}
+.kc.mini .kc-sheet{justify-content:center;top:60cqw}
+.kc.mini .kc-name,.kc.mini .kc-name.long{white-space:normal;font-size:20cqw;line-height:.980;text-wrap:balance}
+.kc.mini .kc-name.long{font-size:17cqw}
+.kc-back .kc-obj svg{position:absolute;left:26%;top:32%;width:48%;color:#6b5a3a}
+.kc-back.plain .kc-obj{background:#2a231d;box-shadow:inset 0 0 0 1.600cqw #15110e,inset 0 0 0 2.400cqw #5c4a29,0 2cqw 4cqw rgba(0,0,0,.5)}
+.kc:focus-visible{outline:none}.kc:focus-visible .kc-obj{outline:3px solid #fff3cf;outline-offset:3px}
+.kc.disabled .kc-obj{filter:brightness(.55) saturate(.5)}
+.kc-lookbox{background:none!important;width:auto!important;overflow:visible!important}.kc-look{display:grid;justify-items:center;gap:20px}

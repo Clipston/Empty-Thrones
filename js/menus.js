@@ -274,6 +274,7 @@ export async function openPause(app) {
   }
 }
 
+export { identity, settingsBody };
 export const screens = { title, setup, settings: settingsScreen, results };
 
 /* ---------- the wordmark: IM Fell English SC letters as outlines, struck in brass ---------- */

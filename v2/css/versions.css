@@ -1,0 +1,11 @@
+/* The button at the top left of the title, and the page where a version is chosen */
+.screen .vr-open{position:absolute;z-index:3;left:12px;top:calc(12px + var(--safe-t));min-height:44px;padding:8px 16px;border:0;border-radius:8px;font:400 19px/1 var(--display);color:var(--brass-hi);background:rgba(20,15,11,.72);box-shadow:inset 0 0 0 1.5px var(--brass-lo)}
+@media (hover:hover){.screen .vr-open:hover{background:#2b211a}}
+.vr-box{width:min(880px,100%)!important}
+.vr-list{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0 18px}
+.vr-list button{display:grid;gap:10px;justify-items:center;padding:0 0 4px;border:0;background:none;color:var(--text);font:400 21px/1.1 var(--display)}
+.vr-list img{display:block;width:100%;aspect-ratio:390/700;object-fit:cover;object-position:top;border-radius:8px;box-shadow:0 0 0 2px #000,0 0 0 4px var(--brass-lo)}
+.vr-list [aria-pressed=true]{color:var(--brass-hi)}.vr-list [aria-pressed=true] img{box-shadow:0 0 0 2px #000,0 0 0 5px var(--brass-hi)}
+@media (hover:hover){.vr-list button:hover img{filter:brightness(1.12)}}
+@media (max-width:640px){.vr-list{grid-template-columns:1fr 1fr}.vr-list img{aspect-ratio:390/520}}
+@media (max-height:520px){.vr-list{margin:10px 0}.vr-list img{aspect-ratio:390/360}}
