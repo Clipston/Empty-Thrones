@@ -1,29 +1,26 @@
-"""Does the writing agree with itself? Chord shapes against their names, grooves against the bar, and semitone clashes that are held on a beat."""
+"""Does the writing agree with itself? Semitone clashes that are held on a beat, within a track and between the layers of a hall; and notes outside what an instrument can play.
+python check.py [names...]"""
 import sys, collections
-from score import *
-N = "C C# D Eb E F F# G G# A Bb B".split(); nm = lambda m: N[m % 12] + str(m // 12 - 1)
-SPELL = {"Em": "E G B", "Em7": "E G B D", "Em9": "E G B F#", "B/D#": "B D# F#", "B/D#h": "B D# F#", "G/D": "G B D", "A/C#": "A C# E", "Cmaj7": "C E G B", "C": "C E G", "Cadd9": "C E G D", "G/B": "G B D", "G": "G B D", "Am9": "A C E G B", "Am": "A C E", "Am7": "A C E G", "D/F#": "D F# A", "D": "D F# A", "Dsus": "D G A", "Bsus": "B E F#", "B7": "B D# F# A", "E": "E G# B", "A": "A C# E", "Asus": "A D E B", "C#m7": "C# E G# B"}
-bad = 0
-for book, name in ((CH, "low"), (HI, "high"), (FIVE, "two fingers")):
-    for c, sh in book.items():
-        got = {m % 12 for _, m in (sh if book is FIVE else notes_of(sh))}; want = {midi(x + "4") % 12 for x in SPELL[c].split()}
-        if not got <= want or (book is CH and root(c) % 12 != min(m for _, m in notes_of(sh)) % 12): bad += 1; print("  chord", name, c, [N[g] for g in got], "should be", SPELL[c])
-for k, g in GROOVE.items():
-    for p, row in g.items():
-        if len(row) != 16: bad += 1; print("  groove", k, p, len(row))
-SKIP = ("kit", "toms", "cymbals")
-def clashes(tracks, bars):
-    ev = [(t.name.replace("table-", ""), p, e, t.bars * 4) for t in tracks for p, l in t.parts.items() if p not in SKIP for e in l]; out = collections.Counter(); where = collections.defaultdict(list)
-    for beat in range(bars * 4):
-        on = {(tn + "/" + p, e["m"]) for tn, p, e, L in ev if e["at"] <= beat % L + .05 and e["at"] + e["dur"] > beat % L + .7}
+from build import pieces
+N = "C C# D Eb E F F# G Ab A Bb B".split(); nm = lambda m: N[m % 12] + str(m // 12 - 1)
+RANGE = {"violins": (55, 91), "violas": (48, 84), "cellos": (36, 74), "basses": (28, 55), "violin": (55, 96), "horns": (36, 77), "trombones": (36, 68), "tuba": (28, 58), "trumpets": (54, 84), "oboe": (58, 88), "clarinet": (50, 88), "flute": (60, 94), "bassoon": (34, 72), "duduk": (52, 77), "harp": (28, 100), "guitar": (38, 83), "choir": (40, 84), "timpani": (37, 55), "tranh": (46, 84)}
+def clashes(tracks):
+    ev = [(t.name, p, e, t.bars * t.beats) for t in tracks for p, l in t.parts.items() if t.cfg[p]["who"][0] != "drums" for e in l]; out = collections.Counter(); where = collections.defaultdict(list)
+    for beat in range(tracks[0].bars * tracks[0].beats):
+        on = {(tn.split("-")[-1] + "/" + p, e["m"]) for tn, p, e, L in ev if e["at"] <= beat % L + .05 and e["at"] + e["dur"] > beat % L + .7}
         for a in on:
             for c in on:
-                if a[1] < c[1] and (c[1] - a[1]) in (1, 13): k = (a[0], c[0]); out[k] += 1; where[k].append(f"{beat // 4 + 1}.{beat % 4 + 1} {nm(a[1])}-{nm(c[1])}")
-    for k, n in out.most_common(14): print("  ", n, k, where[k][:7])
+                if a[1] < c[1] and (c[1] - a[1]) in (1, 13): k = (a[0], c[0]); out[k] += 1; where[k].append(f"{beat // tracks[0].beats + 1}.{beat % tracks[0].beats + 1} {nm(a[1])}-{nm(c[1])}")
+    for k, n in out.most_common(12): print("  ", n, k, where[k][:6])
     return sum(out.values())
 if __name__ == "__main__":
-    T = {t.name: t for t in [*all_tracks(), after()]}; S = [T["table-" + k] for k in ("calm", "stir", "drive", "blaze")]
-    for n in ("title", "campaign", "victory", "after", "defeat"): print(n); print("  total", clashes([T[n]], T[n].bars))
-    print("table"); print("  total", clashes(S, 32))
-    for h in ("iron", "stone", "gold"): print("table-calm + hall-" + h); print("  total", clashes([S[0], T["hall-" + h]], 32))
+    A = pieces(); want = sys.argv[1:]; groups = collections.defaultdict(list); [groups[n.split("-")[0] if n.endswith(("-calm", "-stir", "-storm")) else n].append(t) for n, t in A.items()]; bad = 0
+    for g, ts in groups.items():
+        if want and g not in want: continue
+        assert len({(t.period, t.bars, t.beats) for t in ts}) == 1, g + ": layers of one hall must be equally long"; print(g, f"{ts[0].period:.1f}s, {ts[0].bars} bars"); print("   held clashes:", clashes(ts))
+        for t in ts:
+            for p, l in t.parts.items():
+                lo, hi = RANGE.get(t.cfg[p]["who"][0].split(" ")[0], (0, 127)); out = [f"{nm(e['m'])} at bar {int(e['at'] // t.beats) + 1}" for e in l if t.cfg[p]["who"][0] != "drums" and not lo <= e["m"] <= hi]
+                if out: bad += 1; print("   out of range:", t.name, p, out[:6])
+                if any(e["at"] >= t.bars * t.beats + .01 or e["at"] < 0 for e in l): print("   past the last bar:", t.name, p)
     sys.exit(bad > 0)

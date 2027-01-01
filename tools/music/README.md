@@ -1,37 +1,48 @@
 # The music of Empty Thrones
 
-**The Winding Stair**: it climbs. One guitar picked with the fingers, over a bass that walks down by half steps. Then recorders. Then an electric twelve-string and a bass guitar. Then, late, the drums. Then everything, and a lead guitar. E minor, four in a bar.
-It has the shape of "Stairway to Heaven", which the designer asked for, and none of its notes: the tune, the picking, the harmony and the solo are this game's own. Keep it that way.
+The designer asked for music made after the film score of **Gladiator**, different in every area, that rises with the danger. This is that kind of orchestra and none of that film's notes: every tune here is the game's own. Keep it that way.
+
+| where | piece | its world |
+|---|---|---|
+| title, menus | `title` | a duduk in an empty hall, then everybody, then the empty hall. D minor |
+| the great table (quick games, online, pass and play) | `table` | slow and solemn; the beats fall into threes, so it can ride. D minor |
+| iron halls | `iron` | fire and soldiers: a battle waltz, anvils, low brass |
+| stone halls | `stone` | moonlight and fog: voices far off, a lament, a great slow march |
+| gold halls | `gold` | a southern market: Spanish guitar, dan tranh, darbuka |
+| the Regent's hall, and every boss | `regent` | an emperor who smiles: organ, bells, an empire on the march |
+| campaign maps | `campaign` | one each: the road to the Vacant Seat, the Long Walk home, a Night in the Kitchens |
+| the end | `ending` | victory and the quiet bars after it, defeat |
 
 | file | what it does |
 |---|---|
-| `score.py` | the tunes, the harmony, the hands (picking, strumming, riffs, grooves) and every arrangement, as data |
-| `samples.py` | the recordings, and how far each is out of tune |
-| `band.py` | the players: strings that sound one note at a time, hands that drift, a valve amplifier and its speakers, a kit heard by its microphones |
-| `mix.py` | the plate, the studio floor, channel strips, the crushed room microphones, tape, loudness |
-| `check.py` | chord shapes against their names, and semitone clashes held on a beat (major sevenths and ninths are meant) |
-| `build.py` | renders `v2/audio/*.mp3` |
-| `measure.py` | octave balance, stereo and loudness, by part and by section, and of the table at each tension |
+| `pieces/*.py` | the music, one file for each area: tunes, harmony, who plays what, as data |
+| `pen.py` | the notation and the hands: tunes, chords, voice leading, figures, drum bars |
+| `strips.py` | where the strings sit |
+| `samples.py` | the recordings by instrument and dynamic, and how far each is out of tune. Run it to list them |
+| `orchestra.py` | the players: bows that slide and lean, sections that are never quite together, the duduk, the voices, the drums |
+| `mix.py` | the rooms (a large church, an arena, a wooden chamber), channel strips, loudness |
+| `check.py` | semitone clashes held on a beat, and notes an instrument doesn't have |
+| `build.py` | renders `v2/audio/*.mp3`; `--js` writes the loops' lengths into `v2/js/audio.js` |
+| `measure.py` | octave balance, stereo, loudness by part and section, whether every note sounds as written, and each hall at each tension |
 | `sfx.py` | renders `v2/audio/sfx.mp3` and writes its table into `v2/js/audio.js` |
 
 ## At the table
-Four recordings of the same 32 bars fit on top of each other: `calm` (guitar, recorders), `stir` (twelve-string, bass), `drive` (drums, strumming), `blaze` (electric guitars, solo). `v2/js/tension.js` says how tense the game is; `CLIMB` in `v2/js/audio.js` says who plays at what tension. They change on a bar line. Each campaign hall lays its own colour over them.
-The `win` sound is a fill of 1.2 s that lands on the victory's first beat.
+Every hall's piece is three recordings of the same bars that fit on top of each other: `calm` (always), `stir` (short strings, hand drums), `storm` (brass, war drums, everybody). `v2/js/tension.js` says how tense the game is; `CLIMB` in `v2/js/audio.js` says who plays at what tension. They change on a bar line.
+The `win` sound is a run of 1.2 s that lands on the victory's first beat. Sounds with a pitch are D and A: every hall's scale has both.
 
 ## Run
-Linux, Python 3.11+, 8 GB of memory. About a minute for the music and ten seconds for the sounds; parts that have not changed come from a cache in `dev/audio/`.
+Linux, Python 3.11+, 8 GB of memory, a few minutes. Parts that have not changed come from a cache in `dev/audio/`.
 
     apt-get install lame; tools/music/fetch.sh
-    python3 -m venv dev/audio/venv && dev/audio/venv/bin/pip install numpy scipy soundfile pedalboard pyloudnorm
+    python3 -m venv dev/audio/venv && dev/audio/venv/bin/pip install numpy scipy soundfile pedalboard pyloudnorm matplotlib
     cd tools/music; export PYTHONDONTWRITEBYTECODE=1
     ../../dev/audio/venv/bin/python check.py
-    ../../dev/audio/venv/bin/python build.py            # or: build.py title table-calm
+    ../../dev/audio/venv/bin/python build.py --js            # or: build.py iron title
     ../../dev/audio/venv/bin/python sfx.py
-    ../../dev/audio/venv/bin/python measure.py
+    ../../dev/audio/venv/bin/python measure.py iron --pic
 
-Another folder of recordings: set `ET_SAMPLES`. If a loop's length changes, change `LOOP` (and `BAR`, or `AFTER` for the victory) in `v2/js/audio.js`.
-Bars are kept to whole multiples of 1/300 s, so they are a whole number of samples at 44.1 and 48 kHz.
+`ET_SAMPLES`: another folder of recordings. `ET_WORKERS`: fewer processes. Bars are whole multiples of 1/300 s, so they are a whole number of samples at 44.1 and 48 kHz.
 
 ## Licences
-The tunes, arrangements, amplifier, speakers and rooms were made for this game. Every recorded note is public domain (CC0), so nothing needs to be credited; thanks all the same to
-Meta Open Sound (steel-string guitar, Jazz Bass), FreePats (Fender electric guitar), Versilian Community Sample Library (baroque recorders) and Virtuosity Drums by Versilian Studios and Karoryfer Samples.
+The tunes, arrangements, rooms, voices and the duduk were made for this game. Every recorded note is public domain (CC0), so nothing needs to be credited; thanks all the same to
+Versilian Studios (VSCO 2 Community Edition and the Versilian Community Sample Library: strings, brass, winds, harp, organ, drums, metal) and FreePats (Spanish classical guitar).

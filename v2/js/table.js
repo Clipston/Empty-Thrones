@@ -244,7 +244,7 @@ export class Table {
     for (const [who, what, chance] of [[row(x => x.out), "out", 1], [row(x => x.cards.some(c => INFO[c].throne)), "throne", .9], [ev.find(e => e.type === "hit" && e.to === me && !e.pierce && lord(e.from))?.from, "hit", .6], [row(x => x.taken && !x.out), "hurt", .5], [ev.find(e => e.type === "block" && e.from === me && lord(e.to))?.to, "block", .6], [row(x => x.g1 >= 10), "rich", .4]]) if (who != null) return this.bark(what, chance, who);
   }
   music() {
-    const a = this.app.audio, m = this.session.battle?.mood || "table"; if (this.hall !== m) { this.hall = m; this.app.scene.set(m); a.hall?.(["iron", "stone", "gold"].includes(m) ? m : null); } a.music("table");
+    const a = this.app.audio, m = this.session.battle?.mood || "table"; if (this.hall !== m) { this.hall = m; this.app.scene.set(m); } a.music("table", m);
     a.intensity?.(tension(this.g, this.seat, { secret: this.session.mode !== "hotseat", shown: p => ({ h: this.h[p.id], g: this.gold[p.id] }) }));   // on one device everyone hears it
   }
 

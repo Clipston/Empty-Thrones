@@ -527,7 +527,7 @@ export function resume(app, saved) {
 // ---------- the screen ----------
 async function campaign(root, app, params = {}) {
   const o = params.outcome; let saga = o?.saga || (SAGAS[params.saga] ? params.saga : current()), S = SAGAS[saga], p = load(saga), kind = null, live = true, busy = false;
-  const quiet = () => { app.scene.set("quiet"); app.audio.music("campaign"); };
+  const quiet = () => { app.scene.set("quiet"); app.audio.music("campaign", saga); };
   root.innerHTML = `<header class="cv-top"><button class="btn quiet cv-back">Back</button><nav class="cv-tabs" aria-label="Campaigns">${Object.values(SAGAS).map(s => `<button type="button" data-saga="${s.id}" aria-label="${s.name}">${s.tab}</button>`).join("")}</nav>
       <button class="btn cv-titles"><span class="cv-who"></span>${wax("won", true)}<b class="cv-count"></b></button></header>
     <div class="cp-frame" tabindex="-1"><div class="cp-map"></div></div>`;
@@ -543,7 +543,7 @@ async function campaign(root, app, params = {}) {
     $(".cv-titles").setAttribute("aria-label", `${title()}. ${sealsNow()} seals. Titles`);
   }
   function open(id) {
-    saga = id; S = SAGAS[id]; p = load(id); if (S.night) p.here = hereNow(); store.set("campaign.tab", id); kind = null; header(); layout(); showPlace(hereNow());
+    saga = id; S = SAGAS[id]; p = load(id); app.audio.music("campaign", id); if (S.night) p.here = hereNow(); store.set("campaign.tab", id); kind = null; header(); layout(); showPlace(hereNow());
     map.classList.remove("turn"); map.offsetWidth; map.classList.add("turn"); opening();
   }
   async function opening() { if (p.seen.intro) return; p.seen.intro = 1; save(saga, p); const id = saga; await talk(S.story.intro); if (live && saga === id && !S.night && saga !== "seat") { const first = S.battles[0]; if (!p.won[first.id]) glow([first]); } }
