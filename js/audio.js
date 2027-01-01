@@ -13,7 +13,7 @@ const TRACKS = ["title", "table", "campaign", "victory", "defeat"];
 const TICK = 0.1;
 const SPRITE = { tap: [[0.4, 0.2695], [0.739, 0.27], [1.079, 0.2681], [1.417, 0.27]], select: [[1.757, 0.56], [2.387, 0.56]], deselect: [[3.017, 0.3495], [3.436, 0.3499]], deal: [[3.856, 0.4], [4.326, 0.3997], [4.796, 0.4], [5.266, 0.4]], flip: [[5.736, 0.4144], [6.22, 0.4151], [6.705, 0.4155], [7.191, 0.4134]], strike: [[7.674, 1.8932], [9.637, 1.8951], [11.602, 1.8935], [13.565, 1.8939]], pierce: [[15.529, 1.8157], [17.415, 1.895]], block: [[19.38, 1.8], [21.25, 1.8], [23.12, 1.7999]], coin: [[24.99, 1.1661], [26.226, 1.2326], [27.529, 1.1655], [28.765, 1.3]], coins: [[30.135, 1.632], [31.837, 1.6476], [33.555, 1.65]], heal: [[35.275, 3.2871]], hurt: [[38.632, 1.8], [40.502, 1.8], [42.372, 1.8]], knockout: [[44.242, 3.7]], burn: [[48.012, 1.8965], [49.978, 1.8932]], buy: [[51.941, 1.6], [53.611, 1.6]], shuffle: [[55.281, 0.95], [56.301, 0.95]], throne: [[57.321, 4.7]], win: [[62.091, 3.7]], lose: [[65.861, 4.0739]], error: [[70.005, 0.42]], turn: [[70.495, 2.4986], [73.064, 2.5]], lock: [[75.634, 1.3], [77.004, 1.3]], page: [[78.374, 0.4986], [78.943, 0.5004], [79.513, 0.4961]], achievement: [[80.079, 3.8965]], drum: [[84.046, 2.1316], [86.248, 2.1811], [88.499, 2.1885]], throneSoft: [[90.757, 2.0], [92.827, 2.0]] };
 const TUNED = new Set(["select", "strike", "pierce", "block", "coin", "coins", "heal", "hurt", "knockout", "buy", "throne", "throneSoft", "win", "lose", "turn", "lock", "achievement"]);      // these keep their pitch
-const DUCK = { throne: [0.3, 2.8], throneSoft: [0.65, 0.9], win: [0.3, 1.1], knockout: [0.4, 1.6], lose: [0.35, 1.8], achievement: [0.6, 1.5] };   // music level, for how long
+const DUCK = { throne: [0.3, 2.8], throneSoft: [0.8, 0.6], win: [0.3, 1.1], knockout: [0.4, 1.6], lose: [0.35, 1.8], achievement: [0.6, 1.5] };   // music level, for how long
 const VOICES = 18;
 
 const url = name => new URL(`../audio/${name}.mp3`, import.meta.url).href;
@@ -123,6 +123,7 @@ export function createAudio(app) {
     if (name === "coin" && size > 1) who = "coins";
     if (who === "coins") { o.gain = 0.9 + 0.05 * Math.min(more, 6); for (let i = 0; i < Math.min(6, Math.round(more)); i++) one(sprite, "coin", t + 0.07 + i * (0.05 + Math.random() * 0.03), { rate: pitch * [1, 4 / 3, 3 / 2, 3 / 4][i % 4], gain: 0.55, pan: Math.random() * 0.8 - 0.4 }); }
     if (["strike", "pierce", "hurt", "block", "burn", "drum"].includes(name)) { o.gain = Math.min(1.7, 0.92 + 0.13 * more); if (!TUNED.has(name)) o.rate = pitch * (1 - 0.022 * Math.min(more, 5)); if (size >= 3 && name !== "drum" && name !== "burn") one(sprite, "drum", t + (name === "strike" ? 0.085 : 0.01), { rate: 0.94, gain: Math.min(0.9, 0.3 + 0.1 * more) }); }
+    if (name === "throneSoft") o.gain = 0.42;      // a Throne everyone has met: well under the others
     one(sprite, who, t, o);
     const big = DUCK[name]; if (big) { glide(duck.gain, big[0], t, 0.05); duck.gain.setTargetAtTime(1, t + big[1], 0.5); }
     if (name === "win" || name === "lose") heard = { name, at: t };
