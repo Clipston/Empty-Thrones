@@ -10,7 +10,7 @@ and the last lord standing wins, unless someone meets the goal of a Throne first
 There is nothing to install or build: it is a static page (`index.html`, `js/`, `css/`, `cards/`, `img/`, `audio/`, `icons/`), so any static host will do.
 
 - **Learn to play**: a short lesson on the real table
-- **Campaign**: The Vacant Seat (three halls, then the Regent), The Long Walk, and One Night in the Kitchens
+- **Campaign**: The Vacant Seat (three halls, then the Regent), The Long Walk, and One Night in the Kitchens. Each has more to it than it lets on
 - **Quick game**: 1 to 5 computer lords at three levels (squire, knight, king)
 - **Pass and play**: 2 to 6 people on one device
 - **Play online**: only where the page runs on claude.ai, which stores the shared tables
@@ -38,7 +38,7 @@ The rules live in `js/engine.js`. They began as version 131 of the playtest. Cha
     node tools/simulate.mjs 3000 4    # how games are won, and by which faction (3000 games, 4 lords)
     node tools/arena.mjs              # bot levels against each other
     node tools/campaign-odds.mjs      # win rate of every battle of The Vacant Seat
-    node tools/campaign-odds-walk.mjs # the same for The Long Walk and the kitchens
+    node tools/campaign-odds-walk.mjs # the same for the other campaigns, and every later part
     python3 tools/cards-print.py DIR  # sets the words on the cards (tools/cards-print.json); DIR holds the faces as first drawn
     python3 tools/cards-emblems.py    # cuts the emblems out of the cards, for use beside words
 

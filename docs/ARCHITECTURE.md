@@ -34,7 +34,7 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/fx.js` | `createFx(canvas, app)` | particles and impacts over everything |
 | `js/audio.js` `js/tension.js` `audio/` | `createAudio(app)`, `tension()` | recorded music and sounds (made by `tools/music/`), and how tense the music is |
 | `js/cards.js` `css/cards.css` | card elements | see below |
-| `js/portraits.js` | `portrait()`, `crest()` | drawn faces and crests |
+| `js/portraits.js` | `portrait()`, `crest()` | drawn faces and crests; the lords of the later parts are in `js/faces/` |
 | `js/battle.js` | `screens.battle` | joins the two below |
 | `js/table.js` `css/table.css` | `mountTable()` | the course of a battle: choosing, buying, the order of a reveal, the end and its summary |
 | `js/board.js` `js/clash.js` `css/battle.css` `css/board.css` | `Board`, `Clash` | the table as it is drawn, and the cards acting on each other |
@@ -43,8 +43,10 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/places.js` | `places()` | where everything on the table goes |
 | `js/reveal.js` | `plan()`, `goal()`, `partner()` | a round's events, sorted for showing |
 | `js/menus.js` `css/menus.css` | `screens.title/setup/settings`, `openPause(app)` | |
-| `js/campaign.js` `css/campaign.css` | `screens.campaign`, `resume(app, save)` | the three campaigns |
-| `js/seat.js` `js/story.js` `js/barks.js` | `BATTLES`, `setup()`; the campaigns' words; `bark()` | the thirteen battles of The Vacant Seat; what the lords say |
+| `js/campaign.js` `css/campaign.css` | `screens.campaign`, `resume(app, save)` | the three campaigns, each in three parts. A part says nothing of itself until every battle of the one before is won (`complete()`) |
+| `js/stages.js` `js/story-*.js` `css/stages.css` | `PARTS`, `LATER_TITLES` | the second and third parts: their battles, words, titles and the strip above the map |
+| `js/maps/` | `{ sheets, draw(kind, progress) }` | the drawn maps, one file for each later part, the three first ones in `first.js`, the pen they share in `pen.js` |
+| `js/seat.js` `js/story.js` `js/barks.js` | `BATTLES`, `setup()`; the campaigns' words; `bark()` | the thirteen battles of The Vacant Seat; what the lords say (the later lords: `js/barks-later.js`) |
 | `js/tutorial.js` `js/lesson.js` `css/tutorial.css` | `screens.tutorial`; `TutorialSession`, `Coach` | the lesson's script, and what runs it |
 | `js/online.js` `css/online.css` | `screens.online`, `available()` | |
 | `js/hotseat.js` | `screens.hotseat`, `HotseatSession`, `resume(app, save)` | |
@@ -83,7 +85,7 @@ Settings: `name, crest, music 0..1, sfx 0..1, speed (0.5 slow, 1, 2 fast), reduc
 `onEnd` gets `{ session, winner, won, tie }` once the player leaves the end of a battle (the campaign and the lesson use it). Levels: `squire` (easy), `knight` (normal), `king` (hard).
 
 ### `app.scene` (canvas behind the UI)
-`set(mood, opts?)` with mood `title | table | iron | stone | gold | regent | victory | defeat | quiet`, cross-fading · `pulse(kind)` (`strike|shield|gold|throne`: the torches answer) · `pause(bool)`.
+`set(mood, opts?)` with mood `title | table | iron | stone | gold | regent | quay | gallery | snow | fair | below | feast | victory | defeat | quiet`, cross-fading · `pulse(kind)` (`strike|shield|gold|throne`: the torches answer) · `pause(bool)`.
 
 ### `app.fx` (canvas over the UI, viewport px; every call returns a promise that settles when the main beat is done, ≤900ms at speed 1)
 `slash(from, to, {n, pierce})` · `block(at)` · `coins(from, to, n)` · `hearts(at, n)` (lost) · `heal(at, n)` · `burn(el)` (card leaves the game) · `knockout(at)` · `crown(at, faction)` (win) · `spark(at, colour)` · `shake(power 0..1)` (moves `#stage`) · `confetti()` · `clear()`.
