@@ -53,8 +53,8 @@ def centred(x, f=150):
     """the weight in the middle: nothing below f is wider than one speaker"""
     m, s = x.mean(1), (x[:, 0] - x[:, 1]) / 2; s = sosfiltfilt(butter(2, f, "highpass", fs=SR, output="sos"), s); return np.stack([m + s, m - s], 1)
 def master(x, target, loop=True, ceiling=-1.5, eq=(), shelf=5, glue=(-15, 1.4), width=.78):
-    """a loop goes through twice, so that every box is in the same state at both of its ends"""
-    n = len(x); y = np.concatenate([x, x]) if loop else x; m, s = y.mean(1), (y[:, 0] - y[:, 1]) / 2 * width; y = centred(np.stack([m + s, m - s], 1)); y = y * db(-17 - lufs(y)); y = board(y, HighpassFilter(28), *[PeakFilter(f, g, q) for f, g, q in eq], HighShelfFilter(4500, shelf, .5), Compressor(*glue, 40, 300))
+    """a loop goes through twice, and a second over, so that every box is in the same state at both of its ends and the last box's own end falls outside"""
+    n = len(x); y = np.concatenate([x, x, x[:SR]]) if loop else x; m, s = y.mean(1), (y[:, 0] - y[:, 1]) / 2 * width; y = centred(np.stack([m + s, m - s], 1)); y = y * db(-17 - lufs(y)); y = board(y, HighpassFilter(28), *[PeakFilter(f, g, q) for f, g, q in eq], HighShelfFilter(4500, shelf, .5), Compressor(*glue, 40, 300))
     y = tape(y * db(-16 - lufs(y)), 1); y = y - y.mean(0); y = y * db(target - lufs(y))
     if true_peak(y) > ceiling: y = soft(y, ceiling)
-    return y[n:] if loop else y
+    return y[n:2 * n] if loop else y

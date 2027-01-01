@@ -10,7 +10,7 @@ def victory():
     h = t.part("horns", "horns", 1, level=-20.5, pan=-.3, hall=-2, air=3); sing(h, [(a, d, m - 12, k) for a, d, m, k in T], .95); tp = t.part("trumpets", "trumpets", 1, level=-24, pan=.05, hall=-2); sing(tp, second(T, V, 3, 9), .85); tb = t.part("trombones", "trombones", 1, level=-22, pan=.3, hall=-3, air=2); pad([tb, tb, tb], V, [50, 54, 57], .85, lo=47, hi=66, hold=4); tu = t.part("tuba", "tuba", 1, level=-25, hall=-4); basses(tu, V, .85, around=40, hold=4)
     s = strings(t, level=-24, seed=3); pad([s["violas"], s["violas"]], V, [57, 62], .85, lo=52, hi=71, hold=4); pad([s["cellos"]], V, [50], .85, lo=43, hi=57, hold=4); basses(s["basses"], V, .85, around=38, hold=4); sp = t.part("short strings", "violas spic", 1, level=-25, pan=.2, hall=-7)
     for b, c in enumerate(V): ostinato(sp, b, c, "0' 1 2 1' 2 3 2' 3 2 1 2 1", 57, .8)
-    v = t.part("voices", "choir", 1, "ah", 9, level=-23, hall=0); pad([v, v, v, v], V, [57, 62, 66, 69], .9, lo=55, hi=81, hold=4)
+    v = t.part("voices", "choir", 1, "ah", 9, level=-25.5, hall=0); pad([v, v, v, v], V, [57, 62, 66, 69], .9, lo=55, hi=81, hold=4)
     k = t.part("drums", "drums", 1, 3, level=-20, arena=-5, hall=None, low=26, eq=[(60, 4, 1), (3000, 5, .7)])
     for b in range(8): rhythm(k, b, 1, great="9...........", war="...5.57..5.7" if b % 4 != 3 else "...5.57.6788", stick="......5....." )
     tm = t.part("timpani", "timpani", 2, dict(takes=1, ring=.6), level=-24, hall=-3, pan=.2)

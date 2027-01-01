@@ -10,11 +10,11 @@ D5:2 A5:2 | G5:1.5 F5:.5 E5:2 | F5:1.5 E5:.5 C5 A4 | D5:2 F5:2 | Bb5:2 A5 G5 | F
 T = line(TUNE); A_, B_, C_ = T[:sum(n[0] < 32 for n in T)], [n for n in T if 32 <= n[0] < 64], [n for n in T if n[0] >= 64]
 def down(ns, by=12): return [(a, d, m - by, k) for a, d, m, k in ns]
 def calm():
-    t = Track("table-calm", N, BAR, level=-20.5, ceiling=-4); s = strings(t, level=-25)
+    t = Track("table-calm", N, BAR, level=-20.5, ceiling=-4); s = strings(t, level=-28.5)
     wave = arc((0, .3), (24, .42), (32, .34), (56, .52), (64, .44), (84, .6), (96, .3)); pad([s["violas"], s["violas"], s["violins"]], H, [53, 57, 65], wave, lo=50, hi=74); pad([s["cellos"]], H, [45], wave, lo=41, hi=53); basses(s["basses"], H, .42, around=36)
-    d = t.part("duduk", "duduk", level=-21.5, hall=-5, pan=-.08, hum=14); sing(d, down(A_, 0), .62); sing(d, [(a, l, m - 12, {**k, **({"orn": 2} if l >= 2 and a % 8 == 0 else {})}) for a, l, m, k in C_ if a < 80], .66)
-    v = t.part("first violins", "violins", 7, level=-24, pan=-.35, hall=-4); sing(v, B_, arc((32, .35), (52, .62), (64, .4))); o = t.part("clarinet", "clarinet", level=-27, pan=.15, hall=-3); sing(o, [n for n in down(C_) if n[0] >= 80], .5)
-    h = t.part("harp", "harp", 1, dict(takes=1), level=-29, pan=.45, hall=-5)
+    d = t.part("duduk", "duduk", level=-21.5, hall=-5, pan=-.08, hum=14); sing(d, down(A_, 0), .62); sing(d, [(a, l, m - 12, {**k, **({"orn": 2} if l >= 2 and a % 8 == 0 else {})}) for a, l, m, k in C_ if a < 80], .78)
+    v = t.part("first violins", "violins", 7, level=-22.5, pan=-.35, hall=-4); sing(v, B_, arc((32, .35), (52, .62), (64, .4))); o = t.part("clarinet", "clarinet", level=-22.5, pan=.15, hall=-3); sing(o, [n for n in down(C_) if n[0] >= 80], .5)
+    h = t.part("harp", "harp", 1, dict(takes=1, ring=.7), level=-29, pan=.45, hall=-5)
     for b in range(N): [h(b * 4 + i * (1 / 3) * .5, 3, m, .38 - .03 * i) for i, m in enumerate([root(H[b], 38), *tones(H[b], 50, 4)])] if b % 2 == 0 else [h(b * 4 + 2 + i / 3, 2, m, .32) for i, m in enumerate(tones(H[b], 62, 3))]
     g = t.part("heart", "drums", 1, 2, level=-31, arena=-4, hall=None, low=28)
     for b in range(0, N, 2): g(b * 4, 1, 0, .34, s="great"); g(b * 4 + 2 / 3, 1, 0, .2, s="great")
