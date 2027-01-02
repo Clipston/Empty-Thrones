@@ -73,7 +73,7 @@ const breakfast = [
   { id: "lift",     name: "The Dumb Waiter",      rivals: ["garrick", "tansy"],              mood: "iron",   level: "squire", them: 2 },
   { id: "stairs",   name: "The Back Stairs",      rivals: ["grizel", "elspeth"],             mood: "stone",  level: "knight", them: 2 },
   { id: "silver",   name: "The Silver Room",      rivals: ["pomfret"],                       mood: "feast",  level: "knight", them: 2 },
-  { id: "gallery",  name: "The Cooks' Gallery",   rivals: ["isolde", "quill", "osric"],      mood: "gold",   level: "squire", them: 2 },
+  { id: "gallery",  name: "The Cooks’ Gallery",   rivals: ["isolde", "quill", "osric"],      mood: "gold",   level: "squire", them: 2 },
   { id: "doors",    name: "The Great Doors",      rivals: ["pomfret", "rook", "morwen"],     mood: "regent", level: "squire", them: 2 },
   { id: "pim",      name: "The High Table",       rivals: ["pim"], boss: true, last: true,   mood: "feast",  level: "king",   them: 3, goal: { throne: true } },
 ];
@@ -90,7 +90,7 @@ export const PARTS = [
 
 // titles to wear: [id, words, how it is earned, test(progress, seals)]
 export const LATER_TITLES = {
-  seat2: [["queued", "Second in the Queue", "Beat Garrick to it", p => p.won.step], ["pushed", "Who Also Never Pushed In", "Beat Corvane, standing", p => p.won.stands], ["lastline", "A Queue of One", "Beat Vane", p => p.won.vane], ["stamped", "Stamped on Every Page", "All 30 seals", (p, n) => n === 30]],
+  seat2: [["queued", "Second in the Queue", "Beat Garrick to it", p => p.won.step], ["pushed", "Who Also Never Pushed In", "Beat Corvane, standing", p => p.won.stands], ["lastline", "A Queue of One", "Beat Vane", p => p.won.vane], ["stamped", "Ticket Number One", "All 30 seals", (p, n) => n === 30]],
   seat3: [["nosit", "Who Leaned on Number Six", "Beat Ludo", p => p.won.ludo], ["hinge", "Keeper of the Hinge", "Find your own chair", p => p.won.hinge], ["ours", "Who Brought It Home", "Win, and take yours", p => p.endings.ours], ["allhome", "Who Took Them All Back", "Win, and take them all", p => p.endings.all], ["receipts", "Forty-One Receipts", "All 30 seals", (p, n) => n === 30]],
   walk2: [["late", "Eleven Years Late", "Beat Pell", p => p.won.post], ["pulled", "Who Pulled the Goose", "Beat Tansy and Osric", p => p.won.sledge], ["sixtysecond", "Of the Sixty-Second", "Win at the laid table", p => p.won.laid], ["unfolded", "Sixty-Two Villages", "All 30 seals", (p, n) => n === 30]],
   walk3: [["foreseen", "As Foretold", "Beat Oriel", p => p.won.oriel], ["pies", "Third in Pies", "Beat Hob and Osric", p => p.won.pies], ["taught", "Who Taught Wick", "Win, and show how", p => p.endings.show], ["learned", "Taught by Wick", "Win, and ask how", p => p.endings.ask], ["nohelp", "Nobody Helped", "All 30 seals", (p, n) => n === 30]],

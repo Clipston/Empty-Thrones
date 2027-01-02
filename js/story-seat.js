@@ -5,7 +5,7 @@
 // Word got round that a throne can be won at cards. Three hundred people stand in line for the chair; one of them only stands next to it.
 export const QUEUE = {
   intro: [
-    ["osric", "Tickets! Tickets for the chair! Forty to ninety, round the corner, please."],
+    ["osric", "Tickets! Tickets for the chair! The queue ends at the harbour, please."],
     ["you", "What is this?"],
     ["osric", "It got about that one can win a throne at cards. I didn't say so. I sold maps to it.", "smug"],
     ["elspeth", "There are three hundred and six of them. I promised everybody a fair turn."],
@@ -30,7 +30,7 @@ export const QUEUE = {
   soup: {
     talk: [["hob", "They queue, so they get hungry. Three hundred bowls! Pim! More bowls!"], ["rook", "I'm being paid to keep a place for somebody. Best soup I've had on a job."], ["you", "For whom?"], ["rook", "Never said. Grey gloves. Pays on the day."]],
     say: ["rook", "I'm keeping this place. Over my dead bowl."],
-    after: ["rook", "He's paid forty of us, you know. I did think that was a lot of places for one man."],
+    after: ["rook", "He's hired forty of us, you know. I did think that was a lot of places for one man."],
   },
   beans: {
     talk: [["thessaly", "I am not in the queue, child. I am planting beans beside it."], ["you", "You could go in and sit down."], ["thessaly", "I buried four monarchs from that chair. I find I prefer beans. They come up.", "smug"], ["morwen", "Do mind the row, dear."]],
@@ -48,9 +48,9 @@ export const QUEUE = {
     after: ["isolde", "I have his receipts here. Every one of them says 'furniture'."],
   },
   mother: {
-    talk: [["florian", "Mother has written. I'm to win it by Friday, or not come home."], ["odile", "I know the boy's mother. She once tried to sell me a duke."], ["you", "What do you want, Florian?"], ["florian", "Nobody's ever... Could I think about it while we play?", "hurt"]],
+    talk: [["florian", "Mother has written. I'm the rightful heir, you see, so I'm to win it by Friday, or not come home."], ["odile", "I know the boy's mother. She once tried to sell me a duke."], ["you", "What do you want, Florian?"], ["florian", "Nobody's ever... Could I think about it while we play?", "hurt"]],
     say: ["odile", "Play him properly. It will make a change for him."],
-    after: ["florian", "I've thought. I don't want it. Goodness! I feel about nine feet tall.", "smug"],
+    after: ["florian", "I've thought. I don't want it. Goodness! Is that all one has to say?", "smug"],
   },
   forty: {
     talk: [["elspeth", "I've counted twice. Forty people here are keeping a place, and it is all the same place."], ["garrick", "I came round again. Now I'm two hundred and sixty-sixth."], ["you", "Who is at the very end?"], ["garrick", "Just a gentleman with a tape measure. He keeps saying 'after you'."]],
@@ -59,7 +59,7 @@ export const QUEUE = {
   },
   vane: {
     say: ["vane", "I am in no hurry. I never am, once the cart has left."],
-    after: ["florian", "That's the Empress's flag. She came for ours when I was six. Nobody ever went to ask for it back.", "hurt"],
+    after: ["florian", "That's the Empress's flag. She came for ours when I was six. I never knew one could ask for it back.", "hurt"],
     before: [
       ["vane", "After you."],
       ["you", "There's nobody after me. You're last."],
@@ -82,11 +82,11 @@ export const QUEUE = {
 // Over the sea an empress keeps the thrones of forty-one countries, so that nobody can fight over them. She has never sat down.
 export const CHAIRS = {
   intro: [
-    ["florian", "I'm coming with you! I know the way. I was sick over most of it."],
+    ["florian", "I'm coming with you! I know the way. Mother took me once. I was sick over most of it."],
     ["you", "How many thrones has she got?"],
-    ["florian", "Forty, when I was a boy. Yours makes it forty-one."],
+    ["florian", "Forty, the last I heard. Yours makes it forty-one."],
     ["thessaly", "What does anybody want with forty-one chairs?"],
-    ["florian", "That's what everyone says. Then they see the size of her gate, and say it more quietly."],
+    ["florian", "That's what Mother said. Then she saw the size of the gate, and said it more quietly, and we went home."],
     ["aldric", "She's got my hinge.", "angry"],
   ],
   boat: {
@@ -130,7 +130,7 @@ export const CHAIRS = {
     after: ["ludo", "I sat in it. While you were counting up. It's every bit as uncomfortable as I remember.", "smug"],
   },
   hinge: {
-    talk: [["you", "That one. That's ours."], ["vane", "I shouldn't think you can tell. I have measured them all. They are, all of them, a chair."], ["aldric", "That's my hinge."], ["vane", "I beg your pardon?", "hurt"], ["aldric", "Left arm. My hinge. Lean on it. It doesn't wobble.", "smug"]],
+    talk: [["rook", "Don't look at me like that. He still owes me for the queue. I'm on his side till he pays."], ["you", "That one. That's ours."], ["vane", "I shouldn't think you can tell. I have measured them all. They are, all of them, a chair."], ["aldric", "That's my hinge."], ["vane", "I beg your pardon?", "hurt"], ["aldric", "Left arm. My hinge. Lean on it. It doesn't wobble.", "smug"]],
     say: ["vane", "You will find that it's screwed down. I am seldom careless twice."],
     after: ["vane", "She is in the last room. She never sits. You might ask her why. I never dared."],
   },
@@ -160,7 +160,7 @@ export const CHAIRS = {
     ["osric", "I've sold three hundred tickets to the homecoming. You'll have to come in slowly.", "smug"],
     ["aldric", "Put it down there. Lean on it. Doesn't wobble."],
     ["berenice", "I have written to the other forty. I said, 'Come and fetch it, and bring sandwiches.'"],
-    [null, "Nobody is sure any more where the chair used to stand. They put it down a little to the left, by the window, next to a pot of beans."],
+    [null, "The four dents are still in the carpet. They put the chair down a little to the left of them, by the window, next to a pot of beans."],
   ],
   all: [
     ["wenna", "Forty-one chairs? It's a ferry, not a... Fine. Two at a time."],

@@ -28,17 +28,17 @@ export const WINTER = {
     after: ["osric", "Take the rope, would you? I have a doctor's note. Quill wrote it."],
   },
   smithy: {
-    talk: [["garrick", "Don't open the... Now there's snow in. I was holding that door."], ["aldric", "He holds things."], ["garrick", "It turns out to be what I'm for.", "smug"], ["you", "Have you heard of a sixty-second village?"], ["aldric", "Made them a gate once. Good gate. Never saw who it was for."]],
+    talk: [["garrick", "Don't open the... Now there's snow in. I was holding that door."], ["aldric", "He holds things."], ["garrick", "I begin to think it's what I'm for.", "smug"], ["you", "Have you heard of a sixty-second village?"], ["aldric", "Made them a gate once. Good gate. Never saw who it was for."]],
     say: ["aldric", "Fire's on that side. Losers sit on this side."],
     after: ["aldric", "Nails, for your boots. Hit them in. Take the boots off first."],
   },
   bed: {
-    talk: [["odile", "There is one bed in this hut, and there are three of us."], ["monarch", "I followed you. I'd said I wouldn't. My feet said otherwise."], ["odile", "We shall play for it. Nobody is to be noble."], ["you", "What does the loser get?"], ["monarch", "The dog. It's been following Pell for eleven years. It's very warm.", "smug"]],
+    talk: [["odile", "There is one bed in this hut, and there are three of us. The postman is asleep in the woodpile."], ["monarch", "I followed you. I'd said I wouldn't. My feet said otherwise."], ["odile", "We shall play for it. Nobody is to be noble."], ["you", "What does the loser get?"], ["monarch", "The dog. It's been following Pell for eleven years. It's very warm.", "smug"]],
     say: ["odile", "No one is to let anybody win. I've had a lifetime of that."],
     after: ["monarch", "I lost! Again! Move over, dog.", "smug"],
   },
   signpost: {
-    talk: [["isolde", "Sixty-one names on this post, and one bare board."], ["quill", "I was paid to letter it. Then the map was folded, and I couldn't find the place, to ask how it's spelled."], ["you", "Did you tell anyone?"], ["quill", "I put it on a list. It's a long list. I see now that it was somebody's village.", "hurt"]],
+    talk: [["isolde", "Sixty-one names on this post, and one bare board."], ["quill", "I was paid to letter it. Then the map was folded, and I couldn't find the place, to ask how it's spelt."], ["you", "Did you tell anyone?"], ["quill", "I put it on a list. It's a long list. I see now that it was somebody's village.", "hurt"]],
     say: ["quill", "It points that way. I can vouch for the pole."],
     after: ["isolde", "I have unfolded the map. It goes on a good deal further than we thought."],
   },
@@ -63,11 +63,11 @@ export const WINTER = {
     before: [
       [null, "The cloth has been ironed until the roses came off it. One plate, one cup, one chair. Nobody has ever sat there."],
       ["monarch", "All this is for me?"],
-      ["hild", "Those are the good plates."],
+      ["hild", "That's the good plate."],
       ["you", "Where do the rest of you eat?"],
       ["hild", "In the kitchen. Standing up. One doesn't like to use it.", "hurt"],
       ["monarch", "For eleven years?"],
-      ["hild", "Sit down, majesty. And you. I'm going to beat somebody at this table if it's the last thing I do.", "angry"],
+      ["hild", "Sit down, majesty. You, bring the log box. I'm going to beat somebody at this table if it's the last thing I do.", "angry"],
     ],
     scene: [
       ["hild", "Lost. At my own table.", "hurt"],
@@ -83,7 +83,7 @@ export const WINTER = {
 };
 
 // ---------- part three: Midsummer ----------
-// Everybody the player has beaten has practised all winter. And the best of them is ten years old, and they all let her win.
+// Everybody the player has beaten has practised all winter. And the best of them is ten years old, and they all let Wick win.
 export const MIDSUMMER = {
   intro: [
     ["tansy", "Sixty-two villages, one common, and Chancellor's the judge!"],
@@ -96,7 +96,7 @@ export const MIDSUMMER = {
   wicket: {
     talk: [["quill", "Programmes! Full results inside!"], ["you", "It hasn't started yet."], ["quill", "I had to guess. I put you down to win. It was that, or draw you a moustache."], ["tansy", "Chancellor's put you down to lose. She knows something.", "smug"]],
     say: ["tansy", "She's the judge, so don't argue. Also, don't run."],
-    after: ["quill", "There! Page four, as printed. I can charge double tomorrow."],
+    after: ["quill", "There! Page four, as printed. The price has just gone up."],
   },
   bell: {
     talk: [["garrick", "Ring the bell with one blow and win a ham! I've been at it since breakfast."], ["aldric", "He argues with it."], ["you", "Have you rung it?"], ["aldric", "Took it down. Mended it. It was flat.", "smug"]],
@@ -131,10 +131,10 @@ export const MIDSUMMER = {
   four: {
     talk: [["monarch", "We've been beating each other since November. It's been glorious."], ["odile", "Forty-one games to forty."], ["you", "To whom?"], ["odile", "We aren't saying. We'd have to stop.", "smug"]],
     say: ["monarch", "Nobody's let me win in months. I've never slept better."],
-    after: ["monarch", "Lost, in front of sixty-two villages! Did you see? Did everybody see?", "smug"],
+    after: ["monarch", "Lost, in front of sixty-two villages! And somebody booed! Did you hear it?", "smug"],
   },
   bonfire: {
-    talk: [["anselm", "It's Wick you'll play tomorrow. Wick has beaten everyone else."], ["hob", "Ten years old! You'll go easy."], ["rook", "Drop a card. Nobody would mind."], ["you", "Did you all go easy?"], [null, "Nobody says anything. The fire does, for a bit."], ["anselm", "We meant it kindly.", "hurt"]],
+    talk: [["anselm", "It's Wick you'll play in the final. Wick has beaten everyone else."], ["hob", "Ten years old! You'll go easy."], ["rook", "Drop a card. Nobody would mind."], ["you", "Did you all go easy?"], [null, "Nobody says anything. The fire does, for a bit."], ["anselm", "We meant it kindly.", "hurt"]],
     say: ["rook", "It's only a child. Where's the harm?"],
     after: ["isolde", "I've looked it up. That is what everybody said about the Monarch."],
   },
@@ -165,7 +165,7 @@ export const MIDSUMMER = {
   show: [
     ["you", "You held your Shield too long. Look."],
     ["wick", "Oh. Oh, that's good. Do that again."],
-    [null, "You show Wick everything. By the time the lamps are lit there's a game you don't win, and you look it over twice, and it was fair."],
+    [null, "You show Wick everything. By the time the fire is low there's a game you don't win, and you look it over twice, and it was fair."],
     ["wick", "Were you letting me?"],
     ["you", "No."],
     ["wick", "I know. I just like hearing it.", "smug"],
