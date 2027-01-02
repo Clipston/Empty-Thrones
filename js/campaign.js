@@ -69,7 +69,15 @@ for (const s of Object.values(SAGAS)) { s.by = Object.fromEntries(s.battles.map(
 // The Vacant Seat. order: its halls in the order they were taken on.
 // run (the kitchens only): { at, h } which table tonight, and with how many hearts. It is kept between visits.
 const blankSave = () => ({ won: {}, order: [], losses: {}, help: {}, seen: {}, endings: {}, title: null });   // new every time: a save is written into
-export const load = id => { const s = SAGAS[id], p = { ...blankSave(), here: id === "seat" ? "regent" : s.battles[0].id, ...store.get(s.key, {}) }; for (const k of ["won", "losses", "help", "seen", "endings"]) p[k] ||= {}; return p; };
+// whatever is missing or broken in a save reads as not begun: everything after this can trust it
+const plain = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+export const load = id => {
+  const s = SAGAS[id], p = { ...blankSave(), ...plain(store.get(s.key)) }; for (const k of ["won", "losses", "help", "seen", "endings"]) p[k] = plain(p[k]);
+  if (!Array.isArray(p.order)) p.order = []; if (!s.by[p.here]) p.here = id === "seat" ? "regent" : s.battles[0].id;
+  for (const k in p.help) if (!whole(p.help[k], 0, HELP_MAX)) delete p.help[k];
+  if (s.night && !(whole(p.run?.at, 1, s.battles.length - 1) && whole(p.run.h, 1, s.night.most))) p.run = null;      // a night that can't be gone on with begins again
+  return p;
+};
 const save = (id, p) => store.set(SAGAS[id].key, p);
 // everything in a part is done: every one of its battles has been won (on a night, its last table)
 export const complete = id => { const s = SAGAS[id], p = load(id); return s.night ? !!p.won[s.battles.at(-1).id] : s.battles.every(b => p.won[b.id]); };
@@ -88,7 +96,7 @@ const sealsNow = () => Object.values(SAGAS).filter(isShown).reduce((t, s) => t +
 // more: a part has opened that the player hasn't looked at yet
 export const progress = (id = current()) => ({ done: count(SAGAS[id], load(id)), total: SAGAS[id].battles.length, more: CAMPAIGNS.some(of => shown(of).some(s => s.part > 1 && !load(s.id).seen.intro)) });
 /** the later lords the player has beaten: they can be asked to a quick game */
-export const beaten = () => LATER.filter(id => PARTS.some(s => s.battles.some(b => b.rivals.includes(id) && load(s.id).won[b.id])));
+export const beaten = () => LATER.filter(id => PARTS.some(s => isShown(SAGAS[s.id]) && s.battles.some(b => b.rivals.includes(id) && load(s.id).won[b.id])));
 const prev = b => SAGAS.seat.by[b.region + (+b.id.at(-1) - 1)];
 export function isOpen(p, b) {
   const s = SAGAS[b.saga]; if (s.night) return s.battles.indexOf(b) === (p.run?.at || 0);
@@ -149,7 +157,7 @@ export const TITLES = [
   { id: "jam", text: "Never in the Pantry", how: "Win the jam", saga: "kitchen", got: when("kitchen", p => p.won.jam) },
   ...Object.entries(LATER_TITLES).flatMap(([saga, list]) => list.map(([id, text, how, test]) => ({ id, text, how, saga, got: () => { const p = load(saga); return !!test(p, sealsOf(SAGAS[saga], p)); } }))),
 ];
-const worn = () => TITLES.filter(t => t.got());
+const worn = () => { const all = CAMPAIGNS.flatMap(shown).map(s => s.id); return TITLES.filter(t => all.includes(t.saga) && t.got()); };      // a copy from another device can bring back a part without the one before it: that part is silent too
 // the one the player chose; or else the newest earned here; or else the best of The Vacant Seat's
 export const title = (p = load("seat")) => { const all = worn(), by = id => all.find(t => t.id === id); return (by(p.title) || by(store.get("campaign.title")) || all.filter(t => t.saga === "seat" && t.id !== "sealed").pop()).text; };
 
@@ -225,15 +233,16 @@ async function campaign(root, app, params = {}) {
     root.querySelectorAll("[data-of]").forEach(t => t.setAttribute("aria-pressed", t.dataset.of === S.of));
     // the parts of this campaign, once there is more than one to know of
     const all = shown(S.of), strip = $(".cv-parts"); strip.hidden = all.length < 2; root.classList.toggle("has-parts", all.length > 1);
-    strip.innerHTML = all.map(s => `<button type="button" data-part="${s.id}" aria-pressed="${s === S}"${s.part > 1 && !load(s.id).seen.intro ? ` class="new"` : ""}>${s.tab || s.name}</button>`).join("");
+    strip.innerHTML = all.map(s => `<button type="button" data-part="${s.id}" aria-pressed="${s === S}"${s.part > 1 && !load(s.id).seen.intro ? ` class="new" aria-label="${esc(s.name)}, new"` : ""}>${s.tab || s.name}</button>`).join("");
     $(".cv-who").textContent = title(); $(".cv-count").textContent = sealsNow();
     $(".cv-titles").setAttribute("aria-label", `${title()}. ${sealsNow()} seals. Titles`);
   }
   function open(id) {
-    saga = id; S = SAGAS[id]; p = load(id); app.audio.music("campaign", id); if (S.night) p.here = hereNow(); store.set("campaign.tab", id); store.set("campaign.at." + S.of, id); kind = null; header(); layout(); showPlace(hereNow());
+    const held = $(".cv-parts").contains(document.activeElement);   // the strip is written again: the keyboard stays on it
+    saga = id; S = SAGAS[id]; p = load(id); app.audio.music("campaign", id); if (S.night) p.here = hereNow(); store.set("campaign.tab", id); store.set("campaign.at." + S.of, id); kind = null; header(); if (held) $(`[data-part="${id}"]`)?.focus({ preventScroll: true }); layout(); showPlace(hereNow());
     map.classList.remove("turn"); map.offsetWidth; map.classList.add("turn"); opening();
   }
-  async function opening() { if (p.seen.intro) return; p.seen.intro = 1; save(saga, p); root.querySelector(`[data-part="${saga}"].new`)?.classList.remove("new"); const id = saga; await talk(S.story.intro); if (live && saga === id && !S.night && S.battles[0].needs) { const first = S.battles[0]; if (!p.won[first.id]) glow([first]); } }
+  async function opening() { if (p.seen.intro) return; p.seen.intro = 1; save(saga, p); const fresh = $(`[data-part="${saga}"].new`); fresh?.classList.remove("new"); fresh?.removeAttribute("aria-label"); const id = saga; await talk(S.story.intro); if (live && saga === id && !S.night && S.battles[0].needs) { const first = S.battles[0]; if (!p.won[first.id]) glow([first]); } }
   // tonight's table, or wherever you stand
   const hereNow = () => S.night ? S.battles[p.run?.at || 0].id : p.here;
   const sheets = () => SHEETS[saga];
@@ -346,8 +355,8 @@ async function campaign(root, app, params = {}) {
       const s = el(`<div class="cv-talk"><div class="cv-stage"></div>${choice || lines.length < 2 ? "" : `<button class="btn quiet cv-skip">Skip</button>`}<div class="cv-foot"><button class="cv-line"><b class="cv-nm"></b><span class="cv-words" aria-live="polite"></span><i class="cv-go" aria-hidden="true"></i></button></div></div>`);
       const stage = s.querySelector(".cv-stage"), line = s.querySelector(".cv-line"), nm = s.querySelector(".cv-nm"), words = s.querySelector(".cv-words"), on = new Map(); let i = -1;
       const order = [...new Set(lines.map(l => l[0]).filter(w => w && w !== "you"))], behind = root.querySelectorAll(".cv-top,.cv-parts,.cp-frame");
-      behind.forEach(e => e.inert = true); root.classList.add("talks");
-      const end = v => { s.remove(); behind.forEach(e => e.inert = false); root.classList.remove("talks"); done(v); };
+      const back = document.activeElement; behind.forEach(e => e.inert = true); root.classList.add("talks");
+      const end = v => { s.remove(); behind.forEach(e => e.inert = false); root.classList.remove("talks"); if (back !== document.body) back?.focus?.({ preventScroll: true }); done(v); };
       if (art) stage.innerHTML = art;
       // those who have spoken stand in the order they first speak; the speaker in front, the others back and darker
       const seat = who => { const here = order.filter(w => on.has(w)), n = here.length; here.forEach((w, k) => { const a = on.get(w), me = w === who; a.classList.toggle("on", me); a.style.setProperty("--x", n < 2 ? 0 : (k - (n - 1) / 2) / (n - 1) * 2); a.style.zIndex = me ? 9 : n - Math.abs(k - (n - 1) / 2) | 0; }); s.style.setProperty("--crowd", Math.min(n, 5)); };
@@ -402,7 +411,7 @@ async function campaign(root, app, params = {}) {
     const left = missed(p, b); if (left.length) { glow(left); return showPlace(left[0].id, true); }
     const on = nextUp(p, b); if (!on.length) return;
     glow(on); app.audio.play("heal"); showPlace(on[0].id, true); if (on.length > 1) return;
-    await wait(app.reduced() ? 0 : 450); if (live && !busy && !app._close) arrive(on[0]);
+    await wait(app.reduced() ? 0 : 450); if (live && !busy && !app._close && saga === o.saga) arrive(on[0]);      // the player may have turned to another map meanwhile
   }
   const chair = v => `<svg class="cv-chair to-${v}" viewBox="-160 -190 320 250" aria-hidden="true"><defs><linearGradient id="cvRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a4" stop-opacity="0"/><stop offset=".4" stop-color="#ffe6a4" stop-opacity=".62"/><stop offset="1" stop-color="#ffe6a4" stop-opacity="0"/></linearGradient></defs><path d="M-46-190H46L128 40H-128Z" fill="url(#cvRay)"/><g fill="#3a2c20" stroke="#120c08" stroke-width="2"><path d="M-84 20h168l10 13H-94Z"/><path d="M-94 33H94l12 14H-106Z"/><path d="M-106 47h212l14 14H-120Z"/></g><g transform="translate(0 20) scale(1.35)">${THRONE}</g></svg>`;
 
