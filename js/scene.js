@@ -2,13 +2,15 @@
 // (surface colour, how much each light reaches it, haze, depth). Each frame only remixes those layers with the
 // lights as they flicker, then adds flames, embers and dust, so real light falls on real stone for a few texture reads.
 // Without WebGL 2 a plainer painted hall is drawn on a 2D canvas instead. Contract: docs/ARCHITECTURE.md
+// The halls of the later parts (quay, gallery, snow, fair, below, feast) are modelled in scene-halls.js and filmed here in the same way.
+import { HALL_MOODS, MATTER, COVER, WOOD, LIGHT, MOTES_V, MOTES_F, isHall, hallSet, flatHall } from "./scene-halls.js";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const FADE = 800, OVER = 1.07, FACTIONS = { iron: 0, stone: 1, gold: 2 };
 
 /* ---------- moods: which set they are filmed on, and how its lights are mixed ---------- */
 // moon, fire, pour: light colours · expo · vig: vignette · lod: softness · flame: size of the flames · embers, dust, smoke, spark, glint: amounts
-const BASE = { moon: [.17, .38, .90], fire: [.84, .325, .092], pour: [.10, .075, .045], expo: 1, vig: 1, lod: 0, flame: 1, embers: 1, dust: 1, smoke: 0, spark: 0, glint: 0, haze: 1 };
+const BASE = { moon: [.17, .38, .90], fire: [.84, .325, .092], pour: [.10, .075, .045], expo: 1, vig: 1, lod: 0, flame: 1, embers: 1, dust: 1, smoke: 0, spark: 0, glint: 0, haze: 1, lamps: 0, snow: 0, flies: 0, gust: 1 };
 const MOODS = {
   title: { set: "hall", fps: 60 },
   quiet: { set: "hall", fps: 30, moon: [.13, .22, .44], fire: [.30, .12, .04], pour: [.02, .015, .01], expo: .72, lod: 2.2, flame: .55, embers: .35, dust: .5, vig: 1.3, haze: .7 },
@@ -20,6 +22,7 @@ const MOODS = {
   gold: { set: "gold", fps: 30, moon: [.13, .46, .30], fire: [.95, .52, .14], glint: 1 },
   regent: { set: "regent", fps: 30, moon: [.07, .065, .07], fire: [.80, .46, .13], pour: [.95, .86, .70], embers: .6 },
 };
+Object.assign(MOODS, HALL_MOODS);
 for (const k in MOODS) MOODS[k] = { ...BASE, ...(MOODS[k].set !== "hall" ? { expo: .9, vig: .9, embers: .5, dust: .5, haze: .8 } : {}), ...MOODS[k] };
 
 /* ---------- shaders ---------- */
@@ -56,7 +59,8 @@ uniform mat4 uVP;out vec3 wp;out vec3 nn;out vec2 uv;flat out vec2 mk;
 void main(){wp=aP;nn=aN;uv=aU;mk=aM;gl_Position=uVP*vec4(aP,1.);}`;
 
 const M = { wall: 0, column: 1, floor: 2, wood: 3, carpet: 4, banner: 5, gilt: 6, iron: 7, velvet: 8, glass: 9, leather: 10, planks: 11, coins: 12, mask: 13, aisle: 14, coal: 15 };
-const FS_GEO = HEAD + NOISE + WINDOW + `
+// own: with the materials of the later halls, and their covers on the table
+const geoFs = own => HEAD + NOISE + WINDOW + `${own ? "uniform vec4 uGate;uniform vec2 uGate2;" : ""}
 in vec3 wp;in vec3 nn;in vec2 uv;flat in vec2 mk;
 layout(location=0)out vec4 oA;layout(location=1)out vec4 oN;
 uniform vec3 uEye;uniform float uClip,uFac,uSoot;uniform sampler2D uEmb;uniform vec4 uMat;uniform vec2 uRing;// table: half width, near z, far z, leather half width
@@ -125,24 +129,24 @@ void main(){
   }else if(m==${M.leather}){
     // tooled hide on the war table: border lines, brass studs, a worn crown ring in the middle
     float gx=min(uMat.w-abs(wp.x),99.),gz=min(uMat.y-.0-wp.z,wp.z-uMat.z);float e=min(gx,gz+.0);vec2 rq=vec2(wp.x,uRing.x-wp.z)/uRing.y;
-    vec2 cel=p*26.;float cr=vn(cel)*.5+vn(cel*2.1)*.5;vec3 base=uFac<-.5?vec3(.115,.062,.036):uFac<.5?vec3(.098,.050,.030):uFac<1.5?vec3(.088,.060,.128):uFac<2.5?vec3(.034,.082,.055):vec3(.017,.015,.014);
+    vec2 cel=p*26.;float cr=vn(cel)*.5+vn(cel*2.1)*.5;vec3 base=${own ? COVER : "uFac<-.5?vec3(.115,.062,.036):uFac<.5?vec3(.098,.050,.030):uFac<1.5?vec3(.088,.060,.128):uFac<2.5?vec3(.034,.082,.055):vec3(.017,.015,.014)"};
     c=base*(.7+.55*big+.35*mid)*(.72+.45*cr);h=cr*.0035+mid*.006;g=.34*(.5+.8*mid);
     float ln=smoothstep(.006,.0,abs(e-.075))+smoothstep(.004,.0,abs(e-.098));{float rr=length(rq);ln+=smoothstep(.020,.006,abs(rr-1.))+smoothstep(.012,.003,abs(rr-.93));
       vec2 k=vec2(abs(rq.x),rq.y+.10);float tp=k.x<.26?mix(.62,.12,k.x/.26):k.x<.52?mix(.12,.50,(k.x-.26)/.26):9.;float cw=max(max(k.x-(.44+.16*(k.y+.3)),-.38-k.y),k.y-min(tp,mix(.12,.5,clamp((k.x-.26)/.26,0.,1.))+(k.x<.26?9.:0.)));
-      ln+=smoothstep(.022,.006,abs(cw))*step(k.x,.62)+smoothstep(.016,.004,abs(k.y+.24))*step(k.x,.45);c=mix(c,uFac>2.5?vec3(.062,.042,.018)*(.6+.8*cr):c*vec3(1.5,1.32,1.05),smoothstep(.01,-.01,cw)*.6);}
+      ln+=smoothstep(.022,.006,abs(cw))*step(k.x,.62)+smoothstep(.016,.004,abs(k.y+.24))*step(k.x,.45);c=mix(c,${own ? "" : "uFac>2.5?vec3(.062,.042,.018)*(.6+.8*cr):"}c*vec3(1.5,1.32,1.05),smoothstep(.01,-.01,cw)*.6);}
     h-=min(ln,1.)*.004;c*=1.-.5*clamp(ln,0.,1.);
     float su=fract((gx<gz?wp.z:wp.x)*7.)-.5;float st=length(vec2(su/7.,e-.03));if(st<.0155){c=vec3(.50,.34,.14)*(.6+.6*mid);h=.02*sqrt(max(0.,1.-st*st/.00024));g=.75;}
     c*=mix(.45,1.,smoothstep(.0,.02,e));
   }else if(m==${M.planks}){
     float b=floor(p.x/.23);float f=fract(p.x/.23);float jn=smoothstep(.0,.05,min(f,1.-f));float gr=fbm(vec2(p.x*34.+b*9.,p.y*1.7+b*5.)),kn=fbm(vec2(p.x*7.+b*3.,p.y*.9));
-    c=mix(vec3(.052,.028,.016),vec3(.165,.092,.048),gr*.7+kn*.5-.12)*(.75+.5*h1(b));c*=mix(.25,1.,jn);h=gr*.006+jn*.012;g=.38*jn;
+    c=mix(vec3(.052,.028,.016),vec3(.165,.092,.048),gr*.7+kn*.5-.12)*(.75+.5*h1(b));c*=mix(.25,1.,jn);h=gr*.006+jn*.012;g=.38*jn;${own ? `c*=${WOOD};` : ""}
   }else if(m==${M.coins}){
     vec2 q=p*vec2(13.,13.);q.x+=.5*mod(floor(q.y),2.);vec2 id=floor(q),f=fract(q)-.5;float r=length(f*vec2(1.,1.5));float t=h2(id);
     c=mix(vec3(.30,.19,.05),vec3(.95,.70,.26),t)*smoothstep(.56,.4,r);h=.03*t+.02*smoothstep(.5,.3,r);g=.95;n=normalize(n+(vec3(h2(id+3.),h2(id+5.),h2(id+9.))-.5)*1.1);
   }else if(m==${M.mask}){
     vec2 q=vec2(abs(p.x),p.y);float eye=length((q-vec2(.36,.18))*vec2(1.,1.9));float mo=length((q-vec2(0.,-.48))*vec2(1.,3.2));
     c=vec3(.86,.80,.70)*(.75+.35*mid);c*=smoothstep(.20,.25,eye)*smoothstep(.16,.21,mo);c=mix(c,vec3(.75,.5,.18),smoothstep(.03,.0,abs(eye-.30))*.8+step(.0,.03-abs(p.x))*step(.35,p.y)*.7);g=.35;
-  }else{c=vec3(.9,.35,.1);g=.3;}
+  }${own ? MATTER : ""}else{c=vec3(.9,.35,.1);g=.3;}
   c*=mix(1.,.6,uSoot);
   vec3 dx=dFdx(wp),dy=dFdy(wp);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
   if(m!=${M.glass}){vec3 gd=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);vec3 nb=abs(det)*n-gd;float L=length(nb);if(L>1e-9)n=normalize(mix(n,nb/L,.85));}
@@ -415,6 +419,7 @@ function buildSet(kind, asp) {
     table = { y: ty, hw: hwT, near: near + .6, far: far + .24, lw: hwT * mix(.46, .42, t), fires: [[-lx, ty + .75 * sp, far + dep * .16, f], [lx, ty + .75 * sp, far + dep * .16, f]], pour: [0, ty + 2.4, far + dep * .52], ring: [e[2] - dep * .27, dep * .27 * cam.tan * Math.min(asp, 1.1) * .62] };
   }
   if (kind === "iron") box = [[-W * .8, .5, 4], [W * .8, .5, -3]]; if (kind === "gold") box = [[-W * .92, .25, 6], [W * .92, 1.7, 3.6]];
+  if (isHall(kind)) return hallSet(kind, { asp, t, cam, table, Mesh });
   const S = { kind, fac, W, H, vr, zT, dais, zB, hw, sill, spring, rise, colZ, cam, fires, table, box, nd: hall ? 2.2 : (cam.eye[1] - 1.18) / (cam.tan * 1.75), dust: [[-W, .3, -9], [W, 7.5, cam.eye[2] - 2.5]], mesh: null }; S.build = function* () {
   // floor, carpet, steps
   m.use(M.floor); m.quad([-W - 4, 0, zB], [W + 4, 0, zB], [W + 4, 0, 20], [-W - 4, 0, 20]);
@@ -487,15 +492,17 @@ function emblems() {
 /* ---------- WebGL renderer ---------- */
 function glRenderer(gl, quality) {
   const full4k = quality === 1, soft = /swiftshader|llvmpipe|software|basic render/i.test((() => { try { const e = gl.getExtension("WEBGL_debug_renderer_info"); return gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER); } catch (e) { return ""; } })() || "");
-  const src = { geo: [VS_GEO, FS_GEO], light: [VS_FULL, FS_LIGHT], paint: [VS_FULL, FS_PAINT], blur: [VS_FULL, FS_BLUR], edge: [VS_FULL, FS_EDGE], noise: [VS_FULL, FS_NOISE], show: [VS_FULL, FS_SHOW], flame: [VS_FLAME, FS_FLAME], dust: [VS_DUST, FS_DUST] }, raw = {};
+  const src = { geo: [VS_GEO, geoFs(false)], light: [VS_FULL, FS_LIGHT], paint: [VS_FULL, FS_PAINT], blur: [VS_FULL, FS_BLUR], edge: [VS_FULL, FS_EDGE], noise: [VS_FULL, FS_NOISE], show: [VS_FULL, FS_SHOW], flame: [VS_FLAME, FS_FLAME], dust: [VS_DUST, FS_DUST] }, raw = {};
+  const later = { geoH: () => [VS_GEO, geoFs(true)], lightH: () => [VS_FULL, LIGHT(NF, HEAD + NOISE + WINDOW)], motes: () => [MOTES_V(HEAD, VIEW), MOTES_F(HEAD)] }; // compiled when the first of the later halls is asked for
   const prog = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); p["s" + t] = o; } gl.linkProgram(p); return p; };
   const P = {}; let q = 1, warm = false; const pace = { px: soft ? 1.5e4 : 5e4 }; // how many pixels of heavy work one step may do
   // steps yield 1 after a bit of script, 2 while waiting for the driver, nothing after handing work to the GPU
-  function* warmUp() {
-    const side = gl.getExtension("KHR_parallel_shader_compile"); for (const k in src) { raw[k] = prog(...src[k]); yield 1; }
-    if (side) while (!Object.values(raw).every(p => gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR))) yield 2;
-    for (const k in src) { use(k); yield 1; } prepare(); warm = true; yield;
+  function* compile(list) {
+    const side = gl.getExtension("KHR_parallel_shader_compile"); for (const k in list) { raw[k] ||= prog(...(list[k].call ? list[k]() : list[k])); yield 1; }
+    if (side) while (!Object.keys(list).every(k => gl.getProgramParameter(raw[k], side.COMPLETION_STATUS_KHR))) yield 2;
+    for (const k in list) { use(k); yield 1; }
   }
+  function* warmUp() { yield* compile(src); prepare(); warm = true; yield; }
   const use = name => {
     let p = P[name]; if (!p) {
       const o = raw[name]; if (!gl.getProgramParameter(o, gl.LINK_STATUS)) { if (gl.isContextLost()) throw new Error("context lost"); throw new Error(name + ": " + gl.getProgramInfoLog(o) + (gl.getShaderInfoLog(o["s" + gl.VERTEX_SHADER]) || "") + (gl.getShaderInfoLog(o["s" + gl.FRAGMENT_SHADER]) || "")); }
@@ -520,7 +527,7 @@ function glRenderer(gl, quality) {
   // film one set into four flat layers. A generator: each step is a small piece of GPU work
   let kept = null; // the last model, used again when the same set is filmed at a finer grain
   function* bake(kind, W, H, grain) {
-    if (!warm) yield* warmUp();
+    if (!warm) yield* warmUp(); if (isHall(kind) && !P.motes) yield* compile(later);
     q = grain;
     const asp = W / H, S = kept?.kind === kind && kept.asp === asp ? kept.S : buildSet(kind, asp); if (!S.mesh) { yield* S.build(); kept = { kind, asp, S }; } const t0 = performance.now(), fac = S.fac, hall = kind === "hall", px = Math.sqrt(W * H);
     const cap = Math.min(1, Math.sqrt((soft && !full4k ? 6e5 : hall ? 2.0e6 : 1.3e6) / (W * H * OVER * OVER))) * (hall ? 1 : .85) * q, w = Math.round(W * OVER * cap), h = Math.round(H * OVER * cap);
@@ -528,10 +535,10 @@ function glRenderer(gl, quality) {
     [[3, 0], [3, 12], [2, 24], [2, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); });
     const VP = camera(S.cam, asp, OVER), flip = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     const win = { uWin: [S.hw, S.sill, S.spring, S.zB], uWin2: [S.rise, hall ? 9.6 : 7] };
-    const geo = (t, vp, eye, clip, from, to) => { bind(t); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const p = use("geo"), T = S.table; set(p, { uVP: vp, uEye: eye, uClip: clip, uFac: S.fac, uSoot: 0, uEmb: emb, uMat: T ? [T.hw, T.near, T.far, T.lw] : [1, 1, 1, 1], uRing: T ? T.ring : [0, 1], ...win }); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4); gl.disable(gl.DEPTH_TEST); };
+    const geo = (t, vp, eye, clip, from, to) => { bind(t); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const p = use(S.own ? "geoH" : "geo"), T = S.table; set(p, { uVP: vp, uEye: eye, uClip: clip, uFac: S.fac, uSoot: 0, uEmb: emb, uMat: T ? [T.hw, T.near, T.far, T.lw] : [1, 1, 1, 1], uRing: T ? T.ring : [0, 1], ...win, ...S.lit }); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4); gl.disable(gl.DEPTH_TEST); };
     const gb = (a, b) => target(a, b, [tex(a, b, { near: 1 }), tex(a, b, { near: 1 })], tex(a, b, { near: 1, f: gl.DEPTH_COMPONENT24 }));
     const moon = [.10, .60, -1], ml = Math.hypot(...moon), fires = new Float32Array(NF * 4); S.fires.forEach((f, i) => fires.set(f.slice(0, 4), i * 4));
-    const light = (g, vp, eye, main, tb, refl) => { const T = S.table; let fr = fires; if (tb) { fr = new Float32Array(NF * 4); T.fires.forEach((f, i) => fr.set(f, i * 4)); } const p = use("light"); set(p, { uA: g.texs[0], uN: g.texs[1], uD: g.depth, uR: refl || noise, uInv: inverse(vp), uVP: vp, uEye: eye, uFwd: [0, 0, -1], uMoon: moon.map(v => v / ml), uFire: fr, uCol: new Float32Array(S.colZ), uHall: [S.W, .52, S.zT, S.dais], uPour: tb ? [...T.pour, .0] : [0, 15, S.zT + 7, .975], uAxis: tb ? [0, 1, 0] : [0, .874, .486], uMain: +main, uND: S.nd, uTable: +!!tb, uSide: kind === "iron" ? 0 : 1, uPx: [1 / g.w, 1 / g.h], ...win }); };
+    const light = (g, vp, eye, main, tb, refl) => { const T = S.table; let fr = fires; if (tb) { fr = new Float32Array(NF * 4); T.fires.forEach((f, i) => fr.set(f, i * 4)); } const p = use(S.own ? "lightH" : "light"); set(p, { uA: g.texs[0], uN: g.texs[1], uD: g.depth, uR: refl || noise, uInv: inverse(vp), uVP: vp, uEye: eye, uFwd: [0, 0, -1], uMoon: moon.map(v => v / ml), uFire: fr, uCol: new Float32Array(S.colZ), uHall: [S.W, .52, S.zT, S.dais], uPour: tb ? [...T.pour, .0] : [0, 15, S.zT + 7, .975], uAxis: tb ? [0, 1, 0] : [0, .874, .486], uMain: +main, uND: S.nd, uTable: +!!tb, uSide: kind === "iron" ? 0 : 1, uPx: [1 / g.w, 1 / g.h], ...win, ...S.lit, ...(tb && S.own ? { uPour: [...T.pour, 0], uAxis: [0, 1, 0] } : {}) }); };
     const sc = hall ? 1 : .4, W1 = Math.round(w * sc), H1 = Math.round(h * sc);
     // what the polished floor mirrors
     const rw = W1 >> 1, rh = H1 >> 1, rg = gb(rw, rh), rt = target(rw, rh, [tex(rw, rh, { mip: 1 })]), eyeM = [S.cam.eye[0], -S.cam.eye[1], S.cam.eye[2]], VPm = mul(VP, flip);
@@ -545,15 +552,16 @@ function glRenderer(gl, quality) {
     if (hall) { yield* paint(lit, g.texs[0]); g.free(); lit.free(); }
     else { // the hall is out of focus; the table is sharp in front of it
       gl.bindTexture(gl.TEXTURE_2D, g.texs[0]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      const mk = () => target(W1, H1, [0, 1, 2, 3].map(() => tex(W1, H1))), b1 = mk(), b2 = mk(), r = px * q * .4 / 640 * (fac < 0 ? 1.35 : fac < 3 ? 1 : .8); let src = [g.texs[0], ...lit.texs];
-      for (const s of [1, .6]) { bind(b1); set(use("blur"), { t0: src[0], t1: src[1], t2: src[2], t3: src[3], uDir: [r * s / W1, 0], uK: 1 }); full(); bind(b2); set(use("blur"), { t0: b1.texs[0], t1: b1.texs[1], t2: b1.texs[2], t3: b1.texs[3], uDir: [0, r * s / H1], uK: s === 1 ? 1 : .74 }); full(); src = b2.texs; if (s === 1) { yield; bind(b1); } }
+      const mk = () => target(W1, H1, [0, 1, 2, 3].map(() => tex(W1, H1))), b1 = mk(), b2 = mk(), r = px * q * .4 / 640 * (S.own ? S.blur : fac < 0 ? 1.35 : fac < 3 ? 1 : .8); let src = [g.texs[0], ...lit.texs];
+      for (const s of [1, .6]) { bind(b1); set(use("blur"), { t0: src[0], t1: src[1], t2: src[2], t3: src[3], uDir: [r * s / W1, 0], uK: 1 }); full(); bind(b2); set(use("blur"), { t0: b1.texs[0], t1: b1.texs[1], t2: b1.texs[2], t3: b1.texs[3], uDir: [0, r * s / H1], uK: s === 1 ? 1 : S.own ? .86 : .74 }); full(); src = b2.texs; if (s === 1) { yield; bind(b1); } }
       yield; g.free(); lit.free(); const tg = gb(w, h); geo(tg, VP, S.cam.eye, -9, S.nScene, S.mesh.ni); yield; const tl = target(w, h, [tex(w, h), tex(w, h), tex(w, h)]);
       for (const draw of strips(tl, .5)) { bind(tl); light(tg, VP, S.cam.eye, true, true); draw(); yield; }
       yield* paint(tl, tg.texs[0], b2.texs); tg.free(); tl.free(); b1.free(); b2.free();
     }
     for (const draw of strips(fin, .25)) { bind(fin); set(use("edge"), { t0: out.texs[0], t1: out.texs[1], t2: out.texs[2], t3: out.texs[3], uPx: [1 / w, 1 / h] }); draw(); yield; }
+    let lamps = null, lampB; if (S.lamps?.length) { lamps = gl.createVertexArray(); lampB = gl.createBuffer(); gl.bindVertexArray(lamps); gl.bindBuffer(gl.ARRAY_BUFFER, lampB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(S.lamps.flat()), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); }
     out.free(); mips(fin.texs); fin.free(true); gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteVertexArray(vao);
-    return { ...S, mesh: null, W, H, grain, took: performance.now() - t0, VP, tex: fin.texs, uFire: fires, free() { fin.texs.forEach(t => gl.deleteTexture(t)); } };
+    return { ...S, mesh: null, W, H, grain, took: performance.now() - t0, VP, tex: fin.texs, uFire: fires, lampV: lamps, free() { fin.texs.forEach(t => gl.deleteTexture(t)); if (lamps) { gl.deleteVertexArray(lamps); gl.deleteBuffer(lampB); } } };
   }
 
   // one finished set on screen with one mix of lights
@@ -569,10 +577,12 @@ function glRenderer(gl, quality) {
       if (hall && e[2] > -4) { gl.blendFunc(gl.ONE, gl.ONE); set(p, { ...look, uRefl: 1, uPos: [e[0], -e[1] - .1, e[2], 0], uSize: [e[4] * 1.2 * sx, -e[5] * 1.7 * sz * sy, 0], uLook: [1, 1, 0, look.uLook[3] * .22] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
       set(p, { ...look, uRefl: 0, uPos: [e[0], e[1] - .12, e[2], 0], uSize: [e[4] * 1.55 * sx * (.75 + .25 * sz), e[5] * sz * sy, 0] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
     if (L.smoke > .01) { gl.blendFunc(gl.ONE, gl.ONE); S.fires.forEach((e, i) => { if (e[4]) set(p, { uRefl: 0, uSeed: i * .31, uTint: [.30, .38, .52], uLook: [1, 0, 1, a * .20 * L.smoke], uPos: [e[0], e[1] + .1, e[2], 0], uSize: [e[4] * 2.6 * sx, e[5] * 3.1 * sy, 0] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }
-    gl.blendFunc(gl.ONE, gl.ONE); const d = use("dust"); set(d, { ...base, uVP: S.VP, uFire: S.uFire, uNF: S.fires.filter(f => f[4]).length, uPxs: ch / (S.cam.tan * 2), uAlpha: a, uTint: tint }); gl.bindVertexArray(dustV);
+    gl.blendFunc(gl.ONE, gl.ONE); const d = use("dust"); set(d, { ...base, uVP: S.VP, uFire: S.uFire, uNF: S.own ? S.emb : S.fires.filter(f => f[4]).length, uPxs: ch / (S.cam.tan * 2), uAlpha: a, uTint: tint }); gl.bindVertexArray(dustV);
     const pts = (kind, amt, n, v = {}) => { if (amt > .01) { set(d, { uKind: kind, uAmt: amt, ...v }); gl.drawArrays(gl.POINTS, 0, n); } };
-    pts(1, L.dust, ND, { uBox0: [...S.dust[0], 0], uBox1: [...S.dust[1], 0], uTint: L.pour }); pts(0, L.embers * .5, ND, { uTint: tint });
+    pts(1, L.dust, ND, { uBox0: [...S.dust[0], 0], uBox1: [...S.dust[1], 0], uTint: L.pour }); if (!S.own || S.emb) pts(0, L.embers * .5, ND, { uTint: tint });
     if (S.box) { const b = { uBox0: [...S.box[0], 0], uBox1: [...S.box[1], 0] }; pts(2, L.spark, 130, b); pts(3, L.glint, 70, b); }
+    if (S.own && (S.motes || S.lampV)) { const o = use("motes"), bx = S.motes || S.dust; set(o, { ...base, uVP: S.VP, uPxs: ch / (S.cam.tan * 2), uAlpha: a, uTint: L.fire, uCold: L.moon.map(v => v * .85), uWarm: S.warm, uBox0: [...bx[0], 0], uBox1: [...bx[1], 0] });
+      const some = (kind, amt, n, v) => { if (amt > .01) { gl.bindVertexArray(v); set(o, { uKind: kind, uAmt: amt }); gl.drawArrays(gl.POINTS, 0, n); } }; if (S.lampV) some(0, L.lamps, S.lamps.length, S.lampV); if (S.motes) { some(1, L.snow, ND, dustV); some(2, L.flies, 34, dustV); } }
     gl.disable(gl.BLEND);
   }
   return { bake, show, soft, pace };
@@ -589,7 +599,7 @@ function flatRenderer(ctx) {
     const lin = (a, b, stops) => { const g = x.createLinearGradient(...a, ...b); stops.forEach(([t, q]) => g.addColorStop(t, q)); return g; };
     const glow = (a, b, z, R, col, k) => { const [u, v] = pr(a, b, z), q = R * sc(z), g = x.createRadialGradient(u, v, 0, u, v, q); g.addColorStop(0, `rgba(${col},${k})`); g.addColorStop(.35, `rgba(${col},${k * .42})`); g.addColorStop(1, `rgba(${col},0)`); x.globalCompositeOperation = "lighter"; x.fillStyle = g; x.fillRect(u - q, v - q, q * 2, q * 2); x.globalCompositeOperation = "source-over"; };
     const zs = [-15, -10, -6, -2, 2, 6, 10, e[2] - .4], cool = { iron: "150,60,14", gold: "40,120,84", stone: "96,74,190", regent: "44,40,38" }[kind] || "74,112,196";
-    x.fillStyle = "#0b0a10"; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#0b0a10"; x.fillRect(0, 0, w, h); let own = null; if (S.own) { own = flatHall(S, S.cam.tan, asp, S.cam.hor); x.imageSmoothingQuality = "high"; x.drawImage(own.c, 0, 0, w, h * own.part); } else {
     // window, then vault and walls bay by bay from the far end
     const win = arch(S.hw, S.spring, S.rise).map(p => [p[0], p[1], S.zB]); poly("#1b1a26", [[-W, 0, S.zB], [W, 0, S.zB], [W, 14, S.zB], [-W, 14, S.zB]]); poly(lin(pr(0, S.spring + S.rise, S.zB), pr(0, S.sill, S.zB), [[0, "#a9c4f2"], [.35, "#6f8fd0"], [1, "#2b3c6c"]]), [[-S.hw, S.sill, S.zB], ...win, [S.hw, S.sill, S.zB]]);
     x.strokeStyle = "#10121c"; x.lineWidth = Math.max(1, sc(S.zB) * .12); for (const u of [-1 / 3, 1 / 3]) { x.beginPath(); x.moveTo(...pr(S.hw * u, S.sill, S.zB)); x.lineTo(...pr(S.hw * u, S.spring + S.rise * .7, S.zB)); x.stroke(); }
@@ -620,23 +630,24 @@ function flatRenderer(ctx) {
     x.strokeStyle = gold; x.lineJoin = "round"; x.lineWidth = Math.max(1, sc(z) * .07); path([[-.8, Y + 3.5, z], [-.66, Y + 4.12, z], [-.5, Y + 3.72, z], [-.34, Y + 4.62, z], [-.17, Y + 4.06, z], [0, Y + 5.22, z], [.17, Y + 4.06, z], [.34, Y + 4.62, z], [.5, Y + 3.72, z], [.66, Y + 4.12, z], [.8, Y + 3.5, z]]); x.stroke();
     x.fillStyle = gold; for (const m of [-1, 1]) { path([[m * .80, Y, z], [m * .80, Y + 4, z], [m * 1.0, Y + 4, z], [m * 1.0, Y, z]]); x.fill(); path([[m * .82, Y + 4, z], [m * .9, Y + 5.1, z], [m * .98, Y + 4, z]]); x.fill(); path([[m * .70, Y, .8], [m * .70, Y + 1.4, .8], [m * 1.04, Y + 1.4, .8], [m * 1.04, Y, .8]]); x.fill(); } for (const [a, b] of [[-.66, 4.2], [-.34, 4.7], [0, 5.3], [.34, 4.7], [.66, 4.2]]) { x.beginPath(); x.arc(...pr(a, Y + b, z), sc(z) * .1, 0, 7); x.fill(); }
     path([[-.6, Y + .8, z], ...arch(.6, Y + 2.62, .76).map(p => [p[0], p[1], z]), [.6, Y + .8, z]]); x.fillStyle = "#5c1218"; x.fill(); x.stroke(); poly("#1b110d", [[-.76, Y, .7], [-.76, Y + .74, .7], [.76, Y + .74, .7], [.76, Y, .7]]); poly("#7a181d", [[-.74, Y + .72, .7], [-.74, Y + .95, .7], [.74, Y + .95, .7], [.74, Y + .72, .7]]); poly("#1b110d", [[-1.2, Y, 1], [-1.2, Y + .2, 1], [1.2, Y + .2, 1], [1.2, Y, 1]]);
+    }
     if (!hall) { // out of focus behind the war table
-      const T = S.table, sm = document.createElement("canvas"); sm.width = Math.max(8, w >> 4); sm.height = Math.max(8, h >> 4); const y = sm.getContext("2d"); y.imageSmoothingQuality = "high"; y.drawImage(c, 0, 0, sm.width, sm.height); x.imageSmoothingQuality = "high"; x.drawImage(sm, 0, 0, w, h); x.fillStyle = "rgba(6,4,6,.35)"; x.fillRect(0, 0, w, h);
-      const n = e[2] - .36, lea = { iron: ["#4a2010", "#1c0e0b"], stone: ["#33244a", "#17101f"], gold: ["#1b3a25", "#0c1610"], regent: ["#241f1a", "#110f0e"] }[kind] || ["#3a2015", "#17100f"], ty = pr(0, T.y, T.far)[1], wood = { stone: "#4a2c20" }[kind] || "#5c3216"; poly(lin([0, ty], [0, h], [[0, wood], [.5, "#1a0f0a"], [1, "#0d0807"]]), [[-T.hw * 9, T.y, T.far - .24], [T.hw * 9, T.y, T.far - .24], [T.hw * 9, T.y, n], [-T.hw * 9, T.y, n]]); poly(lin([0, ty], [0, h], [[0, lea[0]], [.4, lea[1]], [1, "#0e0a0b"]]), [[-T.lw, T.y, T.far], [T.lw, T.y, T.far], [T.lw, T.y, n], [-T.lw, T.y, n]]);
+      const T = S.table; if (!own) { const sm = document.createElement("canvas"); sm.width = Math.max(8, w >> 4); sm.height = Math.max(8, h >> 4); const y = sm.getContext("2d"); y.imageSmoothingQuality = "high"; y.drawImage(c, 0, 0, sm.width, sm.height); x.imageSmoothingQuality = "high"; x.drawImage(sm, 0, 0, w, h); x.fillStyle = "rgba(6,4,6,.35)"; x.fillRect(0, 0, w, h); }
+      const n = e[2] - .36, lea = own?.cover || { iron: ["#4a2010", "#1c0e0b"], stone: ["#33244a", "#17101f"], gold: ["#1b3a25", "#0c1610"], regent: ["#241f1a", "#110f0e"] }[kind] || ["#3a2015", "#17100f"], ty = pr(0, T.y, T.far)[1], wood = own?.wood || { stone: "#4a2c20" }[kind] || "#5c3216"; poly(lin([0, ty], [0, h], [[0, wood], [.5, "#1a0f0a"], [1, "#0d0807"]]), [[-T.hw * 9, T.y, T.far - .24], [T.hw * 9, T.y, T.far - .24], [T.hw * 9, T.y, n], [-T.hw * 9, T.y, n]]); poly(lin([0, ty], [0, h], [[0, lea[0]], [.4, lea[1]], [1, "#0e0a0b"]]), [[-T.lw, T.y, T.far], [T.lw, T.y, T.far], [T.lw, T.y, n], [-T.lw, T.y, n]]);
     }
     const [u, v] = [w / 2, h * .48], g = x.createRadialGradient(u, v, Math.min(w, h) * .35, u, v, Math.hypot(w, h) * .62); g.addColorStop(0, "rgba(4,2,8,0)"); g.addColorStop(1, "rgba(4,2,8,.8)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    return { c, hall, fires: S.fires.filter(f => f[4]).map(f => [...pr(f[0], f[1] + .22, f[2]), sc(f[2]) * (f[3] > 4 ? 1.45 : .9)]) };
+    return { c, hall, own: !!own, fires: S.fires.filter(f => f[4]).map(f => [...pr(f[0], f[1] + (own ? f[5] * .3 : .22), f[2]), sc(f[2]) * (own ? f[5] * .8 : f[3] > 4 ? 1.45 : .9)]) };
   };
   return {
     show(set, L, t, w, h) {
-      const k = [set, w, h].join(); if (k !== key) { key = k; back = paint(set, w, h); } const x = ctx, amb = clamp(L.expo * (.34 + .48 * Math.min(1, L.fire[0]))); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.drawImage(back.c, 0, 0);
+      const k = [set, w, h].join(); if (k !== key) { key = k; back = paint(set, w, h); } const x = ctx, amb = back.own ? 1 : clamp(L.expo * (.34 + .48 * Math.min(1, L.fire[0]))); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.drawImage(back.c, 0, 0);
       x.fillStyle = `rgba(3,3,9,${1 - amb})`; x.fillRect(0, 0, w, h); x.globalCompositeOperation = "lighter"; const mx = Math.max(...L.fire, .9), col = L.fire.map(v => Math.round(255 * Math.sqrt(v / mx))).join(), dim = L.expo * clamp(L.fire[0] * 1.2);
       if (dim > .03) back.fires.forEach(([a, b, r], i) => {
         const f = L.fl[i % 4] * dim, R = r * 3.1 * (.9 + .1 * f), g = x.createRadialGradient(a, b, 0, a, b, R); g.addColorStop(0, `rgba(${col},${clamp(.27 * f)})`); g.addColorStop(.3, `rgba(${col},${clamp(.11 * f)})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(a - R, b - R, R * 2, R * 2);
         const H = r * .5 * (.85 + .2 * f) * Math.max(.4, L.flame); if (!back.hall) { const g = x.createRadialGradient(a, b - H * .4, 0, a, b - H * .4, H * .8); g.addColorStop(0, `rgba(255,196,104,${clamp(.85 * dim)})`); g.addColorStop(1, "rgba(255,120,30,0)"); x.fillStyle = g; x.fillRect(a - H, b - H * 1.4, H * 2, H * 2); return; } for (const [n, q, al] of [[1, "255,96,16", .5], [.7, "255,150,40", .55], [.4, "255,215,140", .6]]) { const sway = Math.sin(t * 5 + i * 2 + n) * .1 * r * n, l = r * .2 * n; x.fillStyle = `rgba(${q},${clamp(al * dim)})`; x.beginPath(); x.moveTo(a - l, b); x.quadraticCurveTo(a - l * 1.1, b - H * n * .5, a + sway, b - H * n * 1.25); x.quadraticCurveTo(a + l * 1.1, b - H * n * .5, a + l, b); x.quadraticCurveTo(a, b + l * .8, a - l, b); x.fill(); }
       });
       if (L.pour[0] > 1 && back.hall) { const g = x.createRadialGradient(w / 2, h * .36, 0, w / 2, h * .36, h * .5); g.addColorStop(0, "rgba(255,196,104,.42)"); g.addColorStop(1, "rgba(255,196,104,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); }
-      x.fillStyle = "#ffab52"; const d = Math.max(1, h / 420); for (let i = 0; i < 26 * L.embers; i++) { const s = i * .618 % 1, k = (t / (5 + s * 4) + s * 7) % 1; x.globalAlpha = (1 - k) * .6; x.fillRect(w * (.5 + (s - .5) * .8 + .03 * Math.sin(t + i)), h * (back.hall ? .55 - k * .45 : .24 - k * .22), d, d); } x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+      x.fillStyle = "#ffab52"; const d = Math.max(1, h / 420); for (let i = 0; i < 26 * L.embers; i++) { const s = i * .618 % 1, k = (t / (5 + s * 4) + s * 7) % 1; x.globalAlpha = (1 - k) * .6; x.fillRect(w * (.5 + (s - .5) * .8 + .03 * Math.sin(t + i)), h * (back.hall ? .55 - k * .45 : .24 - k * .22), d, d); } if (L.snow || L.flies) for (let i = 0; i < (L.snow ? 90 * L.snow : 24 * L.flies); i++) { const s = i * .618 % 1, v = i * .377 % 1, a = L.snow ? [(s + t * .01 * (1 + v) + .01 * Math.sin(t + i)) % 1, (v + t * .03 * (.6 + s)) % 1 * .28] : [s + .02 * Math.sin(t * .4 + i), .12 + v * .15 + .01 * Math.sin(t * .6 + i * 2)]; x.fillStyle = L.snow ? "#a8c4f0" : "#b8f04a"; x.globalAlpha = L.snow ? .25 + .4 * v : Math.max(0, Math.sin(t * .8 + i * 2)) * .6; x.fillRect(w * a[0], h * a[1], d * 1.3, d * 1.3); } x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     },
   };
 }
@@ -694,7 +705,7 @@ export function createScene(canvas, app, { quality } = {}) {
   // rises fast, dies slowly; struck again while still lit, it climbs from where it is instead of blinking
   const swell = (p, now) => { const k = clamp((now - p.t0) / p.ms); return k < .14 ? mix(p.low, 1, Math.sin(k / .14 * Math.PI / 2)) : (1 - (k - .14) / .86) ** 2; };
   function mixNow(name, t, now) { // the mood's lights at this moment, with flicker and any pulse
-    const L = lerpMood(name.from || MOODS[name.name], MOODS[name.name], name.from ? clamp((now - name.t0) / FADE) : 1); L.fl = [0, 1, 2, 3].map(i => t ? flick(t, i) : .95);
+    const L = lerpMood(name.from || MOODS[name.name], MOODS[name.name], name.from ? clamp((now - name.t0) / FADE) : 1); L.fl = [0, 1, 2, 3].map(i => t ? mix(.95, flick(t, i), L.gust) : .95);
     for (const p of pulses) { const e = swell(p, now), P = PULSE[p.kind], m = Math.min(.85, e * 1.3); L.fire = L.fire.map((v, i) => mix(v, P.c[i] * mix(.7, 1, Math.min(1, L.expo)), m)); L.fl = L.fl.map(v => v * (1 + P.k * e)); L.pour = L.pour.map((v, i) => v + P.c[i] * P.pour * e * .8); if (P.moon) L.moon = L.moon.map((v, i) => v * (1 + P.moon * e) + P.c[i] * .08 * e); L.flame = Math.max(L.flame, .35 * e) * (1 + .4 * e * P.k); L.embers *= 1 + 1.5 * e; }
     return L;
   }

@@ -30,7 +30,7 @@ Any name a person typed or that came from the network is text: use textContent o
 | `js/backup.js` | `createBackup` | private copy of saved data in the page storage (`data/users/<id>/progress`), newest wins |
 | `js/roster.js` | `ROSTER`, `RIVALS`, `CRESTS` | the lords |
 | `js/ai.js` | `install(ET)` | bots: levels and personas |
-| `js/scene.js` | `createScene(canvas, app)` | the hall behind everything |
+| `js/scene.js` `js/scene-halls.js` | `createScene(canvas, app)` | the hall behind everything; the six halls of the later parts are in `scene-halls.js` |
 | `js/fx.js` | `createFx(canvas, app)` | particles and impacts over everything |
 | `js/audio.js` `js/tension.js` `audio/` | `createAudio(app)`, `tension()` | recorded music and sounds (made by `tools/music/`), and how tense the music is |
 | `js/cards.js` `css/cards.css` | card elements | see below |
