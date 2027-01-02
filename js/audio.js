@@ -4,7 +4,7 @@
 
 const PAD = 0.3, FADE = 1.2;
 // file -> [length of the loop, length of a bar], in seconds (written by tools/music/build.py --js)
-const LOOP = { "campaign-seat": [89.6, 3.2], "campaign-walk": [87, 2.9], "campaign-kitchen": [91.2, 1.9], "gold-calm": [70, 2.5], "gold-stir": [70, 2.5], "gold-storm": [70, 2.5], "iron-calm": [66, 1.65], "iron-stir": [66, 1.65], "iron-storm": [66, 1.65], "regent-calm": [68, 3.4], "regent-stir": [68, 3.4], "regent-storm": [68, 3.4], "stone-calm": [76, 3.8], "stone-stir": [76, 3.8], "stone-storm": [76, 3.8], "table-calm": [72, 3], "table-stir": [72, 3], "table-storm": [72, 3], title: [88.8, 3.7] };
+const LOOP = { "below-calm": [77, 3.85], "below-stir": [77, 3.85], "below-storm": [77, 3.85], "campaign-seat": [89.6, 3.2], "campaign-walk": [87, 2.9], "campaign-kitchen": [91.2, 1.9], "fair-calm": [72.8, 1.3], "fair-stir": [72.8, 1.3], "fair-storm": [72.8, 1.3], "feast-calm": [75.6, 2.7], "feast-stir": [75.6, 2.7], "feast-storm": [75.6, 2.7], "gallery-calm": [76.8, 3.2], "gallery-stir": [76.8, 3.2], "gallery-storm": [76.8, 3.2], "gold-calm": [70, 2.5], "gold-stir": [70, 2.5], "gold-storm": [70, 2.5], "iron-calm": [66, 1.65], "iron-stir": [66, 1.65], "iron-storm": [66, 1.65], "quay-calm": [70.4, 2.2], "quay-stir": [70.4, 2.2], "quay-storm": [70.4, 2.2], "regent-calm": [68, 3.4], "regent-stir": [68, 3.4], "regent-storm": [68, 3.4], "snow-calm": [73.8, 4.1], "snow-stir": [73.8, 4.1], "snow-storm": [73.8, 4.1], "stone-calm": [76, 3.8], "stone-stir": [76, 3.8], "stone-storm": [76, 3.8], "table-calm": [72, 3], "table-stir": [72, 3], "table-storm": [72, 3], title: [88.8, 3.7] };
 const AFTER = { at: 27.7, period: 28.8 };            // victory: the quiet bars it settles into, and their length
 const PICKUP = 1.2;                                 // the "win" sound is a fill that lands on the victory's first beat, this long after it starts
 // the maps of the campaigns' later parts have the calm music of that part's own hall
@@ -59,7 +59,8 @@ export function createAudio(app) {
   const heat = () => Math.max(level, lift);
   const want = { base: x => 1 - 0.4 * ease(x, 0.5, 0.9), ...Object.fromEntries(Object.entries(CLIMB).map(([k, [a, b]]) => [k, x => ease(x, a, b)])) };
   const loudSfx = () => 1.2 * loudness(setting("sfx", 0.8)) * (now?.name === "table" ? 1 + 0.35 * ease(heat(), 0.3, 0.9) : 1);      // the sounds stay clear of a loud orchestra
-  const nextBar = m => { const t = ctx.currentTime, step = m.bar > 3.2 ? m.bar / 2 : m.bar, b = Math.ceil((t - m.t0) / step + 0.02); return Math.max(t, m.t0 + b * step); };
+  const nextBar = m => { const t = ctx.currentTime, step = m.bar > 3.2 && m.bar < 3.85 ? m.bar / 2 : m.bar,   // the two slowest halls count five and seven: half a bar would fall between beats
+      b = Math.ceil((t - m.t0) / step + 0.02); return Math.max(t, m.t0 + b * step); };
 
   function layer(m, key, name, v) { // a loop that joins the others exactly where they are
     const src = ctx.createBufferSource(), g = ctx.createGain(), [period] = LOOP[name]; src.buffer = m.bufs[name]; src.loop = true; src.loopStart = seam(src.buffer, PAD - 0.1, period); src.loopEnd = src.loopStart + period;

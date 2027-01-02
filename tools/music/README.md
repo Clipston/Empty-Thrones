@@ -10,7 +10,13 @@ The designer asked for music made after the film score of **Gladiator**, differe
 | stone halls | `stone` | moonlight and fog: voices far off, a lament, a great slow march |
 | gold halls | `gold` | a southern market: Spanish guitar, dan tranh, darbuka |
 | the Regent's hall, and every boss | `regent` | an emperor who smiles: organ, bells, an empire on the march |
-| campaign maps | `campaign` | one each: the road to the Vacant Seat, the Long Walk home, a Night in the Kitchens |
+| the quay (The Queue) | `quay` | a harbour at dusk, a tune that waits its turn: three small steps, then it stands while the next one steps up; oboe, low flute, a drone, a ship's bell, and ships at the end. E dorian, a slow six |
+| the Empress's gallery (Forty-One Chairs) | `gallery` | forty-one empty thrones: a slow sarabande over a bass that sinks by semitones; harp, women's voices, one cold organ pipe. F sharp minor |
+| the winter road (The Winter Road) | `snow` | a pipe across a white valley, footsteps in threes and twos, one lamp far up; then the blizzard, and a village that waited. F sharp minor, five in a bar |
+| the fair (Midsummer) | `fair` | a bonfire on the common: guitar, flute, frame drums, a tune children can sing, and one long look back at the road. G major |
+| the cellars below (Where's Pim?) | `below` | low clarinet, plucked low strings, drips, and something older singing under the floor, until the old oven is lit. C minor with a bright sixth, seven in a bar |
+| the high table (Breakfast) | `feast` | first light at the top of the back stairs: two horns in the dark, a bass that climbs a step a bar, every bell in the palace; then a clarinet for Pim. B flat major, a broad slow three |
+| campaign maps | `campaign` | one for each first part (a later part has the calm layer of its own hall): the road to the Vacant Seat, the Long Walk home, a Night in the Kitchens |
 | the end | `ending` | victory and the quiet bars after it, defeat |
 
 | file | what it does |
